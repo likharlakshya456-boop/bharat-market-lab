@@ -12,17 +12,22 @@ import json
 import threading
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from . import market as M
 from . import smc
+from . import upstox as UX
 
 SPARK = "https://query2.finance.yahoo.com/v7/finance/spark?symbols={}&range=1d&interval=1m"
 INDICES = {"NIFTY": "^NSEI", "BANKNIFTY": "^NSEBANK", "SENSEX": "^BSESN"}
 ORIGIN = pd.Timestamp("2000-01-03 03:45", tz="UTC")
+ROOT = Path(__file__).resolve().parent.parent
+DAILY_CACHE = ROOT / "data" / "daily_levels.json"
 
 # trading groups for the sector chips: NSE's industry, split where one industry hides several stories
 INSURANCE = {"SBILIFE", "HDFCLIFE", "ICICIPRULI", "ICICIGI", "LICI", "POLICYBZR", "NIACL", "GICRE", "STARHEALTH", "MAXHEALTH_X"}
@@ -57,15 +62,33 @@ def sector_of(sym, industry):
 STATE = {"stocks": {}, "indices": {}, "meta": {}, "daily": {}, "daily_idx": {}, "industry": {}, "trail": {},
          "time": None, "errors": 0, "slow_until": 0}
 GOT, LOCK = {}, threading.Lock()
+_SAVE_LOCK = threading.Lock()
+_DAILY_FAILED = {}
+_UX_CURSOR = {"i": 0}
 
 
 def fno_list():
     q = urllib.parse.quote("SECURITIES IN F&O")
     rows = M.get_json(f"https://www.nseindia.com/api/NextApi/apiClient/marketWatchApi?functionName=getIndicesData&symbol={q}")["data"]["data"]
-    return {r["symbol"]: {"name": (r.get("companyName") or r["symbol"]).title(), "open": r.get("open"), "high": r.get("dayHigh"),
-                          "low": r.get("dayLow"), "prev": r.get("previousClose"), "ltp": r.get("lastPrice"),
-                          "value_cr": round((r.get("totalTradedValue") or 0) / 1e7, 1), "ffmc": r.get("ffmc") or 0}
-            for r in rows if r.get("series") == "EQ"}
+    out = {r["symbol"]: {"name": (r.get("companyName") or r["symbol"]).title(), "open": r.get("open"), "high": r.get("dayHigh"),
+                         "low": r.get("dayLow"), "prev": r.get("previousClose"), "ltp": r.get("lastPrice"),
+                         "value_cr": round((r.get("totalTradedValue") or 0) / 1e7, 1), "ffmc": r.get("ffmc") or 0}
+           for r in rows if r.get("series") == "EQ"}
+    for url, sym_col, name_col in (
+        ("https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv", "Symbol", "Company Name"),
+        ("https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv", "SYMBOL", "NAME OF COMPANY"),
+    ):
+        try:
+            b = M.get(url).decode(errors="ignore")
+            for r in csv.DictReader(io.StringIO(b)):
+                sym = (r.get(sym_col) or "").strip()
+                series = (r.get(" SERIES") or r.get("SERIES") or "EQ").strip()
+                if sym and series == "EQ" and sym not in out:
+                    out[sym] = {"name": (r.get(name_col) or sym).title(), "open": None, "high": None,
+                                "low": None, "prev": None, "ltp": None, "value_cr": 0, "ffmc": 0}
+        except Exception:
+            pass
+    return out
 
 
 def industries():
@@ -107,22 +130,121 @@ def daily_bars(y, rng="3mo"):
                         index=pd.to_datetime(d["timestamp"], unit="s", utc=True)).dropna(subset=["close"])
 
 
-def load_daily(symbols, log=print):
-    out, today = {}, M.now_ist().date()
-    for i, s in enumerate(symbols):
+def _save_daily(levels, day):
+    """Persist previous-day levels so a restart does not refetch thousands of symbols."""
+    try:
+        with _SAVE_LOCK:
+            tmp = DAILY_CACHE.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"date": day, "levels": levels}))
+            tmp.replace(DAILY_CACHE)
+    except Exception:
+        pass
+
+
+def _daily_levels(sym, today):
+    """Previous-day high/low/close and a normal day's range, or None if too little history."""
+    df = daily_bars(sym + ".NS")
+    past = df[[t.tz_convert(M.IST).date() < today for t in df.index]]
+    if len(past) < 15:
+        return None
+    rng = (past["high"] - past["low"]) / past["close"] * 100
+    return {"pdh": float(past["high"].iloc[-1]), "pdl": float(past["low"].iloc[-1]),
+            "pdc": float(past["close"].iloc[-1]), "range": float(rng.iloc[-20:].mean())}
+
+
+def ensure_daily(symbols, limit=40):
+    """Fetch previous-day levels for a small set (the sweep pool) on demand.
+
+    The background loader walks all ~2,400 symbols; this makes the handful on screen
+    actionable immediately. Failures are remembered for the day so a symbol without
+    enough history is not refetched on every poll.
+    """
+    today = M.now_ist().date()
+    day = today.isoformat()
+    missing, seen = [], set()
+    for s in symbols:
+        if not s or s in seen or s in STATE["daily"] or _DAILY_FAILED.get(s) == day:
+            continue
+        seen.add(s)
+        missing.append(s)
+    missing = missing[:limit]
+    if not missing:
+        return 0
+
+    def one(s):
         try:
-            df = daily_bars(s + ".NS")
-            past = df[[t.tz_convert(M.IST).date() < today for t in df.index]]
-            if len(past) >= 15:
-                rng = (past["high"] - past["low"]) / past["close"] * 100
-                out[s] = {"pdh": float(past["high"].iloc[-1]), "pdl": float(past["low"].iloc[-1]),
-                          "pdc": float(past["close"].iloc[-1]), "range": float(rng.iloc[-20:].mean())}
+            lv = _daily_levels(s, today)
         except Exception:
-            pass
+            return
+        if lv is None:
+            _DAILY_FAILED[s] = day
+        else:
+            STATE["daily"][s] = lv
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        list(ex.map(one, missing))
+    _save_daily(STATE["daily"], day)
+    return len(missing)
+
+
+def cached_daily(symbols, day):
+    """Levels already on disk for `day`, keyed by symbol (no network)."""
+    try:
+        blob = json.loads(DAILY_CACHE.read_text())
+        if blob.get("date") == day and isinstance(blob.get("levels"), dict):
+            cached = blob["levels"]
+            return {s: cached[s] for s in symbols if s in cached}
+    except Exception:
+        pass
+    return {}
+
+
+def load_daily(symbols, log=print, target=None):
+    """Load previous-day high/low/close per symbol, incrementally.
+
+    Results are written into `target` as they arrive (so PDH/PDL and the CHoCH sweep
+    flags appear during the load, not only at the end) and cached to disk per trading
+    day so the next start is instant.
+    """
+    target = target if target is not None else {}
+    today = M.now_ist().date()
+    day = today.isoformat()
+
+    cached = {}
+    try:
+        blob = json.loads(DAILY_CACHE.read_text())
+        if blob.get("date") == day and isinstance(blob.get("levels"), dict):
+            cached = blob["levels"]
+    except Exception:
+        cached = {}
+    if cached:
+        for s in symbols:
+            if s in cached and s not in target:
+                target[s] = cached[s]
+        log(f"daily cache: {sum(1 for s in symbols if s in cached)}/{len(symbols)}")
+    todo = [s for s in symbols if s not in target]
+    if not todo:
+        return target
+
+    last_save = time.time()
+    for i, s in enumerate(todo):
+        if s not in target:
+            try:
+                lv = _daily_levels(s, today)
+            except Exception:
+                lv = False
+            if lv is None:
+                _DAILY_FAILED[s] = day
+            elif lv:
+                target[s] = lv
         if i % 50 == 0:
-            log(f"daily levels {i}/{len(symbols)}")
+            log(f"daily levels {i}/{len(todo)} (+{len(symbols) - len(todo)} cached)")
+        if time.time() - last_save >= 15:
+            _save_daily(target, day)
+            last_save = time.time()
         time.sleep(0.2)
-    return out
+    _save_daily(target, day)
+    return target
 
 
 def bars5(closes, open_px=None):
@@ -145,6 +267,35 @@ def path(closes, base):
     return [[int(a), round(float(b), 3)] for a, b in zip(m, (closes.values / base - 1) * 100) if 0 <= a <= 375]
 
 
+def calibrate_index(closes, q):
+    """Map Yahoo's mispriced intraday Sensex series onto Upstox's official print.
+
+    Yahoo's ^BSESN intraday end print can be ~100+ points away from the BSE close
+    while its daily open/high/low match. A piecewise-linear map pins the last
+    value, the day low and the day high without inventing a new shape.
+    """
+    if closes is None or len(closes) == 0 or not q:
+        return closes
+    y = np.asarray(closes.values, dtype=float)
+    last, lo, hi = float(y[-1]), float(np.nanmin(y)), float(np.nanmax(y))
+    t_last = float(q.get("last") or last)
+    t_lo = float(q.get("low") or lo)
+    t_hi = float(q.get("high") or hi)
+    if hi <= lo:
+        return pd.Series(np.full_like(y, t_last), index=closes.index)
+    out = np.empty_like(y)
+    above = y >= last
+    if hi > last:
+        out[above] = t_last + (y[above] - last) * (t_hi - t_last) / (hi - last)
+    else:
+        out[above] = t_last
+    if last > lo:
+        out[~above] = t_last + (y[~above] - last) * (t_last - t_lo) / (last - lo)
+    else:
+        out[~above] = t_last
+    return pd.Series(out, index=closes.index)
+
+
 def _read(df, daily=None):
     try:
         r = smc.read(df, 2, daily) if df is not None and len(df) >= 12 else None
@@ -165,6 +316,17 @@ def cycle(stocks_too, structure):
     fetch(([s + ".NS" for s in syms] if stocks_too else []) + list(INDICES.values()))
     now_m = M.minute_now()
     if stocks_too:
+        # Upstox publishes official NSE prices but caps a batch, so refresh the
+        # universe in a rolling window: 400 names per cycle, all of it every ~72 s.
+        # Yahoo still supplies the intraday shape; these numbers win when present.
+        ux = {}
+        try:
+            start = _UX_CURSOR["i"] % max(1, len(syms))
+            window = [syms[(start + j) % len(syms)] for j in range(min(400, len(syms)))]
+            ux = UX.quotes(window)
+            _UX_CURSOR["i"] = (start + len(window)) % max(1, len(syms))
+        except Exception:
+            ux = {}
         stocks = {}
         for s in syms:
             g, nse, dly = GOT.get(s + ".NS"), meta[s], STATE["daily"].get(s)
@@ -172,19 +334,31 @@ def cycle(stocks_too, structure):
             prev = nse.get("prev") or (g or {}).get("prev")
             cl = g["closes"] if g else None
             opn = nse.get("open") or (float(cl.iloc[0]) if cl is not None and len(cl) else None)
+            u = ux.get(s)
+            if u:
+                ltp, prev = u["last"], u["prev"] or prev
+                # Upstox's `open` is the official print; never fall back to a stale registry open.
+                opn = u["open"] or (float(cl.iloc[0]) if cl is not None and len(cl) else ltp)
             if not (ltp and prev and opn):
                 continue
             fo = (ltp / opn - 1) * 100
             ind = STATE["industry"].get(s, "")
-            row = {"sym": s, "name": nse["name"], "sector": sector_of(s, ind), "ltp": round(ltp, 2), "pct": round((ltp / prev - 1) * 100, 2),
-                   "from_open": round(fo, 2), "disp": round(fo / ((dly or {}).get("range") or 2.0), 2), "path": path(cl, opn),
+            pct = round((ltp / prev - 1) * 100, 2)
+            row = {"sym": s, "name": nse["name"], "sector": sector_of(s, ind), "ltp": round(ltp, 2), "pct": pct,
+                   "chg_pct": pct, "from_open": round(fo, 2), "disp": round(fo / ((dly or {}).get("range") or 2.0), 2), "path": path(cl, opn),
                    "value_cr": nse.get("value_cr"), "ffmc": nse.get("ffmc", 0)}
+            if u:
+                row["src"] = "upstox"
+                if u.get("volume"):
+                    row["volume"] = u["volume"]
             b = bars5(cl, opn)
             if b is not None:
                 row["bars"] = [[round(float(x), 2) for x in r] for r in b[["open", "high", "low", "close"]].values]
             if dly:
                 row["pdh"], row["pdl"] = round(dly["pdh"], 2), round(dly["pdl"], 2)
-                row["liq"] = [k for k, hit in (("PDH", (nse.get("high") or 0) > dly["pdh"]), ("PDL", 0 < (nse.get("low") or 1e12) < dly["pdl"])) if hit]
+                hi = max(nse.get("high") or 0, ltp)
+                lo = min(nse.get("low") or ltp, ltp)
+                row["liq"] = [k for k, hit in (("PDH", hi > dly["pdh"]), ("PDL", 0 < lo < dly["pdl"])) if hit]
             old = STATE["stocks"].get(s, {})
             if structure or "read" not in old:
                 rd = _read(b)
@@ -209,14 +383,23 @@ def cycle(stocks_too, structure):
         if not g or not g["ltp"]:
             continue
         cl = g["closes"]
-        base = float(cl.iloc[0]) if len(cl) else g["ltp"]
+        ltp, prev, delay = g["ltp"], g.get("prev"), int(time.time() - g["time"]) if g.get("time") else None
+        q = None
+        try:
+            q = UX.quote(k)
+        except Exception:
+            q = None
+        if q:
+            cl = calibrate_index(cl, q)
+            ltp, prev, delay = q["last"], q["prev"] or prev, 0
+        base = float(q["open"]) if q and q.get("open") else (float(cl.iloc[0]) if len(cl) else ltp)
         b = bars5(cl, base)
         old = STATE["indices"].get(k, {})
         rd = _read(b, STATE["daily_idx"].get(k)) if structure or not old.get("read") else old.get("read")
-        idx[k] = {"ltp": round(g["ltp"], 2), "pct": round((g["ltp"] / g["prev"] - 1) * 100, 2) if g["prev"] else None,
-                  "from_open": round((g["ltp"] / base - 1) * 100, 2), "path": path(cl, base),
+        idx[k] = {"ltp": round(ltp, 2), "pct": round((ltp / prev - 1) * 100, 2) if prev else None,
+                  "from_open": round((ltp / base - 1) * 100, 2) if base else None, "path": path(cl, base),
                   "bars": [[round(float(x), 2) for x in r] for r in b[["open", "high", "low", "close"]].values] if b is not None else [],
-                  "read": rd, "expiry": next_expiry(k), "delay": int(time.time() - g["time"]) if g.get("time") else None}
+                  "read": rd, "expiry": next_expiry(k), "delay": delay}
     with LOCK:
         STATE.update(stocks=stocks, indices=idx, time=datetime.now(timezone.utc).isoformat(timespec="seconds"))
 
@@ -245,6 +428,8 @@ def snapshot(paths=True):
         idx = dict(STATE["indices"])
     if not paths:
         stocks = [{k: v for k, v in r.items() if k != "path"} for r in stocks]
+    else:
+        stocks = [r if (r.get("side") in {"bull", "bear"} and r.get("rank", 999) <= 20) else {k: v for k, v in r.items() if k != "path"} for r in stocks]
     secs = {}
     for r in stocks:
         secs.setdefault(r["sector"], []).append(r)
@@ -256,10 +441,63 @@ def snapshot(paths=True):
 
 
 def quote(sym):
-    """Fresh last price of one symbol (for the pop-up chart's live candle)."""
+    """Fresh last price of one symbol (for the pop-up chart's live candle).
+
+    Indices come from Upstox, whose previous close is the official BSE/NSE print.
+    Yahoo's index `chartPreviousClose` lags a session during the pre-open, which
+    showed Nifty at -1.33% when it was really -0.50%.
+    """
+    if sym in UX.INDEX_KEYS:
+        try:
+            q = UX.quote(sym)
+            if q:
+                return {"ltp": q["last"], "time": int(q["time"]), "prev": q["prev"]}
+        except Exception:
+            pass
+    try:
+        k = UX.key_for(sym)
+        if k:
+            q = UX.quote(k, ttl=3)
+            if q:
+                return {"ltp": q["last"], "time": int(q["time"]), "prev": q["prev"],
+                        "open": q["open"], "high": q["high"], "low": q["low"]}
+    except Exception:
+        pass
     y = INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
     m = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval=1m&range=1d", 8)["chart"]["result"][0]["meta"]
     return {"ltp": m.get("regularMarketPrice"), "time": m.get("regularMarketTime"), "prev": m.get("chartPreviousClose")}
+
+
+def candles(sym, tf="5m"):
+    """Raw OHLCV for `sym` (no SMC read, no extra daily request) plus meta.
+
+    Used by the live strategy evaluator, which only needs the bars. Keeping this
+    separate halves Yahoo requests and avoids the expensive smc.read pass.
+    """
+    rng = {"1m": "5d", "5m": "1mo", "15m": "60d", "60m": "2y", "1d": "5y"}[tf]
+    y = INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
+    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={rng}")["chart"]["result"][0]
+    o = d["indicators"]["quote"][0]
+    df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
+                      index=pd.to_datetime(d["timestamp"], unit="s", utc=True)).dropna(subset=["open", "high", "low", "close"])
+    df["volume"] = df["volume"].fillna(0)
+    meta = d.get("meta") or {}
+    if sym == "SENSEX":
+        try:
+            q = UX.quote("BSE_INDEX|SENSEX")
+        except Exception:
+            q = None
+        if q and len(df):
+            if tf == "1d":
+                # Yahoo's daily open/high/low are right; only the close is off.
+                df.iloc[-1, df.columns.get_loc("close")] = q["last"]
+            else:
+                # Intraday levels are shifted; a uniform offset keeps the shape.
+                delta = q["last"] - float(df["close"].iloc[-1])
+                for c in ("open", "high", "low", "close"):
+                    df[c] = (df[c] + delta).clip(lower=0)
+            meta = {**meta, "regularMarketPrice": q["last"], "chartPreviousClose": q["prev"]}
+    return df, meta
 
 
 def chart(sym, tf="5m"):
@@ -293,13 +531,28 @@ def run(log=print):
                 last.update(day=today, nse=time.time())
                 log(f"{len(STATE['meta'])} F&O stocks; loading daily levels")
                 STATE["daily_idx"] = {}
+                STATE["daily"] = {}
                 for k, y in INDICES.items():
                     try:
                         STATE["daily_idx"][k] = daily_bars(y)
                     except Exception:
                         pass
-                cycle(True, True)                 # show prices before the slow daily levels arrive
-                STATE["daily"] = load_daily(list(STATE["meta"]), log)
+                _syms = list(STATE["meta"])
+                STATE["daily"].update(cached_daily(_syms, today.isoformat()))
+                cycle(True, True)                 # prices + cached PDH/PDL in one pass
+
+                def _load_daily_then_refresh():
+                    load_daily(_syms, log, STATE["daily"])
+                    try:
+                        cycle(True, False)        # attach the fetched levels without a full SMC pass
+                    except Exception as e:
+                        log(f"feed refresh: {e}")
+
+                threading.Thread(
+                    target=_load_daily_then_refresh,
+                    daemon=True,
+                    name="daily-levels",
+                ).start()
             live = M.is_open()
             if time.time() - last["nse"] >= (60 if live else 1800):
                 try:

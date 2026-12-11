@@ -2,33 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Market Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 html{scroll-behavior:smooth}
-html,body{margin:0;background:#edf0f3;color:#141a26;font-family:Inter,system-ui,sans-serif}
+html,body{margin:0;background:#F5F7FB;color:#0F172A;font-family:"Inter Tight",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
-.command{position:relative;overflow:hidden;background:#0b1220;color:#fff;padding:18px 22px 16px;border-bottom:1px solid #273349}
-.command:after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;right:-150px;top:-280px;background:radial-gradient(circle,rgba(74,222,128,.17),transparent 68%);pointer-events:none}
+.command{position:relative;overflow:hidden;background:linear-gradient(180deg,#EEF2F7,#F5F7FB);color:#0F172A;padding:18px 22px 16px;border-bottom:1px solid #D9E1EC}
+.command:after{content:"";position:absolute;width:460px;height:460px;border-radius:50%;right:-160px;top:-300px;background:radial-gradient(circle,rgba(79,70,229,.20),transparent 68%);pointer-events:none}
 .command-top{display:flex;align-items:center;gap:18px;position:relative;z-index:1}
 .brand{display:flex;align-items:center;gap:11px;min-width:240px}
-.brand-mark{width:39px;height:39px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,#ff9933,#fff 48%,#138808);color:#0b1220;font:900 17px "JetBrains Mono",monospace;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
-.brand h1{font:800 19px/1 Inter,sans-serif;margin:0;letter-spacing:-.35px}.brand h1 span{color:#4ade80}.brand small{display:block;color:#91a0b8;margin-top:5px;font-size:10.5px;letter-spacing:.55px;text-transform:uppercase}
+.brand-mark{width:39px;height:39px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,#4F46E5,#7C3AED);color:#F5F7FB;font:900 17px "JetBrains Mono",monospace;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 6px 16px -6px #4F46E5}
+.brand h1{font:800 19px/1 Inter,sans-serif;margin:0;letter-spacing:-.35px}.brand h1 span{color:#0B8A4B}.brand small{display:block;color:#475569;margin-top:5px;font-size:10.5px;letter-spacing:.55px;text-transform:uppercase}
 .pulse{display:grid;grid-template-columns:repeat(3,minmax(125px,1fr));gap:7px;flex:1;max-width:610px}
-.pulse-card{border:1px solid #2a3750;background:rgba(18,29,49,.84);border-radius:9px;padding:7px 10px;min-height:51px;transition:border-color .2s,transform .2s}.pulse-card:hover{transform:translateY(-1px);border-color:#465774}
-.pulse-card .k{color:#91a0b8;font-size:9.5px;font-weight:700;letter-spacing:.7px}.pulse-card .v{font:700 14px "JetBrains Mono",monospace;margin-top:3px}.pulse-card .v span{font-size:10.5px;margin-left:5px}.pos{color:#4ade80}.neg{color:#fb7185}
-.session{margin-left:auto;text-align:right;white-space:nowrap}.session .state{display:flex;justify-content:flex-end;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.45px}.session .state i{width:8px;height:8px;border-radius:50%;background:#94a3b8}.session .state.open i{background:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.12);animation:pulse 1.4s infinite}.session .state.pre-open i{background:#fbbf24}.session .clock{font:700 14px "JetBrains Mono",monospace;margin-top:5px}.session small{color:#91a0b8;font-size:9.5px}
+.pulse-card{border:1px solid #A9BCD4;background:rgba(18,29,49,.84);border-radius:9px;padding:7px 10px;min-height:51px;transition:border-color .2s,transform .2s}.pulse-card:hover{transform:translateY(-1px);border-color:#465774}
+.pulse-card .k{color:#475569;font-size:9.5px;font-weight:700;letter-spacing:.7px}.pulse-card .v{font:700 14px "JetBrains Mono",monospace;margin-top:3px}.pulse-card .v span{font-size:10.5px;margin-left:5px}.pos{color:#0B8A4B}.neg{color:#DC2645}
+.session{margin-left:auto;text-align:right;white-space:nowrap}.session .state{display:flex;justify-content:flex-end;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.45px}.session .state i{width:8px;height:8px;border-radius:50%;background:#5B6B82}.session .state.open i{background:#0B8A4B;box-shadow:0 0 0 4px rgba(74,222,128,.12);animation:pulse 1.4s infinite}.session .state.pre-open i{background:#D97706}.session .clock{font:700 14px "JetBrains Mono",monospace;margin-top:5px}.session small{color:#475569;font-size:9.5px}
 @keyframes pulse{50%{opacity:.35}}
-.command-bottom{display:flex;align-items:center;gap:8px;margin-top:13px;position:relative;z-index:1}.navbtn,.risk-open{border:1px solid #2a3750;background:#121d31;color:#dbe5f4;border-radius:7px;padding:6px 10px;text-decoration:none;font-size:10.5px;font-weight:700;cursor:pointer;transition:.2s}.navbtn:hover,.risk-open:hover{border-color:#4ade80;color:#fff}.risk-open{margin-left:auto;background:linear-gradient(135deg,#1d4ed8,#2563eb);border-color:#3b82f6}.source-note{color:#708198;font-size:9.5px;margin-left:5px}
-.risk-panel{display:none;position:fixed;inset:0;background:rgba(5,10,20,.72);z-index:100;align-items:center;justify-content:center;padding:18px}.risk-panel.on{display:flex}.risk-box{width:min(520px,100%);background:#fff;border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,.28);overflow:hidden}.risk-head{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;background:#0b1220;color:#fff}.risk-head h2{margin:0;font-size:17px}.risk-head button{background:transparent;color:#fff;border:0;font-size:21px;cursor:pointer}.risk-body{padding:16px 18px 18px}.risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field label{display:block;color:#64748b;font-size:10px;font-weight:800;letter-spacing:.45px;text-transform:uppercase;margin-bottom:4px}.field input{width:100%;border:1px solid #d9dee6;border-radius:8px;padding:9px 10px;font:600 13px "JetBrains Mono",monospace;outline:none}.field input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.08)}
-.risk-result{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}.metric{background:#f4f7fb;border-radius:9px;padding:9px}.metric span{display:block;color:#64748b;font-size:9.5px;font-weight:700;text-transform:uppercase}.metric b{display:block;margin-top:4px;font:800 15px "JetBrains Mono",monospace}.risk-message{margin-top:10px;border-left:3px solid #2563eb;background:#eff6ff;padding:8px 10px;border-radius:5px;font-size:11px;line-height:1.45;color:#334155}.risk-foot{color:#64748b;font-size:9.5px;line-height:1.45;margin-top:10px}
-.section{display:block}
-.divider{height:1px;background:#d9dee6;margin:8px 22px 6px}
-#disc{position:sticky;top:0;z-index:50;background:#fff7e0;border-bottom:1px solid #f1d58a;color:#6b4e00;font:12px Inter,system-ui,sans-serif;padding:7px 22px;text-align:center}
-#boot{font:13px Inter,system-ui,sans-serif;color:#6b7487;padding:40px;text-align:center}
+.command-bottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px;position:relative;z-index:1}.navbtn,.risk-open{border:1px solid #A9BCD4;background:#FFFFFF;color:#0F172A;border-radius:7px;padding:6px 10px;text-decoration:none;font-size:10.5px;font-weight:700;cursor:pointer;transition:.2s}.navbtn:hover{border-color:#0B8A4B;color:#0B8A4B}.risk-open:hover{border-color:#0B8A4B;color:#fff}.risk-open{margin-left:auto;background:linear-gradient(135deg,#4F46E5,#4F46E5);border-color:#4F46E5}.source-note{color:#5B6B82;font-size:9.5px;margin-left:5px}
+.risk-panel{display:none;position:fixed;inset:0;background:rgba(5,10,20,.72);z-index:100;align-items:center;justify-content:center;padding:18px}.risk-panel.on{display:flex}.risk-box{width:min(520px,100%);background:#FFFFFF;border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,.28);overflow:hidden}.risk-head{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;background:#F5F7FB;color:#0F172A}.risk-head h2{margin:0;font-size:17px}.risk-head button{background:transparent;color:#0F172A;border:0;font-size:21px;cursor:pointer}.risk-body{padding:16px 18px 18px}.risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field label{display:block;color:#5B6B82;font-size:10px;font-weight:800;letter-spacing:.45px;text-transform:uppercase;margin-bottom:4px}.field input{width:100%;background:#FFFFFF;color:#0F172A;border:1px solid #D9E1EC;border-radius:8px;padding:9px 10px;font:600 13px "JetBrains Mono",monospace;outline:none}.field input:focus{border-color:#4F46E5;box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+.risk-result{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}.metric{background:#FFFFFF;border-radius:9px;padding:9px}.metric span{display:block;color:#5B6B82;font-size:9.5px;font-weight:700;text-transform:uppercase}.metric b{display:block;margin-top:4px;font:800 15px "JetBrains Mono",monospace}.risk-message{margin-top:10px;border-left:3px solid #4F46E5;background:rgba(79,70,229,.13);padding:8px 10px;border-radius:5px;font-size:11px;line-height:1.45;color:#475569}.risk-foot{color:#5B6B82;font-size:9.5px;line-height:1.45;margin-top:10px}
+.section{display:block;scroll-margin-top:72px}
+.divider{height:1px;background:#D9E1EC;margin:8px 22px 6px}
+#disc{position:sticky;top:0;z-index:50;background:rgba(217,119,6,.11);border-bottom:1px solid rgba(217,119,6,.30);color:#D97706;font:12px Inter,system-ui,sans-serif;padding:7px 22px;text-align:center}
+#boot{font:13px Inter,system-ui,sans-serif;color:#5B6B82;padding:40px;text-align:center}
 @media(max-width:900px){.command-top{flex-wrap:wrap}.pulse{order:3;min-width:100%;max-width:none}.session{margin-left:auto}.source-note{display:none}}
 @media(max-width:580px){.command{padding:14px 12px}.brand{min-width:0}.pulse{grid-template-columns:1fr}.pulse-card{min-height:auto}.command-bottom{overflow:auto}.navbtn{white-space:nowrap}.risk-open{white-space:nowrap}.risk-grid{grid-template-columns:1fr 1fr}.risk-result{grid-template-columns:1fr}.session small{display:none}}
 </style>
@@ -48,17 +49,120 @@ html,body{margin:0;background:#edf0f3;color:#141a26;font-family:Inter,system-ui,
     <div class="session"><div class="state" id="market-state"><i></i><span>CONNECTING</span></div><div class="clock" id="ist-clock">--:--:-- IST</div><small id="market-date">Indian market time</small></div>
   </div>
   <div class="command-bottom">
-    <a class="navbtn" href="#smart-host">Smart Money</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="#lab-host">Swing Lab</a>
+    <a class="navbtn" href="#global-host">Global Markets</a><a class="navbtn" href="#news-host">News Pulse</a><a class="navbtn" href="#smart-host">Smart Money</a><a class="navbtn" href="#intraday-host">Intraday Lab</a><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="#lab-host">Swing Lab</a><a class="navbtn" href="#health-host">Source Health</a>
     <span class="source-note">Live public data · calculations stay on this device</span>
     <button class="risk-open" id="risk-open">₹ Position Size Calculator</button>
   </div>
 </section>
 <div id="boot">Loading the dashboard…</div>
+<div class="section" id="global-host"></div>
+<div class="divider"></div>
+<div class="section" id="news-host"></div>
+<div class="divider"></div>
+<div class="section" id="signals-host" style="padding:14px 16px;background:#F5F7FB;border-bottom:1px solid #D9E1EC;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+    <div style="font-size:14px;font-weight:700;color:#0F172A;">Intraday Stock BUY / SELL Signals (Live · 1% Risk · ₹1L Capital)</div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+      <input id="sig-filter" placeholder="Search any stock (e.g. SULA, INFY)..." oninput="renderTopSignals()" onkeydown="if(event.key==='Enter')searchAnyStock()" style="background:#FFFFFF;border:1px solid #B9C6D8;color:#0F172A;padding:4px 8px;border-radius:4px;font-size:11px;width:200px;">
+      <button onclick="searchAnyStock()" style="background:#4F46E5;color:#fff;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Search</button>
+      <select id="sig-side" onchange="renderTopSignals()" style="background:#FFFFFF;border:1px solid #B9C6D8;color:#0F172A;padding:4px 8px;border-radius:4px;font-size:11px;"><option value="ALL">ALL</option><option value="BUY">BUY</option><option value="SHORT">SELL</option></select>
+      <select id="sig-cap" onchange="renderTopSignals()" style="background:#FFFFFF;border:1px solid #B9C6D8;color:#0F172A;padding:4px 8px;border-radius:4px;font-size:11px;"><option value="ALL">All Caps</option><option value="LARGE">Large Cap</option><option value="MID">Mid Cap</option><option value="SMALL">Small Cap</option></select>
+    </div>
+  </div>
+  <div id="global-search-res" style="display:none;background:#FFFFFF;border:1px solid #4F46E5;border-radius:6px;padding:8px;margin-bottom:8px;font-size:12px;"></div>
+  <div style="background:#FFFFFF;border:1px solid #D9E1EC;border-radius:8px;padding:10px;margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+      <div style="font-size:12px;font-weight:700;color:#7C3AED;">⚡ Liquidity Sweep + Displacement + CHoCH Strategy (MANUAL ONLY)</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="sc-email-status" style="font-size:10px;color:#5B6B82;"></span>
+        <button id="sc-email-btn" onclick="emailEntryReady()" title="Email the current ENTRY_READY setups" style="background:#4F46E5;color:#fff;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:10px;">✉ Email entry-ready</button>
+        <button id="sc-auto-btn" onclick="toggleAutoAlerts()" title="Automatic email when a new setup turns ENTRY_READY during market hours" style="background:#B9C6D8;color:#475569;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:10px;">Auto: …</button>
+        <div id="sc-regime" style="font-size:11px;color:#5B6B82;">Loading...</div>
+      </div>
+    </div>
+    <div style="max-height:180px;overflow-y:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left;color:#475569;">
+        <thead><tr style="border-bottom:1px solid #D9E1EC;color:#5B6B82;">
+          <th style="padding:4px;">Symbol</th><th style="padding:4px;">Dir</th><th style="padding:4px;">State</th>
+          <th style="padding:4px;">Score/120</th><th style="padding:4px;">EDGE</th><th style="padding:4px;">Entry</th>
+          <th style="padding:4px;">SL</th><th style="padding:4px;">T2 (2R)</th><th style="padding:4px;">Qty</th>
+        </tr></thead>
+        <tbody id="sc-body"></tbody>
+      </table>
+    </div>
+    <div id="sc-backtest" style="margin-top:6px;font-size:10px;color:#5B6B82;line-height:1.5;">Loading backtest…</div>
+  </div>
+  <div style="background:#FFFFFF;border:1px solid #D9E1EC;border-radius:8px;padding:10px;margin-bottom:10px;">
+    <div style="font-size:12px;font-weight:600;color:#0F172A;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+      <span>🔥 5m RSI 90+ Stocks (All Stocks · Bullish vs Bearish)</span>
+      <button id="rsi-alert-btn" onclick="enableRsiAlerts()" style="background:#DC2645;color:#fff;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:10px;">🔔 Enable 5m RSI 90+ Alerts</button>
+    </div>
+    <canvas id="rsi90-chart" height="90" style="width:100%;display:block;"></canvas>
+    <div id="rsi90-summary" style="font-size:11px;color:#5B6B82;margin-top:6px;"></div>
+  </div>
+  <div style="background:#FFFFFF;border:1px solid #D9E1EC;border-radius:8px;padding:10px;margin-bottom:10px;">
+    <div style="font-size:12px;font-weight:600;color:#0F172A;margin-bottom:2px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span>📈 Highest Volume Stocks (All Stocks · by traded value)</span>
+      <span id="vol-meta" style="font-size:10px;color:#5B6B82;">Loading…</span>
+    </div>
+    <div style="font-size:10px;color:#5B6B82;margin-bottom:6px;">Ranked by turnover (₹ crore traded). The live feed reports traded value, not share count — this is the same "most active" measure used by exchanges.</div>
+    <div style="max-height:240px;overflow-y:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left;color:#475569;">
+        <thead><tr style="border-bottom:1px solid #D9E1EC;color:#5B6B82;">
+          <th style="padding:4px;">#</th><th style="padding:4px;">Symbol</th><th style="padding:4px;">Turnover</th>
+          <th style="padding:4px;">Change</th><th style="padding:4px;">LTP</th><th style="padding:4px;">Relative</th>
+        </tr></thead>
+        <tbody id="vol-body"><tr><td colspan="6" style="padding:8px;color:#5B6B82;">Waiting for live stock data…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div style="background:#FFFFFF;border:1px solid #D9E1EC;border-radius:8px;padding:10px;margin-bottom:10px;">
+    <div style="font-size:12px;font-weight:600;color:#0B8A4B;margin-bottom:6px;">💪 Strong Buyers (Live Market Graph)</div>
+    <canvas id="buyers-chart" height="90" style="width:100%;display:block;"></canvas>
+  </div>
+  <div style="background:#FFFFFF;border:1px solid #D9E1EC;border-radius:8px;padding:10px;margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+      <div style="font-size:12px;font-weight:600;color:#0F172A;">📊 Live Index Option Chain (PCR · Support / Resistance)</div>
+      <div style="display:flex;gap:4px;">
+        <button onclick="loadOptionChain('NIFTY')" style="background:#4F46E5;color:#fff;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">NIFTY</button>
+        <button onclick="loadOptionChain('BANKNIFTY')" style="background:#E2E8F0;color:#475569;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">BANKNIFTY</button>
+        <button onclick="loadOptionChain('FINNIFTY')" style="background:#E2E8F0;color:#475569;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">FINNIFTY</button>
+        <button onclick="loadOptionChain('MIDCPNIFTY')" style="background:#E2E8F0;color:#475569;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">MIDCPNIFTY</button>
+        <button onclick="loadOptionChain('SENSEX')" style="background:#E2E8F0;color:#475569;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">SENSEX</button>
+      </div>
+    </div>
+    <div id="oc-meta" style="font-size:11px;color:#5B6B82;margin-bottom:6px;">Loading Option Chain...</div>
+    <div style="max-height:220px;overflow-y:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:right;color:#475569;">
+        <thead><tr style="border-bottom:1px solid #D9E1EC;color:#5B6B82;">
+          <th style="padding:4px;">Call OI</th><th style="padding:4px;">Chg OI</th><th style="padding:4px;">Call LTP</th>
+          <th style="padding:4px;text-align:center;color:#D97706;">Strike</th>
+          <th style="padding:4px;">Put LTP</th><th style="padding:4px;">Chg OI</th><th style="padding:4px;">Put OI</th>
+        </tr></thead>
+        <tbody id="oc-body"></tbody>
+      </table>
+    </div>
+  </div>
+  <div style="max-height:320px;overflow-y:auto;background:#FFFFFF;border:1px solid #D9E1EC;border-radius:8px;">
+    <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;color:#475569;">
+      <thead><tr style="border-bottom:1px solid #D9E1EC;color:#5B6B82;">
+        <th style="padding:6px 8px;">Symbol</th><th style="padding:6px 8px;">Signal</th><th style="padding:6px 8px;">Chg%</th>
+        <th style="padding:6px 8px;">Entry</th><th style="padding:6px 8px;">SL</th><th style="padding:6px 8px;">T1 (1R)</th>
+        <th style="padding:6px 8px;">T2 (2R)</th><th style="padding:6px 8px;">Qty</th><th style="padding:6px 8px;">Factor / News</th><th style="padding:6px 8px;">Logic</th>
+      </tr></thead>
+      <tbody id="top-signals-body"><tr><td colspan="10" style="padding:10px;color:#5B6B82;">Loading live signals...</td></tr></tbody>
+    </table>
+  </div>
+</div>
 <div class="section" id="smart-host"></div>
 <div class="divider"></div>
+<div class="section" id="option-host"></div>
 <div class="section" id="sector-host"></div>
 <div class="divider"></div>
+<div class="section" id="intraday-host"></div>
 <div class="section" id="lab-host"></div>
+<div class="divider"></div>
+<div class="section" id="health-host"></div>
 <div class="risk-panel" id="risk-panel" role="dialog" aria-modal="true" aria-labelledby="risk-title">
   <div class="risk-box">
     <div class="risk-head"><h2 id="risk-title">Position Size Calculator</h2><button id="risk-close" aria-label="Close">×</button></div>
@@ -99,10 +203,29 @@ function paintMarket(data) {
     const sign = row.pct >= 0 ? "+" : "";
     card.querySelector(".v").innerHTML = `${fmtPrice(row.ltp)} <span class="${cls}">${sign}${row.pct ?? "–"}%</span>`;
   });
+  _liveStocks = data.stocks || _liveStocks;
+  renderVolumeLeaders();
 }
 
 async function updatePulse() {
-  try { paintMarket(await (await fetch("/api/sm/live?paths=0", {cache:"no-store"})).json()); }
+  try {
+    const data = await (await fetch("/api/sm/live?paths=0", {cache:"no-store"})).json();
+    if (!data.indices || !Object.keys(data.indices).length) {
+      // after the close the live payload is empty; the quote route still has the last print
+      const syms = ["NIFTY", "BANKNIFTY", "SENSEX"];
+      const quotes = await Promise.all(syms.map(s =>
+        fetch(`/api/sm/quote?sym=${s}`, {cache:"no-store"}).then(r => r.json()).catch(() => null)));
+      data.indices = {};
+      syms.forEach((s, i) => {
+        const q = quotes[i];
+        if (q && q.ltp) {
+          const pct = q.prev ? +(((q.ltp / q.prev) - 1) * 100).toFixed(2) : null;
+          data.indices[s] = {ltp: q.ltp, pct: pct};
+        }
+      });
+    }
+    paintMarket(data);
+  }
   catch (_) { document.getElementById("market-state").querySelector("span").textContent = "DATA RETRYING"; }
 }
 
@@ -151,11 +274,331 @@ async function mount(hostId, url) {
   code.forEach(c => new Function("document", c)(scoped));
 }
 (async () => {
+  await mount("global-host", "/global.html");
+  await mount("news-host", "/news.html");
   await mount("smart-host", "/smart.html");
+  await mount("intraday-host", "/intraday.html");
   document.getElementById("boot").remove();
+  await mount("option-host", "/option.html");
   await mount("sector-host", "/sector.html");
   await mount("lab-host", "/lab.html");
+  await mount("health-host", "/health.html");
 })();
+</script>
+<script>
+let _topSignals = [];
+let _liveStocks = [];
+
+function renderVolumeLeaders() {
+  const body = document.getElementById('vol-body');
+  if (!body) return;
+  const rows = (_liveStocks || [])
+    .filter(r => r && r.sym && (r.value_cr || 0) > 0 && r.ltp)
+    .sort((a, b) => (b.value_cr || 0) - (a.value_cr || 0))
+    .slice(0, 12);
+  const meta = document.getElementById('vol-meta');
+  if (meta) meta.textContent = rows.length ? `${(_liveStocks || []).length} stocks scanned` : 'No data';
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="6" style="padding:8px;color:#5B6B82;">Waiting for live stock data…</td></tr>';
+    return;
+  }
+  const max = rows[0].value_cr || 1;
+  body.innerHTML = rows.map((r, i) => {
+    const chg = (r.chg_pct != null ? r.chg_pct : (r.pct != null ? r.pct : 0));
+    const col = chg >= 0 ? '#0B8A4B' : '#DC2645';
+    const w = Math.max(4, Math.round((r.value_cr / max) * 100));
+    return `<tr style="border-bottom:1px solid #FFFFFF;">
+      <td style="padding:4px;color:#5B6B82;">${i + 1}</td>
+      <td style="padding:4px;font-weight:600;cursor:pointer;color:#7C3AED;text-decoration:underline;" onclick="if(window.openChart){openChart('${r.sym}')}else{window.open('/#/smart?sym=${r.sym}','_self')}">${r.sym}</td>
+      <td style="padding:4px;">₹${money.format(r.value_cr)} cr</td>
+      <td style="padding:4px;color:${col};">${chg >= 0 ? '+' : ''}${Number(chg).toFixed(2)}%</td>
+      <td style="padding:4px;">₹${fmtPrice(r.ltp)}</td>
+      <td style="padding:4px;width:90px;"><div style="height:6px;background:#D9E1EC;border-radius:3px;"><div style="height:6px;width:${w}%;background:#7C3AED;border-radius:3px;"></div></div></td>
+    </tr>`;
+  }).join('');
+}
+
+let _ocSym = 'NIFTY';
+async function loadOptionChain(sym) {
+  if (sym) _ocSym = sym;
+  const meta = document.getElementById('oc-meta');
+  const body = document.getElementById('oc-body');
+  if (!meta || !body) return;
+  try {
+    const r = await fetch('/api/optionchain?sym=' + encodeURIComponent(_ocSym));
+    const d = await r.json();
+    if (d.error) { meta.innerHTML = `<span style="color:#DC2645;">${d.error}</span>`; return; }
+    const upd = d.updated ? new Date(d.updated).toLocaleTimeString('en-IN', {hour12:false, timeZone:'Asia/Kolkata'}) : '—';
+    meta.innerHTML = `<b>${d.sym}</b> Spot: <b>${d.spot}</b> · PCR: <b style="color:${d.pcr>=1?'#0B8A4B':'#DC2645'};">${d.pcr}</b>`
+      + ` · Support: <b style="color:#0B8A4B;">${d.support}</b> · Resistance: <b style="color:#DC2645;">${d.resistance}</b>`
+      + ` · Max Pain: <b style="color:#D97706;">${d.max_pain ?? '—'}</b>`
+      + ` <span style="color:#5B6B82;">· Expiry ${d.expiry || '—'} · ${d.source || ''} ${upd} IST</span>`;
+    body.innerHTML = (d.chain || []).map(x => `
+      <tr style="border-bottom:1px solid #D9E1EC;${x.strike===d.atm?'background:#E2E8F0;':''}">
+        <td style="padding:4px;">${x.ce_oi.toLocaleString()}</td>
+        <td style="padding:4px;color:${x.ce_chg_oi>=0?'#0B8A4B':'#DC2645'};">${x.ce_chg_oi.toLocaleString()}</td>
+        <td style="padding:4px;">₹${x.ce_ltp}</td>
+        <td style="padding:4px;text-align:center;font-weight:700;color:#D97706;">${x.strike}</td>
+        <td style="padding:4px;">₹${x.pe_ltp}</td>
+        <td style="padding:4px;color:${x.pe_chg_oi>=0?'#0B8A4B':'#DC2645'};">${x.pe_chg_oi.toLocaleString()}</td>
+        <td style="padding:4px;">${x.pe_oi.toLocaleString()}</td>
+      </tr>`).join('');
+  } catch (e) { meta.textContent = 'Failed to load Option Chain.'; }
+}
+loadOptionChain('NIFTY');
+setInterval(() => loadOptionChain(), 45000);
+
+async function loadSweepChoch() {
+  const reg = document.getElementById('sc-regime');
+  const body = document.getElementById('sc-body');
+  if (!reg || !body) return;
+  try {
+    const r = await fetch('/api/strategy/sweep-choch');
+    const d = await r.json();
+    reg.textContent = `Regime: ${d.regime} · Mode: ${d.execution_mode}` + (d.evaluated ? ` · ${d.evaluated} scanned` : '');
+    const rows = d.setups || [];
+    body.innerHTML = rows.length ? rows.map(s => `
+      <tr style="border-bottom:1px solid #D9E1EC;" title="${s.confluence ? 'FVG confluence' : 'no FVG confluence'}${(s.missing_data||[]).length ? ' · missing: ' + s.missing_data.join(', ') : ''}">
+        <td style="padding:4px;font-weight:600;">${s.sym}${s.confluence ? ' <span style="color:#D97706;" title="FVG confluence">★</span>' : ''}</td>
+        <td style="padding:4px;color:${s.direction==='LONG'?'#0B8A4B':'#DC2645'};font-weight:700;">${s.direction}</td>
+        <td style="padding:4px;color:${s.state==='ENTRY_READY'?'#0B8A4B':'#5B6B82'};">${s.state}</td>
+        <td style="padding:4px;" title="Max 110/120: order-flow data is unavailable">${s.quant_score}/120</td>
+        <td style="padding:4px;">${s.edge}</td>
+        <td style="padding:4px;">₹${s.entry}</td>
+        <td style="padding:4px;">₹${s.sl}</td>
+        <td style="padding:4px;">₹${s.t2}</td>
+        <td style="padding:4px;">${s.qty}</td>
+      </tr>`).join('') : `<tr><td colspan="9" style="padding:8px;color:#5B6B82;">No valid sweep + displacement + CHoCH setup on the last closed 5m bar${d.evaluated ? ` (${d.evaluated} scanned${(d.errors||[]).length ? `, ${d.errors.length} data errors` : ''})` : ''}.</td></tr>`;
+  } catch (e) {}
+}
+loadSweepChoch();
+setInterval(loadSweepChoch, 20000);
+
+async function loadBacktest() {
+  const el = document.getElementById('sc-backtest');
+  if (!el) return;
+  try {
+    const d = await (await fetch('/api/backtest/sweep-choch')).json();
+    if (d.error) { el.textContent = `Backtest: ${d.error}`; return; }
+    const f = d.variants && d.variants.dashboard_filter;
+    const neg = (d.avg_r || 0) < 0;
+    el.innerHTML = `<b style="color:#0F172A;">Backtest</b> · ${d.trades} trades · ${d.win_pct}% win · avg `
+      + `<b style="color:${neg ? '#DC2645' : '#0B8A4B'};">${d.avg_r}R</b> · PF ${d.profit_factor ?? '∞'} · max DD ${d.max_dd_r}R`
+      + ` <span style="color:#5B6B82;">(5m · Nifty 100 · ${d.period_from}→${d.period_to} · costs ${d.avg_cost_r}R/trade)</span>`
+      + (f ? ` <span style="color:#D97706;">· backtest slice |move|≥1%: ${f.trades} trades, ${f.avg_r}R avg</span>` : '')
+      + `<div style="color:${neg ? '#D97706' : '#5B6B82'};margin-top:2px;">${neg
+        ? 'After Indian costs the raw edge is negative — treat these setups as discretionary, not a system.'
+        : 'Positive expectancy in this sample, but past data is not a guarantee.'}</div>`;
+  } catch (e) { el.textContent = 'Backtest unavailable.'; }
+}
+loadBacktest();
+
+async function loadAlertStatus() {
+  const btn = document.getElementById('sc-auto-btn');
+  const el = document.getElementById('sc-backtest');
+  if (!btn) return;
+  try {
+    const d = await (await fetch('/api/alerts/status')).json();
+    btn.textContent = d.enabled ? 'Auto: ON' : 'Auto: OFF';
+    btn.style.background = d.enabled ? '#065f46' : '#B9C6D8';
+    btn.title = `To ${d.to} · market ${d.market} · sent today: ${(d.sent_today || []).length}`
+      + (d.last_sent ? ` · last: ${d.last_sent}` : '')
+      + (d.last_error ? ` · error: ${d.last_error}` : '');
+    if (el && !el.dataset.alertline) {
+      el.dataset.alertline = '1';
+    }
+    const line = el ? (el.querySelector('.sc-auto-line') || (() => {
+      const s = document.createElement('div'); s.className = 'sc-auto-line';
+      s.style.cssText = 'color:#5B6B82;margin-top:2px;';
+      el.appendChild(s); return s;
+    })()) : null;
+    if (line) line.textContent = `Auto-email ${d.enabled ? 'on' : 'off'} → ${d.to} · market ${d.market}`
+      + ` · sent today: ${(d.sent_today || []).length}` + (d.last_error ? ` · ${d.last_error}` : '');
+  } catch (e) {}
+}
+
+async function toggleAutoAlerts() {
+  try {
+    const d = await (await fetch('/api/alerts/toggle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'})).json();
+    await loadAlertStatus();
+  } catch (e) {}
+}
+loadAlertStatus();
+setInterval(loadAlertStatus, 30000);
+
+async function emailEntryReady() {
+  const btn = document.getElementById('sc-email-btn');
+  const st = document.getElementById('sc-email-status');
+  if (btn) { btn.disabled = true; btn.textContent = '✉ Sending…'; }
+  if (st) st.textContent = '';
+  try {
+    const d = await (await fetch('/api/alerts/entry-ready', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'})).json();
+    if (st) st.textContent = d.ok ? `Sent ${d.count} setup(s) via ${d.via} → ${d.to}` : `Failed: ${d.error || 'unknown'}`;
+    if (st) st.style.color = d.ok ? '#0B8A4B' : '#DC2645';
+  } catch (e) {
+    if (st) { st.textContent = 'Send failed: ' + e.message; st.style.color = '#DC2645'; }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✉ Email entry-ready'; }
+  }
+}
+
+const _alertedRsi = new Set();
+function enableRsiAlerts() {
+  if (!('Notification' in window)) return alert('Browser notifications not supported.');
+  Notification.requestPermission().then(p => {
+    const btn = document.getElementById('rsi-alert-btn');
+    if (btn) btn.textContent = p === 'granted' ? '🔔 Alerts ON' : '🔕 Alerts Blocked';
+  });
+}
+
+function checkRsi90Alerts(hot) {
+  hot.forEach(s => {
+    if (!_alertedRsi.has(s.sym)) {
+      _alertedRsi.add(s.sym);
+      const msg = `${s.side==='BUY'?'BUY':'SELL'} · RSI ${s.rsi_5m} · Entry ₹${s.entry} · SL ₹${s.sl} · T2 ₹${s.t2}`;
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(`🔥 5m RSI 90+ Alert: ${s.sym}`, { body: msg });
+      }
+      fetch('/api/alerts/email', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ sym: s.sym, subject: `🔥 5m RSI 90+ Alert: ${s.sym}`, body: msg })
+      }).catch(() => {});
+    }
+  });
+}
+
+async function searchAnyStock() {
+  const q = (document.getElementById('sig-filter')?.value || '').trim();
+  const box = document.getElementById('global-search-res');
+  if (!box) return;
+  if (!q) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  box.innerHTML = 'Searching...';
+  try {
+    const r = await fetch('/api/search?q=' + encodeURIComponent(q));
+    const d = await r.json();
+    const rows = Array.isArray(d) ? d : (d.results || []);
+    box.innerHTML = rows.length ? rows.slice(0, 8).map(x => `<span onclick="if(window.openChart){openChart('${x.sym}')}" style="display:inline-block;margin:2px 6px 2px 0;padding:3px 8px;background:#E2E8F0;border-radius:4px;cursor:pointer;color:#7C3AED;"><b>${x.sym}</b> ${x.name ? '· '+x.name : ''}</span>`).join('') : '<span style="color:#5B6B82;">No matching stocks found.</span>';
+  } catch (e) { box.innerHTML = '<span style="color:#DC2645;">Search failed.</span>'; }
+}
+
+function renderRsi90Chart() {
+  const c = document.getElementById('rsi90-chart');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  c.width = c.clientWidth || 600;
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  let hot = _topSignals.filter(s => s.rsi_90_plus);
+  let fallback = false;
+  if (!hot.length) {
+    hot = _topSignals.filter(s => (s.rsi_5m || 0) > 0).sort((a, b) => (b.rsi_5m || 0) - (a.rsi_5m || 0)).slice(0, 12);
+    fallback = true;
+  }
+  const sumEl = document.getElementById('rsi90-summary');
+  if (!hot.length) {
+    ctx.fillStyle = '#5B6B82';
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText('Warming up 5m RSI(14) across live stocks...', 12, H / 2);
+    if (sumEl) sumEl.innerHTML = 'Bullish: <b style="color:#0B8A4B;">0</b> · Bearish: <b style="color:#DC2645;">0</b>';
+    return;
+  }
+  const bull = hot.filter(s => s.side === 'BUY');
+  const bear = hot.filter(s => s.side !== 'BUY');
+  if (!fallback) checkRsi90Alerts(hot);
+  if (sumEl) {
+    sumEl.innerHTML = `${fallback ? '<b>Top 5m RSI (No 90+ yet):</b> ' : '<b>🔥 90+ RSI:</b> '}Total <b>${hot.length}</b> · <span style="color:#0B8A4B;"><b>Bullish (${bull.length}):</b> ${bull.slice(0,5).map(s=>`${s.sym} (${s.rsi_5m})`).join(', ') || 'None'}</span> · <span style="color:#DC2645;"><b>Bearish (${bear.length}):</b> ${bear.slice(0,5).map(s=>`${s.sym} (${s.rsi_5m})`).join(', ') || 'None'}</span>`;
+  }
+  const pad = 12, gap = 6, bw = Math.max(16, Math.floor((W - pad * 2) / hot.length) - gap);
+  hot.forEach((s, i) => {
+    const x = pad + i * (bw + gap);
+    const val = Math.min(100, Math.max(10, s.rsi_5m || 50));
+    const bh = Math.max(14, (val / 100) * (H - 36));
+    const y = H - 20 - bh;
+    ctx.fillStyle = s.side === 'BUY' ? '#0B8A4B' : '#DC2645';
+    ctx.fillRect(x, y, bw, bh);
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '10px system-ui, sans-serif';
+    ctx.fillText(String(s.rsi_5m), x + 2, y - 4);
+    ctx.fillStyle = '#5B6B82';
+    ctx.fillText(s.sym.slice(0, 7), x, H - 6);
+  });
+}
+
+function renderBuyersChart() {
+  const c = document.getElementById('buyers-chart');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  c.width = c.clientWidth || 600;
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  const strong = _topSignals.filter(s => (s.buyers_pct || 0) >= 60).sort((a, b) => (b.buyers_pct || 0) - (a.buyers_pct || 0)).slice(0, 15);
+  if (!strong.length) {
+    ctx.fillStyle = '#5B6B82';
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText('Waiting for live strong-buyer stocks (≥60% buyers)...', 12, H / 2);
+    return;
+  }
+  const pad = 12, gap = 8, bw = Math.max(24, Math.floor((W - pad * 2) / strong.length) - gap);
+  strong.forEach((s, i) => {
+    const x = pad + i * (bw + gap);
+    const val = Math.min(100, Math.max(50, s.buyers_pct || 60));
+    const bh = Math.max(18, ((val - 40) / 60) * (H - 36));
+    const y = H - 20 - bh;
+    ctx.fillStyle = '#0B8A4B';
+    ctx.fillRect(x, y, bw, bh);
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '10px system-ui, sans-serif';
+    ctx.fillText(s.buyers_pct + '%', x + 2, y - 4);
+    ctx.fillStyle = '#5B6B82';
+    ctx.fillText(s.sym.slice(0, 7), x, H - 6);
+  });
+}
+
+function renderTopSignals() {
+  const tbody = document.getElementById('top-signals-body');
+  if (!tbody) return;
+  const q = (document.getElementById('sig-filter')?.value || '').trim().toUpperCase();
+  const sideF = document.getElementById('sig-side')?.value || 'ALL';
+  const capF = document.getElementById('sig-cap')?.value || 'ALL';
+  const rows = _topSignals.filter(s => (!q || s.sym.includes(q)) && (sideF === 'ALL' || s.side === sideF) && (capF === 'ALL' || s.cap === capF));
+  if (!rows.length) { tbody.innerHTML = '<tr><td colspan="10" style="padding:10px;color:#5B6B82;">Waiting for live feed...</td></tr>'; return; }
+  const shown = rows.slice(0, 250);
+  const more = rows.length - shown.length;
+  tbody.innerHTML = shown.map(s => `
+    <tr style="border-bottom:1px solid #D9E1EC;${s.rsi_90_plus?'background:#1e1b4b;':''}">
+      <td style="padding:6px 8px;font-weight:600;cursor:pointer;color:#7C3AED;text-decoration:underline;" onclick="if(window.openChart){openChart('${s.sym}')}else{window.open('/#/smart?sym=${s.sym}','_self')}">${s.sym}${s.rsi_90_plus?' <span style="background:#DC2645;color:#fff;font-size:10px;padding:1px 5px;border-radius:4px;">🔥 5m RSI '+s.rsi_5m+'</span>':''}</td>
+      <td style="padding:6px 8px;color:${s.side==='BUY'?'#0B8A4B':'#DC2645'};font-weight:700;">${s.side==='BUY'?'BUY':'SELL'}</td>
+      <td style="padding:6px 8px;color:${s.chg_pct>=0?'#0B8A4B':'#DC2645'};">${s.chg_pct}%</td>
+      <td style="padding:6px 8px;">₹${s.entry}</td>
+      <td style="padding:6px 8px;">₹${s.sl}</td>
+      <td style="padding:6px 8px;">₹${s.t1}</td>
+      <td style="padding:6px 8px;">₹${s.t2}</td>
+      <td style="padding:6px 8px;">${s.qty}</td>
+      <td style="padding:6px 8px;font-size:11px;color:${s.news_driven?'#D97706':'#5B6B82'};" title="${(s.headline||'').replace(/"/g,'&quot;')}">${s.news_driven ? '📰 ' : ''}${s.factor || 'Momentum'}</td>
+      <td style="padding:6px 8px;color:#5B6B82;font-size:11px;max-width:260px;">${s.logic || ''}</td>
+    </tr>`).join('') + (more > 0 ? `<tr><td colspan="10" style="padding:6px 8px;color:#5B6B82;font-size:11px;">+${more} more signals — use the search/filter above to narrow.</td></tr>` : '');
+}
+let _sigBusy = false;
+async function pollSignals() {
+  if (_sigBusy || document.hidden) return;
+  _sigBusy = true;
+  try {
+    const r = await fetch('/api/agent/suggestions?capital=100000&risk=1&limit=80');
+    const d = await r.json();
+    _topSignals = [...(d.bullish || []), ...(d.bearish || [])].sort((a, b) => (b.rsi_90_plus ? 1 : 0) - (a.rsi_90_plus ? 1 : 0));
+    renderRsi90Chart();
+    renderBuyersChart();
+    renderTopSignals();
+  } catch (e) {
+  } finally {
+    _sigBusy = false;
+  }
+}
+pollSignals();
+setInterval(pollSignals, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pollSignals(); });
 </script>
 </body>
 </html>

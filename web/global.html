@@ -1,0 +1,254 @@
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<div id="global-lab">
+  <header class="gw-head">
+    <div>
+      <h2>GLOBAL <span>→</span> INDIA</h2>
+      <div class="gw-sub">US futures · Asia · Europe · crude · dollar · US yields · VIX — the wires that move NSE &amp; BSE</div>
+    </div>
+    <div class="gw-head-r">
+      <span id="gw-asof" class="gw-asof">Loading…</span>
+      <button id="gw-refresh" class="gw-btn" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <section class="gw-hero">
+    <div class="gw-score-wrap">
+      <div class="gw-score-k">GLOBAL BACKDROP FOR INDIA</div>
+      <div class="gw-score-row">
+        <div id="gw-score" class="gw-score">—</div>
+        <div>
+          <div id="gw-label" class="gw-label">LOADING</div>
+          <div id="gw-meaning" class="gw-meaning">Reading the overnight tape…</div>
+        </div>
+      </div>
+      <div class="gw-gauge">
+        <div id="gw-gauge-fill" class="gw-gauge-fill"></div>
+        <div class="gw-gauge-pin" id="gw-gauge-pin"></div>
+      </div>
+      <div class="gw-gauge-lg"><span>−100 risk-off</span><span>0</span><span>+100 risk-on</span></div>
+      <div id="gw-note" class="gw-note"></div>
+    </div>
+
+    <div class="gw-split">
+      <div class="gw-col gw-col-bad">
+        <h3>Headwinds <small>hurting India</small></h3>
+        <div id="gw-headwinds" class="gw-list"><div class="gw-empty">Reading…</div></div>
+      </div>
+      <div class="gw-col gw-col-good">
+        <h3>Tailwinds <small>helping India</small></h3>
+        <div id="gw-tailwinds" class="gw-list"><div class="gw-empty">Reading…</div></div>
+      </div>
+    </div>
+  </section>
+
+  <nav id="gw-tabs" class="gw-tabs"></nav>
+  <div id="gw-groups" class="gw-groups"></div>
+
+  <p class="gw-foot">
+    <b>How the score works:</b> each instrument's move is divided by its own typical daily move, so a 0.2% dollar move counts like a 1% index move,
+    then weighted with a fixed sign (crude ↑, dollar ↑, USD/INR ↑, US yields ↑ and VIX ↑ all count <i>against</i> India; equities ↑ count <i>for</i> it).
+    It is a lean on the global backdrop — <b>not</b> a Nifty forecast, and it knows nothing about Indian news, flows or expiry.
+  </p>
+</div>
+
+<style>
+#global-lab{padding:16px;background:#F5F7FB;color:#475569;font-family:"Inter Tight",Inter,system-ui,sans-serif;display:block}
+#global-lab *{box-sizing:border-box}
+.gw-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.gw-head h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.3px;color:#0F172A}
+.gw-head h2 span{color:#4F46E5}
+.gw-sub{font-size:12px;color:#5B6B82;margin-top:3px;max-width:640px}
+.gw-head-r{display:flex;align-items:center;gap:10px}
+.gw-asof{font:600 11px "JetBrains Mono",monospace;color:#5B6B82}
+.gw-btn{background:#4F46E5;color:#F5F7FB;border:none;border-radius:7px;padding:7px 14px;font:700 11px "Inter Tight",sans-serif;cursor:pointer;transition:.15s}
+.gw-btn:hover{background:#7C3AED}
+.gw-btn.busy{opacity:.55;cursor:wait}
+
+.gw-hero{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1.2fr);gap:12px;margin-bottom:14px}
+.gw-score-wrap{background:#FFFFFF;border:1px solid #D9E1EC;border-radius:10px;padding:16px}
+.gw-score-k{font-size:10px;font-weight:800;letter-spacing:.7px;color:#5B6B82}
+.gw-score-row{display:flex;align-items:center;gap:16px;margin-top:8px}
+.gw-score{font:800 34px/1 "JetBrains Mono",monospace;color:#0F172A;min-width:92px}
+.gw-label{font:800 13px "Inter Tight",sans-serif;letter-spacing:.5px}
+.gw-meaning{font-size:11.5px;color:#5B6B82;margin-top:3px;line-height:1.4;max-width:290px}
+.gw-gauge{position:relative;height:7px;border-radius:4px;margin-top:16px;background:linear-gradient(90deg,#DC2645,#5B6B82,#0B8A4B)}
+.gw-gauge-fill{display:none}
+.gw-gauge-pin{position:absolute;top:-4px;width:3px;height:15px;background:#0F172A;border-radius:2px;left:50%;transform:translateX(-50%);box-shadow:0 0 0 2px rgba(245,247,251,.9)}
+.gw-gauge-lg{display:flex;justify-content:space-between;font:600 9px "JetBrains Mono",monospace;color:#5B6B82;margin-top:7px}
+.gw-note{font-size:10.5px;color:#5B6B82;line-height:1.45;margin-top:12px;border-top:1px solid #D9E1EC;padding-top:10px}
+
+.gw-split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gw-col{background:#FFFFFF;border:1px solid #D9E1EC;border-radius:10px;padding:14px}
+.gw-col-bad{border-color:#FBE3E8}
+.gw-col-good{border-color:#D9F2E4}
+.gw-col h3{margin:0 0 10px;font-size:12px;font-weight:800;color:#0F172A;text-transform:uppercase;letter-spacing:.5px}
+.gw-col h3 small{display:block;font-size:9.5px;font-weight:600;color:#5B6B82;text-transform:none;letter-spacing:0;margin-top:2px}
+.gw-list{display:flex;flex-direction:column;gap:8px}
+.gw-item{border-left:2px solid #5B6B82;padding-left:9px}
+.gw-item.bad{border-color:#DC2645}
+.gw-item.good{border-color:#0B8A4B}
+.gw-item b{display:block;font-size:11.5px;color:#0F172A;font-weight:700}
+.gw-item b i{font-style:normal;font-family:"JetBrains Mono",monospace;font-size:10.5px;margin-left:6px}
+.gw-item p{margin:2px 0 0;font-size:10.5px;color:#5B6B82;line-height:1.4}
+.gw-empty{font-size:11px;color:#5B6B82}
+
+.gw-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.gw-tab{background:#FFFFFF;border:1px solid #D9E1EC;color:#475569;border-radius:999px;padding:5px 11px;font:700 10.5px "Inter Tight",sans-serif;cursor:pointer;transition:.15s}
+.gw-tab:hover{border-color:#4F46E5;color:#0F172A}
+.gw-tab.on{background:rgba(79,70,229,.16);border-color:#4F46E5;color:#0F172A}
+
+.gw-groups{display:flex;flex-direction:column;gap:14px}
+.gw-group-t{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#5B6B82;margin-bottom:7px}
+.gw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px}
+.gw-card{background:#FFFFFF;border:1px solid #D9E1EC;border-radius:9px;padding:10px 11px;transition:border-color .15s}
+.gw-card:hover{border-color:#B9C6D8}
+.gw-card .r1{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.gw-card .sh{font:800 10.5px "JetBrains Mono",monospace;color:#7C3AED;letter-spacing:.3px}
+.gw-card .ch{font:700 11px "JetBrains Mono",monospace}
+.gw-card .v{font:700 14px "JetBrains Mono",monospace;color:#0F172A;margin-top:5px;letter-spacing:-.2px}
+.gw-card .nm{font-size:10px;color:#5B6B82;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gw-card .bar{height:3px;background:#D9E1EC;border-radius:2px;margin-top:8px;overflow:hidden}
+.gw-card .bar i{display:block;height:3px;border-radius:2px}
+.gw-card.err .v{color:#5B6B82}
+.pos{color:#0B8A4B}.neg{color:#DC2645}.flat{color:#475569}
+.gw-foot{font-size:10.5px;color:#5B6B82;line-height:1.55;margin:16px 0 0;border-top:1px solid #D9E1EC;padding-top:12px}
+.gw-foot b{color:#475569}
+@media(max-width:820px){.gw-hero{grid-template-columns:1fr}.gw-split{grid-template-columns:1fr}}
+</style>
+
+<script>
+(function () {
+  var state = { data: null, filter: "All", timer: null };
+  var GROUPS = ["US futures", "US close", "Asia", "Europe", "Commodities", "Rates & FX", "Risk"];
+
+  function fmt(n, dp) {
+    if (n === null || n === undefined || !isFinite(n)) return "—";
+    return n.toLocaleString("en-IN", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  }
+  function chgText(it) {
+    if (it.kind === "pct") {
+      var bp = Math.round(it.chg * 100);
+      return (bp > 0 ? "+" : bp < 0 ? "−" : "") + Math.abs(bp) + " bp";
+    }
+    if (it.sym === "USDINR=X") {
+      var p = Math.round(it.chg * 100);
+      return (p > 0 ? "+" : p < 0 ? "−" : "") + Math.abs(p) + " paise";
+    }
+    return (it.chg_pct > 0 ? "+" : it.chg_pct < 0 ? "−" : "") + Math.abs(it.chg_pct).toFixed(2) + "%";
+  }
+  function tone(v) { return v > 0 ? "pos" : v < 0 ? "neg" : "flat"; }
+  function driverChg(x) {
+    if (x.kind === "pct") {
+      var bp = Math.round(x.chg * 100);
+      return (bp > 0 ? "+" : bp < 0 ? "−" : "") + Math.abs(bp) + " bp";
+    }
+    if (x.sym === "USDINR=X") {
+      var p = Math.round(x.chg * 100);
+      return (p > 0 ? "+" : p < 0 ? "−" : "") + Math.abs(p) + " paise";
+    }
+    return (x.chg_pct > 0 ? "+" : x.chg_pct < 0 ? "−" : "") + Math.abs(x.chg_pct).toFixed(2) + "%";
+  }
+
+  function renderImpact(d) {
+    var imp = d.impact || {};
+    var score = imp.score || 0;
+    document.getElementById("gw-score").textContent = (score > 0 ? "+" : "") + score.toFixed(1);
+    document.getElementById("gw-score").style.color = score >= 15 ? "#0B8A4B" : score <= -15 ? "#DC2645" : "#0F172A";
+    var lbl = document.getElementById("gw-label");
+    lbl.textContent = imp.label || "—";
+    lbl.style.color = score >= 15 ? "#0B8A4B" : score <= -15 ? "#DC2645" : "#D97706";
+    document.getElementById("gw-meaning").textContent = imp.meaning || "";
+    var pin = document.getElementById("gw-gauge-pin");
+    pin.style.left = Math.max(0, Math.min(100, (score + 100) / 2)) + "%";
+
+    function list(el, arr, cls) {
+      if (!arr || !arr.length) { el.innerHTML = '<div class="gw-empty">None material right now.</div>'; return; }
+      el.innerHTML = arr.map(function (x) {
+        return '<div class="gw-item ' + cls + '"><b>' + x.label +
+          '<i class="' + tone(x.chg_pct) + '">' + driverChg(x) + '</i></b>' +
+          '<p>' + (x.why || "") + '</p></div>';
+      }).join("");
+    }
+    list(document.getElementById("gw-headwinds"), imp.headwinds, "bad");
+    list(document.getElementById("gw-tailwinds"), imp.tailwinds, "good");
+    document.getElementById("gw-note").textContent = imp.note || "";
+  }
+
+  function renderTabs() {
+    var el = document.getElementById("gw-tabs");
+    var all = ["All"].concat(GROUPS);
+    el.innerHTML = all.map(function (g) {
+      return '<button type="button" class="gw-tab' + (g === state.filter ? " on" : "") + '" data-g="' + g + '">' + g + '</button>';
+    }).join("");
+    Array.prototype.forEach.call(el.querySelectorAll(".gw-tab"), function (b) {
+      b.addEventListener("click", function () {
+        state.filter = b.getAttribute("data-g");
+        renderTabs(); renderGroups();
+      });
+    });
+  }
+
+  function renderGroups() {
+    var items = (state.data && state.data.items) || [];
+    var host = document.getElementById("gw-groups");
+    if (!items.length) { host.innerHTML = '<div class="gw-empty">No global data yet.</div>'; return; }
+    var html = "";
+    GROUPS.forEach(function (g) {
+      if (state.filter !== "All" && state.filter !== g) return;
+      var rows = items.filter(function (x) { return x.group === g; });
+      if (!rows.length) return;
+      html += '<div class="gw-group"><div class="gw-group-t">' + g + '</div><div class="gw-grid">';
+      rows.forEach(function (it) {
+        if (it.error) {
+          html += '<div class="gw-card err"><div class="r1"><span class="sh">' + it.short + '</span>' +
+            '<span class="ch flat">n/a</span></div><div class="v">—</div><div class="nm">' + it.label + '</div>' +
+            '<div class="bar"><i style="width:0;background:#5B6B82"></i></div></div>';
+          return;
+        }
+        var dp = it.dp || 2;
+        var val = fmt(it.last, dp) + (it.kind === "pct" ? "%" : "");
+        var z = it.typ ? Math.max(-2, Math.min(2, it.chg_pct / it.typ)) : 0;
+        var w = Math.min(100, Math.abs(z) / 2 * 100);
+        var good = it.w ? (it.sig * it.chg_pct > 0) : (it.chg_pct > 0);
+        var col = it.chg_pct === 0 ? "#5B6B82" : (good ? "#0B8A4B" : "#DC2645");
+        html += '<div class="gw-card"><div class="r1"><span class="sh">' + it.short + '</span>' +
+          '<span class="ch ' + tone(it.chg_pct) + '">' + chgText(it) + '</span></div>' +
+          '<div class="v">' + val + '</div><div class="nm" title="' + it.label + '">' + it.label + '</div>' +
+          '<div class="bar"><i style="width:' + w.toFixed(0) + '%;background:' + col + '"></i></div></div>';
+      });
+      html += '</div></div>';
+    });
+    host.innerHTML = html || '<div class="gw-empty">Nothing in this group.</div>';
+  }
+
+  function stamp(d) {
+    if (!d || !d.as_of) return "—";
+    var t = new Date(d.as_of * 1000);
+    var hh = String(t.getHours()).padStart(2, "0"), mm = String(t.getMinutes()).padStart(2, "0");
+    var ss = String(t.getSeconds()).padStart(2, "0");
+    return "as of " + hh + ":" + mm + ":" + ss + " IST" + (d.stale ? " · stale" : "");
+  }
+
+  async function load(force) {
+    var btn = document.getElementById("gw-refresh");
+    btn.classList.add("busy"); btn.textContent = "Refreshing…";
+    try {
+      var r = await fetch("/api/global" + (force ? "?refresh=1" : ""), { cache: "no-store" });
+      var d = await r.json();
+      if (!d || d.error) throw new Error((d && d.error) || "bad response");
+      state.data = d;
+      renderImpact(d); renderTabs(); renderGroups();
+      document.getElementById("gw-asof").textContent = stamp(d);
+    } catch (e) {
+      document.getElementById("gw-asof").textContent = "offline — retrying";
+      document.getElementById("gw-groups").innerHTML = '<div class="gw-empty">Could not reach /api/global: ' + e.message + '</div>';
+    }
+    btn.classList.remove("busy"); btn.textContent = "Refresh";
+  }
+
+  document.getElementById("gw-refresh").addEventListener("click", function () { load(true); });
+  load(false);
+  state.timer = setInterval(function () { load(false); }, 60000);
+})();
+</script>

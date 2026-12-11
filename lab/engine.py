@@ -35,6 +35,8 @@ def cost_frac(sym, notional=250000.0):
 
 def trend_mask(f, kind):
     intra = (f["c"] > f["vwap"]) & (f["ema21"] > f["ema50"])
+    if kind == "N":
+        return np.ones(len(f["c"]), bool)
     if kind == "D":
         return f["dup"]
     if kind == "I":
@@ -167,24 +169,25 @@ def set_index(tf="5m"):
 
 
 def _work(args):
-    sym, tf, trends = args
+    sym, tf, trends, strategies = args
     try:
         p = prepare(sym, tf)
         if p is None:
             return []
-        return run_symbol(sym, p[0], p[1], cost_frac(sym), trends)
+        return run_symbol(sym, p[0], p[1], cost_frac(sym), trends, strategies=strategies)
     except Exception as ex:
         print("symbol error", sym, ex, flush=True)
         return []
 
 
-def run_all(syms, tf="5m", trends=("D", "I", "DI"), procs=7):
+def run_all(syms, tf="5m", trends=("D", "I", "DI"), procs=7, strategies=None):
     syms = [s for s in syms if s != "INDIAVIX"]
     set_index(tf)
     ctx = mp.get_context("fork" if "fork" in mp.get_all_start_methods() else "spawn")
     out = []
     with ctx.Pool(procs) as pool:
-        for i, rows in enumerate(pool.imap_unordered(_work, [(s, tf, trends) for s in syms], chunksize=2)):
+        args = [(s, tf, trends, strategies) for s in syms]
+        for i, rows in enumerate(pool.imap_unordered(_work, args, chunksize=2)):
             out.extend(rows)
             if i % 50 == 0:
                 print(f"{i}/{len(syms)} symbols, {len(out)} trades", flush=True)

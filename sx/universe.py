@@ -79,7 +79,11 @@ def _f(x):
 
 def build_classification(log=print):
     """NSE classification for every Nifty 500 stock; resumes where it stopped, weekly refresh."""
-    cls = json.loads(CLS.read_text()) if CLS.exists() else {}
+    try:
+        cls = json.loads(CLS.read_text()) if CLS.exists() else {}
+    except Exception as e:
+        log(f"classification: ignoring unreadable cache ({e})")
+        cls = {}
     todo = [s for s in U["list"] if s not in cls or time.time() - cls[s].get("fetched", 0) > 7 * 86400]
     for i, s in enumerate(todo):
         try:
@@ -112,7 +116,17 @@ def build_history(log=print):
         U["hist"] = pd.read_pickle(p)
         return
     old = sorted(HIST.glob("*.pkl"))
-    hist = pd.read_pickle(old[-1]) if old else {}
+    hist = {}
+    for q in reversed(old):                     # newest readable file wins; skip/rename corrupt ones
+        try:
+            hist = pd.read_pickle(q)
+            break
+        except Exception as e:
+            log(f"history: skipping unreadable {q.name} ({e})")
+            try:
+                q.rename(q.with_suffix(".bad"))
+            except Exception:
+                pass
     U["hist"] = hist
     for i, s in enumerate(U["list"]):
         try:
@@ -166,6 +180,33 @@ def stats(sym):
     r = lambda n: float(c.iloc[-1] / c.iloc[-1 - n] - 1) * 100 if len(c) > n else None
     return {"w1": r(5), "m1": r(21), "m3": r(63), "dma50": float(c.iloc[-50:].mean()), "vol60": float(h["volume"].iloc[-60:].mean() or 0),
             "high52": float(h["high"].iloc[-250:].max()), "last_close": float(c.iloc[-1])}
+
+
+_LAZY_FAILED: dict = {}
+
+
+def ensure_hist(sym, min_bars=30):
+    """Load one symbol's daily bars on demand.
+
+    The bulk history only covers the tradeable universe, so a name that lives in the
+    F&O list but outside it (HPL, for one) came back with null w1/m1/m3/50-DMA on its
+    card. Fetch it once, cache it in ``U['hist']``, and give the page real numbers.
+    """
+    have = U["hist"].get(sym)
+    if have is not None and len(have) >= min_bars:
+        return have
+    if _LAZY_FAILED.get(sym) == M.now_ist().date():
+        return have
+    y = YAHOO.get(sym, sym if sym.startswith("^") else sym + ".NS")
+    try:
+        bars = yahoo_daily(y)
+    except Exception:
+        _LAZY_FAILED[sym] = M.now_ist().date()
+        return have
+    if bars is not None and len(bars):
+        U["hist"][sym] = bars
+    return bars
+
 
 
 def sector_series(syms, days=70):

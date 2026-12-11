@@ -186,6 +186,26 @@ def sweep_pdl(f):
     return (f["l"] < f["pdl"]) & (f["c"] > f["pdl"]) & (f["k"] > 0), f["l"] - 0.1 * f["atr"]
 
 
+def choch_sweep(f):
+    """The dashboard's intraday strategy: liquidity sweep + displacement + CHoCH.
+
+    Long: pierce the prior-day low and close back above it (sweep), print a genuine
+    directional displacement candle, then close through the last confirmed swing high
+    (change of character). Short is the same rules on the mirrored chart. Stop 0.8%,
+    target 2R, entered at the next bar's open (the engine enforces all three).
+    """
+    a = np.maximum(f["atr"], 1e-9)
+    pen = f["pdl"] - f["l"]
+    sweep = (pen >= 0.05 * a) & (pen <= 1.5 * a) & (f["c"] > f["pdl"])
+    swept = (sweep | (shift(sweep.astype(float), 1, 0) > 0) | (shift(sweep.astype(float), 2, 0) > 0))
+    rng = np.maximum(f["rng"], 1e-9)
+    disp = ((f["c"] > f["o"]) & (f["body"] >= a) & (f["body"] / rng >= 0.6)
+            & ((f["c"] - f["l"]) / rng >= 0.65))
+    sig = swept & disp & nz(cross_up(f["c"], f["swh"])) & (f["k"] >= 2)
+    # 0.8% stop below price in this chart's own coordinates (mirrored charts price shorts).
+    return sig, f["c"] - 0.008 * np.abs(f["c"])
+
+
 def sweep_orl(f):
     return (f["k"] >= 3) & (f["l"] < f["or15l"]) & (f["c"] > f["or15l"]), f["l"] - 0.1 * f["atr"]
 
@@ -290,6 +310,6 @@ STRATEGIES = {
     "Engulfing @EMA": engulf_ema, "Hammer @VWAP": hammer_vwap, "3 soldiers": soldiers,
     "Morning star": morning_star, "Marubozu HOD": marubozu,
     # smart money
-    "PDL sweep": sweep_pdl, "OR-low sweep": sweep_orl, "BOS": bos, "Order block": order_block,
+    "PDL sweep": sweep_pdl, "CHoCH sweep": choch_sweep, "OR-low sweep": sweep_orl, "BOS": bos, "Order block": order_block,
     "FVG retest": fvg_retest, "BOS 50% pullback": bos_fib, "Double bottom": double_bottom,
 }

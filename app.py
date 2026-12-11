@@ -14,7 +14,14 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 import pandas as pd
 
+from sm import alerts as AL
 from sm import feed as F
+from sm import dhan_feed as DF
+from sm import strategy_live as SL
+from sm import global_market as GM
+from sm import health as HM
+from sm import news_sentiment as NS
+from sm import option_chain as OC
 from sx import live as L
 from sx import market as M
 from sx import news as N
@@ -24,9 +31,14 @@ from lab import live as LV
 from lab import swing_live as SW
 from lab import research as RS
 from lab.strategies import STRATEGIES
+import paper as P
+from engines import intelligence as E1, quant as E2, execution as E3, learning as E4
+from engines import sweep_choch as SC
+from engines import options_engine as OE
 
 ROOT = Path(__file__).resolve().parent
-PORT = 8810
+import os
+PORT = int(os.environ.get("PORT", 8810))
 _C = {}
 
 
@@ -161,7 +173,7 @@ def rel_chart(a, b, items):
     """Two series rebased to 100 over the same days, with headline pins."""
     if a is None or b is None:
         return None
-    df = pd.concat([a, b], axis=1).ffill().dropna().iloc[-55:]
+    df = pd.concat([a, b], axis=1, sort=True).ffill().dropna().iloc[-55:]
     if len(df) < 5:
         return None
     df = df / df.iloc[0] * 100
@@ -220,7 +232,7 @@ def stock_row(s, c=None):
     p = L.price(s)
     st = U.stats(s)
     ltp = p.get("ltp")
-    vr = (p.get("volume") or 0) / st["vol60"] if st.get("vol60") else None
+    vr = (p.get("volume") / st["vol60"]) if p.get("volume") and st.get("vol60") else None
     return {"sym": s, "name": (c.get("name") or p.get("name") or s), "group": c.get("industry") or "Other", "basic": c.get("basic"),
             "ltp": r2(ltp), "pct": r2(p.get("pct")), "mcap": c.get("mcap") or p.get("ffmc") or 0, "live": bool(p.get("live")),
             "w1": r2(st.get("w1")), "m1": r2(st.get("m1")), "m3": r2(st.get("m3")),
@@ -287,12 +299,32 @@ def sector_view(name, rng):
 def stock_view(sym):
     sym = sym.upper()
     c = U.U["cls"].get(sym) or {}
+    U.ensure_hist(sym)
     try:
         q = cached(("q", sym), 30, lambda: U.quote(sym))
     except Exception:
         q = {}
     c = {**c, **{k: v for k, v in q.items() if v is not None and k in ("delivery", "volume", "pe", "high52", "low52", "mcap", "name", "basic", "industry", "sector")}}
     row = stock_row(sym, c)
+    try:
+        lq = F.quote(sym)
+        if lq and lq.get("ltp"):
+            row["ltp"] = r2(lq["ltp"])
+            if lq.get("prev"):
+                row["pct"] = r2((lq["ltp"] / lq["prev"] - 1) * 100)
+    except Exception:
+        pass
+    # Names outside the Nifty 500 watch list (HPL and other F&O-only midcaps) have no
+    # line in L.price, so the row's 50-DMA position and volume ratio were computed
+    # against a null price. Recompute them from the official print we just got.
+    _st = U.stats(sym)
+    if row.get("ltp") is not None:
+        if _st.get("dma50"):
+            row["above50"] = row["ltp"] > _st["dma50"]
+        if _st.get("high52"):
+            row["near_high"] = bool(row["ltp"] >= _st["high52"] * 0.95)
+        if _st.get("vol60") and c.get("volume"):
+            row["vol_ratio"] = r2(c["volume"] / _st["vol60"])
     sec = next((x for x in U.SECTORS if sym in sec_members(x)), None)
     peers = []
     if sec:
@@ -347,15 +379,39 @@ def search(q):
 
 
 def chart(sym, tf):
+    if tf not in ("1m", "5m", "15m", "60m", "1d"):
+        tf = "5m"
     rng = {"1m": "5d", "5m": "1mo", "15m": "60d", "60m": "2y", "1d": "5y"}[tf]
-    y = sym if sym.startswith("^") else sym + ".NS"
-    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={rng}")["chart"]["result"][0]
+    y = F.INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
+    try:
+        d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={rng}")["chart"]["result"][0]
+    except Exception as e:
+        return {"sym": sym, "tf": tf, "error": f"chart data unavailable: {type(e).__name__}: {str(e)[:100]}"}
     o = d["indicators"]["quote"][0]
     df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
                       index=pd.to_datetime(d["timestamp"], unit="s", utc=True)).dropna(subset=["open", "high", "low", "close"])
     df["volume"] = df["volume"].fillna(0)
-    rd = smc.read(df, 2 if tf in ("1m", "5m") else 3) if len(df) >= 30 else None
     m = d["meta"]
+    if len(df):
+        q = None
+        try:
+            if sym in F.UX.INDEX_KEYS:
+                q = F.UX.quote(sym)
+            else:
+                k = F.UX.key_for(sym)
+                q = F.UX.quote(k, ttl=3) if k else None
+        except Exception:
+            q = None
+        if q:
+            if tf == "1d":
+                # Yahoo's daily open/high/low are right; only the close is off.
+                df.iloc[-1, df.columns.get_loc("close")] = q["last"]
+            elif sym in F.UX.INDEX_KEYS:
+                delta = q["last"] - float(df["close"].iloc[-1])
+                for c in ("open", "high", "low", "close"):
+                    df[c] = (df[c] + delta).clip(lower=0)
+            m = {**m, "regularMarketPrice": q["last"], "chartPreviousClose": q["prev"]}
+    rd = smc.read(df, 2 if tf in ("1m", "5m") else 3) if len(df) >= 30 else None
     return {"sym": sym, "tf": tf, "ltp": m.get("regularMarketPrice"), "prev": m.get("chartPreviousClose"), "time": m.get("regularMarketTime"),
             "candles": [{"time": int(t.timestamp()), "open": r.open, "high": r.high, "low": r.low, "close": r.close, "volume": r.volume} for t, r in df.iterrows()],
             "read": rd}
@@ -369,6 +425,162 @@ def tick(syms):
     return {"stocks": out, "sectors": ix, "nifty": {"v": r2(n.get("pct")), "last": n.get("last")}, "time": L.S["time"], "market": M.market_status()}
 
 
+BACKTEST_FILE = ROOT / "data" / "backtest_choch.json"
+
+
+def sweep_choch_payload():
+    """The intraday strategy's current setups (shared by the JSON route and email alerts).
+
+    Uses the same causal rules as lab.strategies.choch_sweep on real 5m OHLC, so
+    the table and the email never claim a setup the backtest did not measure.
+    """
+    now = time.time()
+    with _SWEEP_LOCK:
+        if _SWEEP_CACHE["v"] is not None and now - _SWEEP_CACHE["t"] < 20:
+            return _SWEEP_CACHE["v"]
+    intel = E1.scan()
+    regime = intel.get("regime", "NEUTRAL")
+    allrows = intel.get("bullish", []) + intel.get("bearish", [])
+    base = intel.get("bullish", [])[:10] + intel.get("bearish", [])[:10]
+    # A sweep needs a level to have been pierced today, so names that took out
+    # PDH/PDL are far better candidates than the largest movers alone.
+    breach = [r for r in allrows if r.get("liq") and float(r.get("ltp") or 0) > 0]
+    breach.sort(key=lambda r: -abs(float(r.get("chg_pct") or 0)))
+    pool, seen = [], set()
+    for r in base + breach[:25]:
+        sym = r.get("sym")
+        if not sym or sym in seen:
+            continue
+        seen.add(sym)
+        pool.append(r)
+        if len(pool) >= 40:
+            break
+    setups, errors = SL.scan(pool)
+    payload = {"regime": regime, "execution_mode": "MANUAL_ONLY",
+               "evaluated": len(pool), "setups": setups, "errors": errors}
+    with _SWEEP_LOCK:
+        _SWEEP_CACHE.update(t=time.time(), v=payload)
+    return payload
+
+
+_SWEEP_CACHE = {"t": 0.0, "v": None}
+_SWEEP_LOCK = threading.Lock()
+
+
+def entry_ready_email_body(payload):
+    ready = [s for s in payload.get("setups", []) if s.get("state") == "ENTRY_READY"]
+    now = M.now_ist().strftime("%d %b %Y %H:%M IST")
+    lines = [
+        "Bharat Market Lab - Liquidity Sweep + Displacement + CHoCH",
+        f"Generated {now} | Regime: {payload.get('regime', 'NEUTRAL')} | Mode: MANUAL_ONLY",
+        "",
+    ]
+    if not ready:
+        lines.append("No ENTRY_READY setups at this moment.")
+    else:
+        lines.append(f"{len(ready)} ENTRY_READY setup(s):")
+        for i, s in enumerate(ready, 1):
+            lines.append(
+                f"{i}. {s['sym']} {s['direction']} | score {s['quant_score']}/120 | "
+                f"entry Rs {s['entry']} | SL Rs {s['sl']} | T2 Rs {s['t2']} | qty {s['qty']} | R:R {s['net_rr']}"
+            )
+    try:
+        b = json.loads(BACKTEST_FILE.read_text())
+        v = (b.get("variants") or {}).get("dashboard_filter") or {}
+        lines += [
+            "",
+            "Backtest of these exact rules (5m, Nifty 100, "
+            f"{b.get('period_from')} to {b.get('period_to')}): "
+            f"{b.get('trades')} trades, {b.get('win_pct')}% win, "
+            f"{b.get('avg_r')}R avg, PF {b.get('profit_factor')}, "
+            f"max DD {b.get('max_dd_r')}R after costs.",
+        ]
+        if b.get("gross_avg_r") is not None:
+            lines.append(
+                f"Edge after costs: gross {b.get('gross_avg_r')}R/trade, "
+                f"costs {b.get('avg_cost_r')}R/trade -> net {b.get('avg_r')}R/trade."
+            )
+        if v:
+            lines.append(
+                f"Backtest slice with |day move| >= 1%: {v.get('trades')} trades, "
+                f"{v.get('win_pct')}% win, {v.get('avg_r')}R avg, {v.get('total_r')}R total."
+            )
+        q = (b.get("variants") or {}).get("movers_short") or {}
+        if q:
+            lines.append(
+                f"  of which shorts: {q.get('trades')} trades, {q.get('win_pct')}% win, "
+                f"{q.get('avg_r')}R avg, {q.get('total_r')}R total (small sample)."
+            )
+        lines.append(
+            "Alert rule: sweep + displacement + CHoCH on the last CLOSED 5m bar, "
+            "entry at current price, 0.8% stop, 2R target. VWAP and the score are not part of the backtest."
+        )
+        lines.append(
+            "The backtest does NOT confirm a positive edge after costs. "
+            "Manual execution only; not investment advice."
+        )
+    except Exception:
+        pass
+    return "\n".join(lines), [s["sym"] for s in ready]
+
+
+ALERT_STATE_FILE = ROOT / "data" / "entry_ready_alerts.json"
+ALERT_WATCH = {"last_check": None, "last_sent": None, "last_error": None, "sent_today": [], "enabled": True}
+
+
+def _alert_day():
+    return M.now_ist().date().isoformat()
+
+
+def _load_alert_state():
+    try:
+        d = json.loads(ALERT_STATE_FILE.read_text())
+        if d.get("date") == _alert_day():
+            ALERT_WATCH["sent_today"] = list(d.get("sent", []))
+    except Exception:
+        pass
+
+
+def _save_alert_state():
+    try:
+        ALERT_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        ALERT_STATE_FILE.write_text(json.dumps({"date": _alert_day(), "sent": ALERT_WATCH["sent_today"]}))
+    except Exception:
+        pass
+
+
+def entry_ready_watcher(log=print, interval=120):
+    """Email only NEW ENTRY_READY symbols while the market is open (deduped per day)."""
+    _load_alert_state()
+    while True:
+        try:
+            if ALERT_WATCH["enabled"] and M.market_status() == "open":
+                payload = sweep_choch_payload()
+                ready = [s for s in payload.get("setups", []) if s.get("state") == "ENTRY_READY"]
+                fresh = [s for s in ready if s["sym"] not in ALERT_WATCH["sent_today"]]
+                ALERT_WATCH["last_check"] = M.now_ist().strftime("%d %b %H:%M IST")
+                if fresh:
+                    body_text, syms = entry_ready_email_body(
+                        {**payload, "setups": ready})
+                    stamp = M.now_ist().strftime("%d %b %H:%M IST")
+                    subj = f"Bharat Market Lab: {len(fresh)} new entry-ready CHoCH setup(s) - {stamp}"
+                    res = AL.send(subj, body_text)
+                    if res.get("ok"):
+                        ALERT_WATCH["sent_today"].extend(s["sym"] for s in fresh)
+                        ALERT_WATCH["sent_today"] = sorted(set(ALERT_WATCH["sent_today"]))
+                        ALERT_WATCH["last_sent"] = f"{stamp} · {len(fresh)} setup(s) via {res.get('via')}"
+                        ALERT_WATCH["last_error"] = None
+                        _save_alert_state()
+                        log(f"entry-ready email: {len(fresh)} new setup(s) via {res.get('via')}")
+                    else:
+                        ALERT_WATCH["last_error"] = res.get("error", "send failed")
+                        log(f"entry-ready email failed: {ALERT_WATCH['last_error']}")
+        except Exception as e:
+            ALERT_WATCH["last_error"] = str(e)[:200]
+            log(f"entry-ready watcher: {e}")
+        time.sleep(interval)
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(ROOT / "web"), **k)
@@ -376,14 +588,30 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def guess_type(self, path):
+        ctype = super().guess_type(path)
+        if ctype == "text/html":
+            return "text/html; charset=utf-8"
+        return ctype
+
+    def end_headers(self):
+        # Local app: never let a browser serve a stale page after an update.
+        if not self.path.startswith("/api/"):
+            self.send_header("Cache-Control", "no-cache, must-revalidate")
+        super().end_headers()
+
     def send_json(self, obj, code=200):
         body = json.dumps(obj, default=str).encode()
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            # client navigated away / reloaded mid-response: drop it, never crash the server
+            self.close_connection = True
 
     def do_GET(self):
         u = urlparse(self.path)
@@ -396,6 +624,12 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(F.chart(q.get("sym", "NIFTY").upper(), q.get("tf", "5m")))
             if u.path == "/api/sm/quote":
                 return self.send_json(F.quote(q.get("sym", "NIFTY").upper()))
+            # Global markets that move India
+            if u.path == "/api/global":
+                return self.send_json(GM.board_and_impact(force=q.get("refresh") == "1"))
+            # Health of every feed
+            if u.path == "/api/health":
+                return self.send_json(HM.snapshot(force=q.get("refresh") == "1"))
             # Research note under the stock chart
             if u.path == "/api/research":
                 sym = q.get("sym", "").upper()
@@ -416,7 +650,11 @@ class Handler(SimpleHTTPRequestHandler):
                                                       q.get("trend") or None, q.get("exit") or None))
             if u.path == "/api/lab/summary":
                 p = M.DATA / "lab_summary.json"
-                return self.send_json({**json.loads(p.read_text()), "list": list(STRATEGIES)} if p.exists() else {"error": "run python -m lab.report"})
+                try:
+                    base = json.loads(p.read_text()) if p.exists() else {}
+                except Exception:
+                    base = {}
+                return self.send_json({**base, "list": list(STRATEGIES)})
             if u.path == "/api/lab/journal":
                 return self.send_json(LV.journal())
             # Sector Map
@@ -435,11 +673,132 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(chart(q.get("sym", "RELIANCE").upper(), q.get("tf", "5m")))
             if u.path == "/api/tick":
                 return self.send_json(tick([s for s in q.get("syms", "").split(",") if s][:150]))
+            # Paper Trading & Autonomous Agent
+            if u.path == "/api/paper/portfolio":
+                return self.send_json(P.get_portfolio())
+            if u.path == "/api/dhan/status":
+                return self.send_json(DF.status())
+            if u.path == "/api/dhan/account":
+                return self.send_json(DF.account(force=q.get("refresh") == "1"))
+            if u.path == "/api/dhan/ticks":
+                return self.send_json(DF.get_ticks())
+            if u.path == "/api/optionchain":
+                sym = q.get("sym") or q.get("symbol") or q.get("index") or "NIFTY"
+                return self.send_json(OC.fetch(sym, expiry=q.get("expiry") or None))
+            if u.path == "/api/optionchain/expiries":
+                return self.send_json(OC.expiries(q.get("sym") or q.get("symbol") or "NIFTY"))
+            if u.path == "/api/options/signal":
+                lot = q.get("lot")
+                return self.send_json(OE.evaluate_option_trade(
+                    q.get("sym", "NIFTY"),
+                    q.get("dir", "CE").upper(),
+                    lot_size=int(lot) if lot else None,
+                    capital=float(q.get("capital", 500000)),
+                    risk_pct=float(q.get("risk", 1.0)),
+                ))
+            if u.path == "/api/strategy/sweep-choch":
+                return self.send_json(sweep_choch_payload())
+            if u.path == "/api/alerts/status":
+                return self.send_json({**ALERT_WATCH, "to": AL.recipient(), "smtp": AL.configured(),
+                                       "market": M.market_status()})
+            if u.path == "/api/backtest/sweep-choch":
+                try:
+                    return self.send_json(json.loads(BACKTEST_FILE.read_text()))
+                except Exception as e:
+                    return self.send_json({"error": f"backtest not built yet: {e}"}, 404)
+            if u.path == "/api/engines/pipeline":
+                intel = E1.scan()
+                return self.send_json({
+                    "stage_1_intelligence": {"regime": intel["regime"], "breadth": intel["breadth"],
+                                             "time": intel.get("time"), "market": intel.get("market")},
+                    "stage_2_quant": E2.rank(intel),
+                    "stage_3_execution": E3.status(),
+                    "stage_4_learning": E4.summary(),
+                })
+            if u.path == "/api/agent/scan":
+                cap = float(q.get("capital", 100000))
+                risk = float(q.get("risk", 1.0))
+                return self.send_json(P.run_agent_scan(capital=cap, risk_pct=risk, auto_execute=False))
+            if u.path == "/api/agent/suggestions":
+                cap = float(q.get("capital", 100000))
+                risk = float(q.get("risk", 1.0))
+                try:
+                    limit = int(q.get("limit", "80"))
+                except (TypeError, ValueError):
+                    limit = 80
+                return self.send_json(P.get_intraday_suggestions(capital=cap, risk_pct=risk, limit=(limit or None)))
+            # Live News
+            if u.path == "/api/news/market":
+                return self.send_json({"items": N.market()})
+            if u.path == "/api/news/sector":
+                return self.send_json({"items": N.sector(q.get("name", "Market"))})
+            if u.path == "/api/news/stock":
+                sym = q.get("sym", "NIFTY").upper()
+                return self.send_json({"items": N.stock(sym, q.get("company", sym))})
+            if u.path == "/api/news/search":
+                return self.send_json({"items": N.search(q.get("q", "NSE India"), days=int(q.get("days", 7)), limit=int(q.get("limit", 20)))})
+            if u.path == "/api/news/analysis":
+                qq = (q.get("q") or "").strip()
+                items = (N.search(qq, days=7, limit=int(q.get("limit", 30)))
+                         if qq else N.market())
+                return self.send_json(NS.analyse(items))
         except Exception as e:
             import traceback
             traceback.print_exc()
             return self.send_json({"error": str(e)}, 500)
         return super().do_GET()
+
+    def do_POST(self):
+        u = urlparse(self.path)
+        length = int(self.headers.get("Content-Length", 0))
+        body = {}
+        if length > 0:
+            try:
+                body = json.loads(self.rfile.read(length).decode())
+            except Exception:
+                body = {}
+        try:
+            if u.path == "/api/paper/order":
+                return self.send_json(P.place_order(
+                    body.get("sym", ""), body.get("side", "BUY"), body.get("qty", 1),
+                    body.get("entry"), body.get("sl"), body.get("target"), body.get("reason", "Manual"),
+                ))
+            if u.path == "/api/paper/close":
+                return self.send_json(P.close_position(body.get("id", ""), body.get("exit_price")))
+            if u.path == "/api/paper/reset":
+                return self.send_json(P.reset_portfolio())
+            if u.path == "/api/agent/execute":
+                cap = float(body.get("capital", 100000))
+                risk = float(body.get("risk", 1.0))
+                return self.send_json(P.run_agent_scan(capital=cap, risk_pct=risk, auto_execute=True))
+            if u.path == "/api/alerts/email":
+                sym = body.get("sym", "")
+                subj = body.get("subject", f"5m RSI 90+ Alert: {sym}")
+                msg = body.get("body", "")
+                return self.send_json(AL.send(subj, msg))
+            if u.path == "/api/alerts/toggle":
+                ALERT_WATCH["enabled"] = bool(body.get("enabled", not ALERT_WATCH["enabled"]))
+                return self.send_json({"ok": True, "enabled": ALERT_WATCH["enabled"]})
+            if u.path == "/api/alerts/entry-ready":
+                payload = sweep_choch_payload()
+                body_text, syms = entry_ready_email_body(payload)
+                if body.get("dry_run"):
+                    return self.send_json({"ok": True, "dry_run": True, "count": len(syms),
+                                           "symbols": syms, "body": body_text})
+                stamp = M.now_ist().strftime("%d %b %H:%M IST")
+                subj = f"Bharat Market Lab: {len(syms)} entry-ready CHoCH setup(s) - {stamp}"
+                res = AL.send(subj, body_text)
+                res.update({"count": len(syms), "symbols": syms})
+                if res.get("ok") and syms:
+                    ALERT_WATCH["sent_today"] = sorted(set(ALERT_WATCH["sent_today"]) | set(syms))
+                    ALERT_WATCH["last_sent"] = f"{stamp} · {len(syms)} setup(s) via {res.get('via')}"
+                    _save_alert_state()
+                return self.send_json(res)
+            return self.send_json({"error": "Not found"}, 404)
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            return self.send_json({"error": str(e)}, 500)
 
 
 def boot():
@@ -451,6 +810,7 @@ def boot():
     threading.Thread(target=F.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=LV.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=SW.run, kwargs={"log": log}, daemon=True).start()
+    threading.Thread(target=entry_ready_watcher, kwargs={"log": log}, daemon=True).start()
 
 
     def slow():

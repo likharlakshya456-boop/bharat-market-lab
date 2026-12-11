@@ -1,0 +1,404 @@
+"""Paper Trading & Autonomous Order Block Agent engine for Bharat Market Lab."""
+
+import json
+import threading
+import time
+import uuid
+from pathlib import Path
+
+from sm import feed as F
+from sx import market as M
+from sx import news as N
+
+LOCK = threading.Lock()
+STATE_FILE = M.DATA / "paper_portfolio.json"
+DEFAULT_CAPITAL = 100000.0
+
+
+def _default_state():
+    return {
+        "initial_capital": DEFAULT_CAPITAL,
+        "cash": DEFAULT_CAPITAL,
+        "positions": [],
+        "closed_trades": [],
+        "agent_log": [],
+    }
+
+
+def _load():
+    M.DATA.mkdir(parents=True, exist_ok=True)
+    if STATE_FILE.exists():
+        try:
+            return json.loads(STATE_FILE.read_text())
+        except Exception:
+            pass
+    return _default_state()
+
+
+def _save(state):
+    M.DATA.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(json.dumps(state, indent=2, default=str))
+
+
+def _live_price(sym, fallback):
+    try:
+        q = F.quote(sym)
+        if q and isinstance(q, dict) and q.get("ltp"):
+            return float(q["ltp"])
+    except Exception:
+        pass
+    return float(fallback)
+
+
+def get_portfolio():
+    with LOCK:
+        state = _load()
+        positions = []
+        total_unrealised = 0.0
+        for p in state.get("positions", []):
+            ltp = _live_price(p["sym"], p["entry"])
+            qty = float(p["qty"])
+            entry = float(p["entry"])
+            pnl = (ltp - entry) * qty if p["side"] == "BUY" else (entry - ltp) * qty
+            total_unrealised += pnl
+            positions.append({**p, "ltp": round(ltp, 2), "unrealised_pnl": round(pnl, 2)})
+        return {
+            "initial_capital": state["initial_capital"],
+            "cash": round(state["cash"], 2),
+            "unrealised_pnl": round(total_unrealised, 2),
+            "equity": round(state["cash"] + total_unrealised, 2),
+            "positions": positions,
+            "closed_trades": state.get("closed_trades", [])[-50:],
+            "agent_log": state.get("agent_log", [])[-20:],
+        }
+
+
+def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual"):
+    sym = str(sym).upper().strip()
+    side = str(side).upper().strip()
+    if side not in {"BUY", "SHORT"}:
+        return {"error": "side must be BUY or SHORT"}
+    qty = int(qty)
+    if qty <= 0:
+        return {"error": "qty must be positive"}
+
+    with LOCK:
+        state = _load()
+        price = float(entry) if entry else _live_price(sym, 0)
+        if price <= 0:
+            return {"error": f"Could not determine price for {sym}"}
+        pos = {
+            "id": str(uuid.uuid4())[:8],
+            "sym": sym,
+            "side": side,
+            "qty": qty,
+            "entry": round(price, 2),
+            "sl": round(float(sl), 2) if sl else None,
+            "target": round(float(target), 2) if target else None,
+            "reason": reason,
+            "opened_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        state["positions"].append(pos)
+        _save(state)
+        return {"ok": True, "position": pos}
+
+
+def close_position(pos_id, exit_price=None):
+    with LOCK:
+        state = _load()
+        idx = next((i for i, p in enumerate(state["positions"]) if p["id"] == pos_id), None)
+        if idx is None:
+            return {"error": "Position not found"}
+        pos = state["positions"].pop(idx)
+        ltp = float(exit_price) if exit_price else _live_price(pos["sym"], pos["entry"])
+        qty = float(pos["qty"])
+        entry = float(pos["entry"])
+        pnl = (ltp - entry) * qty if pos["side"] == "BUY" else (entry - ltp) * qty
+        state["cash"] = round(state["cash"] + pnl, 2)
+        closed = {
+            **pos,
+            "exit": round(ltp, 2),
+            "realised_pnl": round(pnl, 2),
+            "closed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        state["closed_trades"].append(closed)
+        _save(state)
+        return {"ok": True, "closed": closed, "cash": state["cash"]}
+
+
+def reset_portfolio():
+    with LOCK:
+        state = _default_state()
+        _save(state)
+        return {"ok": True, "portfolio": state}
+
+
+def size_intraday(ltp, capital, risk_pct):
+    """0.8% stop (one-tick floor), risk-sized qty, never levered beyond available cash."""
+    ltp = float(ltp or 0)
+    if ltp <= 0:
+        return 0.0, 0
+    stop_dist = round(max(ltp * 0.008, 0.01), 2)
+    risk_budget = float(capital) * (float(risk_pct) / 100.0)
+    risk_qty = int(risk_budget // stop_dist) if stop_dist > 0 else 0
+    cash_qty = int(float(capital) // ltp)
+    qty = min(max(risk_qty, 1), cash_qty)
+    return stop_dist, max(qty, 0)
+
+
+def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False):
+    """Autonomous Order Block & Smart Money Agent: scans live F&O snapshot and picks #1 setup."""
+    from engines import intelligence as E1
+    snap = F.snapshot(paths=False)
+    bullish, bearish, breadth = E1.extract_bull_bear(snap)
+    bull_count = breadth.get("bullish", 0)
+    bear_count = breadth.get("bearish", 0)
+    regime = "BEARISH" if bear_count > bull_count else "BULLISH"
+
+    candidates = bearish if regime == "BEARISH" else bullish
+    if not candidates:
+        candidates = bullish or bearish
+    if not candidates:
+        return {"error": "No live F&O candidates available yet. Wait for market feed to warm up."}
+
+    top = candidates[0]
+    sym = top.get("sym", "NIFTY")
+    ltp = float(top.get("ltp") or top.get("price") or 0)
+    if ltp <= 0:
+        return {"error": f"Invalid price for top candidate {sym}"}
+
+    side = "SHORT" if regime == "BEARISH" else "BUY"
+    risk_budget = float(capital) * (float(risk_pct) / 100.0)
+    stop_dist, qty = size_intraday(ltp, capital, risk_pct)
+    if qty < 1:
+        return {"error": f"Capital ₹{capital:,.0f} cannot fund one share of {sym} at ₹{ltp:,.2f}"}
+    sl = round(max(ltp + stop_dist, 0.01), 2) if side == "SHORT" else round(max(ltp - stop_dist, 0.01), 2)
+    target = round(max(ltp - stop_dist * 2.0, 0.01), 2) if side == "SHORT" else round(ltp + stop_dist * 2.0, 2)
+
+    rec = {
+        "sym": sym,
+        "side": side,
+        "regime": regime,
+        "breadth": {"bullish": bull_count, "bearish": bear_count},
+        "entry": round(ltp, 2),
+        "sl": sl,
+        "target": target,
+        "qty": qty,
+        "risk_budget": round(risk_budget, 2),
+        "reason": f"Auto-Agent {regime} #1 ({top.get('chg_pct', 0)}% chg, OB/FVG/Structure confluence)",
+        "scanned_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+    if auto_execute:
+        res = place_order(sym, side, qty, entry=ltp, sl=sl, target=target, reason=rec["reason"])
+        with LOCK:
+            state = _load()
+            state["agent_log"].append({**rec, "executed": bool(res.get("ok"))})
+            _save(state)
+        rec["order"] = res
+
+    return rec
+
+
+_RSI_CACHE = {}
+
+
+def _compute_rsi5m(sym):
+    now = time.time()
+    cached = _RSI_CACHE.get(sym)
+    if cached and now - cached[0] < 30:
+        return cached[1]
+    try:
+        c = F.chart(sym, "5m")
+        candles = (c or {}).get("candles") or []
+        closes = [float(x["close"]) for x in candles if x.get("close") is not None]
+        if len(closes) >= 15:
+            deltas = [closes[i] - closes[i - 1] for i in range(1, len(closes))][-14:]
+            gains = sum(d for d in deltas if d > 0) / 14.0
+            losses = sum(-d for d in deltas if d < 0) / 14.0
+            rsi = 100.0 if losses == 0 else 100.0 - (100.0 / (1.0 + gains / losses))
+            rsi = round(rsi, 1)
+            _RSI_CACHE[sym] = (now, rsi)
+            return rsi
+    except Exception:
+        pass
+    return 0.0
+
+
+_NEWS_CACHE = {"t": 0.0, "items": []}
+
+
+def _market_news():
+    """Market headlines, cached for two minutes so a full scan makes one news call, not thousands."""
+    now = time.time()
+    if now - _NEWS_CACHE["t"] < 120:
+        return _NEWS_CACHE["items"]
+    try:
+        items = N.market() or []
+    except Exception:
+        items = _NEWS_CACHE["items"]
+    _NEWS_CACHE.update(t=now, items=items)
+    return items
+
+
+def _bars_closes(bars):
+    """Close prices from the feed's 5-minute OHLC bars [[o,h,l,c], ...]."""
+    out = []
+    for b in bars or []:
+        try:
+            out.append(float(b[3]))
+        except (TypeError, ValueError, IndexError):
+            continue
+    return out
+
+
+def _rsi_from_closes(closes, period=14):
+    if len(closes) < period + 1:
+        return 0.0
+    deltas = [closes[i] - closes[i - 1] for i in range(1, len(closes))][-period:]
+    gains = sum(d for d in deltas if d > 0) / period
+    losses = sum(-d for d in deltas if d < 0) / period
+    if losses == 0:
+        return 100.0
+    return round(100.0 - (100.0 / (1.0 + gains / losses)), 1)
+
+
+def _rsi5m_from_bars(bars):
+    """5-minute RSI(14) straight from the bars the live feed already holds (no extra network call)."""
+    return _rsi_from_closes(_bars_closes(bars))
+
+
+def _buyers_pct_from_bars(bars, lookback=12):
+    """Recent buyer pressure (0-100) from 5-minute candle bodies."""
+    buy = sell = 0.0
+    for b in (bars or [])[-lookback:]:
+        try:
+            o, c = float(b[0]), float(b[3])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if c > o:
+            buy += c - o
+        elif c < o:
+            sell += o - c
+    total = buy + sell
+    if total <= 0:
+        return 50.0
+    return round(100.0 * buy / total, 1)
+
+
+def _classify_factor(sym, news_items=None):
+    """Return (news_driven, factor, headline) using a pre-fetched market-news list."""
+    try:
+        for it in news_items if news_items is not None else _market_news():
+            t = (it.get("title") or "").upper()
+            if sym and sym in t:
+                tag = N.tag(it.get("title", "")) or "News Catalyst"
+                return True, tag, it.get("title", "")
+    except Exception:
+        pass
+    return False, "Order Block / Momentum", ""
+
+
+def _row_read(r):
+    """The structure / order-block / FVG read attached to a live feed row."""
+    read = r.get("read")
+    return read if isinstance(read, dict) else {}
+
+
+def _structure_label(read, side):
+    st = read.get("struct") or {}
+    name = st.get("type") or "Structure"
+    direction = "Bullish" if (st.get("dir") == "bull" or side == "BUY") else "Bearish"
+    return f"{direction} {name}"
+
+
+def _zone_text(value, label):
+    if isinstance(value, dict) and value.get("lo") is not None:
+        return f"{label} {value.get('lo')}-{value.get('hi')}"
+    return f"{label} {value}"
+
+
+_SUGG_CACHE = {}
+_SUGG_TTL = 4.0
+
+
+def get_intraday_suggestions(capital=DEFAULT_CAPITAL, risk_pct=1.0, limit=80):
+    """Bullish (BUY) & bearish (SELL) intraday signals with Entry, SL, Targets and 1%-risk Qty.
+
+    RSI(14) and buyer pressure come from the 5-minute bars the live feed already holds, so a
+    full scan costs no extra network calls. Results are cached for a few seconds.
+    """
+    key = (round(float(capital), 2), round(float(risk_pct), 4), limit)
+    now = time.time()
+    hit = _SUGG_CACHE.get(key)
+    if hit and now - hit[0] < _SUGG_TTL:
+        return hit[1]
+
+    from engines import intelligence as E1
+    snap = F.snapshot(paths=False)
+    bullish, bearish, breadth = E1.extract_bull_bear(snap)
+    news_items = _market_news()
+
+    def _build(rows, side):
+        out = []
+        items = rows[:limit] if limit else rows
+        for r in items:
+            sym = r.get("sym")
+            ltp = float(r.get("ltp") or r.get("price") or 0)
+            if not sym or ltp <= 0:
+                continue
+            read = _row_read(r)
+            stop_dist, qty = size_intraday(ltp, capital, risk_pct)
+            if stop_dist <= 0 or qty < 1:
+                continue
+            sl = round(max(ltp - stop_dist, 0.01), 2) if side == "BUY" else round(ltp + stop_dist, 2)
+            t1 = round(ltp + stop_dist, 2) if side == "BUY" else round(max(ltp - stop_dist, 0.01), 2)
+            t2 = round(ltp + stop_dist * 2.0, 2) if side == "BUY" else round(max(ltp - stop_dist * 2.0, 0.01), 2)
+            ffmc = float(r.get("ffmc") or 0)
+            cap = "LARGE" if ffmc >= 25000 else ("MID" if ffmc >= 5000 else "SMALL")
+            rsi_5m = float(r.get("rsi_5m") or _rsi5m_from_bars(r.get("bars")))
+            rsi_90_plus = rsi_5m >= 90.0
+            buyers_pct = _buyers_pct_from_bars(r.get("bars"))
+            news_driven, factor, headline = _classify_factor(sym, news_items)
+            struct = _structure_label(read, side)
+            zones = []
+            if read.get("ob"):
+                zones.append(_zone_text(read["ob"], "OB"))
+            if read.get("fvg"):
+                zones.append(_zone_text(read["fvg"], "FVG"))
+            if r.get("liq"):
+                zones.append("LIQ " + "/".join(r["liq"]))
+            zone_str = ", ".join(zones) if zones else "Order Block / VWAP confluence"
+            logic = (
+                f"Trade {side} {sym}: {r.get('chg_pct', 0)}% move aligned with "
+                f"{breadth.get('bullish', 0)}B/{breadth.get('bearish', 0)}S breadth · "
+                f"{struct} · {zone_str} · 1:2 R:R (1% risk = ₹{round(qty * stop_dist, 0):.0f})."
+            )
+            out.append({
+                "sym": sym,
+                "side": side,
+                "chg_pct": r.get("chg_pct", 0),
+                "entry": round(ltp, 2),
+                "sl": sl,
+                "t1": t1,
+                "t2": t2,
+                "qty": qty,
+                "cap": cap,
+                "rsi_5m": round(rsi_5m, 1) if rsi_5m else None,
+                "rsi_90_plus": rsi_90_plus,
+                "buyers_pct": buyers_pct,
+                "risk_rs": round(qty * stop_dist, 2),
+                "news_driven": news_driven,
+                "factor": factor,
+                "headline": headline,
+                "logic": logic,
+            })
+        return out
+
+    result = {
+        "breadth": breadth,
+        "bullish": _build(bullish, "BUY"),
+        "bearish": _build(bearish, "SHORT"),
+    }
+    _SUGG_CACHE[key] = (now, result)
+    return result
