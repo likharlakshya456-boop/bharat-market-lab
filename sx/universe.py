@@ -12,7 +12,7 @@ import urllib.parse
 import numpy as np
 import pandas as pd
 
-from . import market as M
+from sm import market as M
 
 CLS = M.DATA / "classification.json"
 HIST = M.DATA / "history"
@@ -54,8 +54,9 @@ U = {"list": {}, "cls": {}, "hist": {}, "progress": ""}
 
 
 def nifty500():
-    b = M.get("https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv").decode()
-    return {r["Symbol"]: {"name": r["Company Name"], "industry": r["Industry"]} for r in csv.DictReader(io.StringIO(b))}
+    rows = csv.DictReader(io.StringIO(M.nifty500_csv()))
+    return {r["Symbol"]: {"name": r.get("Company Name") or r["Symbol"], "industry": r.get("Industry")}
+            for r in rows if r.get("Symbol")}
 
 
 def quote(sym):

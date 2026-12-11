@@ -69,8 +69,8 @@ def fno_list():
 
 
 def industries():
-    b = M.get("https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv").decode()
-    return {r["Symbol"]: r["Industry"] for r in csv.DictReader(io.StringIO(b))}
+    rows = csv.DictReader(io.StringIO(M.nifty500_csv()))
+    return {r["Symbol"]: r.get("Industry") for r in rows if r.get("Symbol")}
 
 
 def spark(symbols):

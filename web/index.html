@@ -78,6 +78,8 @@ html,body{margin:0;background:#edf0f3;color:#141a26;font-family:Inter,system-ui,
 <script>
 const money = new Intl.NumberFormat("en-IN", {maximumFractionDigits: 2});
 const fmtPrice = n => n == null ? "–" : money.format(n);
+// Server values are numeric, but anything interpolated into innerHTML is escaped anyway.
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function updateClock() {
   const now = new Date();
@@ -95,9 +97,11 @@ function paintMarket(data) {
   document.querySelectorAll(".pulse-card").forEach(card => {
     const row = data.indices?.[card.dataset.index];
     if (!row) return;
-    const cls = row.pct >= 0 ? "pos" : "neg";
-    const sign = row.pct >= 0 ? "+" : "";
-    card.querySelector(".v").innerHTML = `${fmtPrice(row.ltp)} <span class="${cls}">${sign}${row.pct ?? "–"}%</span>`;
+    const pct = Number(row.pct);
+    const known = row.pct != null && Number.isFinite(pct);
+    const cls = known && pct >= 0 ? "pos" : "neg";
+    const sign = known && pct >= 0 ? "+" : "";
+    card.querySelector(".v").innerHTML = `${esc(fmtPrice(row.ltp))} <span class="${cls}">${sign}${known ? esc(pct.toFixed(2)) : "–"}%</span>`;
   });
 }
 

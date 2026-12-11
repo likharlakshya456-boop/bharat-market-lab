@@ -14,6 +14,8 @@ UA = {"User-Agent": "Mozilla/5.0"}
 DATA = Path(__file__).resolve().parent.parent / "data"
 DATA.mkdir(exist_ok=True)
 HOLI = DATA / "holidays.json"
+N500 = DATA / "nifty500.csv"
+N500_URL = "https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv"
 
 
 def get(url, timeout=20):
@@ -24,6 +26,27 @@ def get(url, timeout=20):
 
 def get_json(url, timeout=20):
     return json.loads(get(url, timeout))
+
+
+def nifty500_csv(timeout=20):
+    """NSE's Nifty 500 constituent list as CSV text, cached on disk.
+
+    The archive host is the least reliable part of NSE's public API, and every module that needs
+    the universe needs it at startup. A successful download is kept in data/, so a network failure
+    later (or on the next start) falls back to the cached file instead of raising. If neither the
+    network nor a cache is available this returns "" and the app runs on indices alone.
+    """
+    try:
+        body = get(N500_URL, timeout).decode("utf-8", "replace")
+        if "Symbol" not in body[:400]:          # an HTML error page, not the CSV
+            raise ValueError("nifty 500 list: unexpected payload")
+        N500.write_text(body)
+        return body
+    except Exception:
+        try:
+            return N500.read_text()
+        except OSError:
+            return ""
 
 
 def holidays():

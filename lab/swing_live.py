@@ -115,6 +115,9 @@ def trades_for(sym, strat=None, exit_mode=None, nifty=None):
 def scan(log=print):
     """Tomorrow's buy list and the open positions of the candidate, over the whole universe."""
     nifty = S.nifty_table()
+    if nifty is None or nifty.dropna().empty:
+        log("swing scan: no Nifty daily bars yet (run: python -m lab.setup)")
+        return STATE.get("live")
     sig, opn, forming, recent = [], [], [], []
     cut = time.time() - 15 * 86400
     syms = [p.stem for p in sorted((B.ROOT / "1d").glob("*.pkl")) if p.stem not in S.SKIP]
@@ -164,7 +167,7 @@ def build_summary():
     e, log = P.simulate(t[m], O, C, k=CAND["k"], start=start)
     nb, ew = P.bench(C, start)
     nt = S.nifty_table()
-    regime = [[str(k), bool(nt.c.get(k, np.nan) > nt.sma200.get(k, np.nan))] for k in e.dropna().index]
+    regime = [] if nt is None else [[str(k), bool(nt.c.get(k, np.nan) > nt.sma200.get(k, np.nan))] for k in e.dropna().index]
     skipped = t[(t.strat == CAND["strat"]) & (t.exit == CAND["exit"]) & ~t.mkt_up & (pd.to_datetime(t.d_in) >= pd.Timestamp(start))]
     def curve(x):
         x = x.dropna()

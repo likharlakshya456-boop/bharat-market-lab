@@ -24,6 +24,8 @@ SKIP = set(B.INDICES)
 
 
 def features(d, nifty):
+    if nifty is None or len(nifty) == 0:
+        raise ValueError("Nifty daily bars are not cached yet (run: python -m lab.setup)")
     o, h, l, c, v = (d[k].values.astype(float) for k in ("open", "high", "low", "close", "volume"))
     n = len(c)
     f = {"o": o, "h": h, "l": l, "c": c, "v": v, "n": n, "date": np.array([x.date() for x in d.index])}
@@ -75,7 +77,10 @@ def features(d, nifty):
 
 
 def nifty_table():
+    """Nifty's close, 200-day average and 63-day return, or None until the daily bars are cached."""
     d = B.load("NIFTY", "1d")
+    if d is None or len(d) == 0 or "close" not in d:
+        return None
     c = d.close
     t = pd.DataFrame({"c": c.values, "sma200": c.rolling(200).mean().values, "roc63": c.pct_change(63).values * 100},
                      index=[x.date() for x in d.index])

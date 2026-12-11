@@ -27,8 +27,7 @@ def yahoo(sym):
 
 def universe():
     """Nifty 500 plus every F&O stock (NSE's own lists)."""
-    b = M.get("https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv").decode()
-    syms = {r["Symbol"] for r in csv.DictReader(io.StringIO(b))}
+    syms = {r["Symbol"] for r in csv.DictReader(io.StringIO(M.nifty500_csv())) if r.get("Symbol")}
     try:
         q = urllib.parse.quote("SECURITIES IN F&O")
         rows = M.get_json(f"https://www.nseindia.com/api/NextApi/apiClient/marketWatchApi?functionName=getIndicesData&symbol={q}")["data"]["data"]

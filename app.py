@@ -4,8 +4,10 @@ Run ./run.sh, then open http://localhost:8810.
 
 Two data engines run side by side: sm/ (the Smart Money tape) and sx/ (the Sector Map)."""
 import json
+import os
 import threading
 import time
+import urllib.error
 import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -15,10 +17,10 @@ import numpy as np
 import pandas as pd
 
 from sm import feed as F
+from sm import market as M
+from sm import smc
 from sx import live as L
-from sx import market as M
 from sx import news as N
-from sx import smc
 from sx import universe as U
 from lab import live as LV
 from lab import swing_live as SW
@@ -26,7 +28,9 @@ from lab import research as RS
 from lab.strategies import STRATEGIES
 
 ROOT = Path(__file__).resolve().parent
-PORT = 8810
+# Localhost by default; override HOST/PORT to run in a container or behind a proxy.
+HOST = os.environ.get("BM_HOST", "127.0.0.1")
+PORT = int(os.environ.get("BM_PORT", "8810"))
 _C = {}
 
 
@@ -72,6 +76,16 @@ def ret(series, n):
     return float(series.iloc[-1] / series.iloc[-1 - n] - 1) * 100
 
 
+RANGES = ("today", "w1", "m1", "m3")
+LOOKBACK = {"w1": 5, "m1": 21, "m3": 63}
+
+
+def range_param(q):
+    """An unknown ?range= used to raise a KeyError (a 500 with a stack trace); fall back to today."""
+    rng = q.get("range", "today")
+    return rng if rng in RANGES else "today"
+
+
 def sector_move(sec, rng):
     ix = L.index_value(sec["index"])
     if rng == "today":
@@ -79,7 +93,7 @@ def sector_move(sec, rng):
     if rng in ("w1", "m1") and ix.get(rng) is not None:
         return ix.get(rng)
     s = all_series().get(sec["name"])
-    return ret(s, {"w1": 5, "m1": 21, "m3": 63}[rng])
+    return ret(s, LOOKBACK[rng])
 
 
 def nifty_move(rng):
@@ -88,7 +102,7 @@ def nifty_move(rng):
         return ix.get("pct")
     if rng in ("w1", "m1") and ix.get(rng) is not None:
         return ix[rng]
-    return ret(nifty_hist(), {"w1": 5, "m1": 21, "m3": 63}[rng])
+    return ret(nifty_hist(), LOOKBACK[rng])
 
 
 def ranks_now(rng):
@@ -191,7 +205,7 @@ def horizon(rng):
         prev = {}
         for sec in U.SECTORS:
             sr = all_series().get(sec["name"])
-            n = {"w1": 5, "m1": 21, "m3": 63}[rng]
+            n = LOOKBACK[rng]
             if sr is not None and len(sr) > n + 6:
                 prev[sec["name"]] = float(sr.iloc[-6] / sr.iloc[-6 - n] - 1)
         order = sorted(prev, key=lambda k: -prev[k])
@@ -346,7 +360,16 @@ def search(q):
     return out
 
 
+TIMEFRAMES = ("1m", "5m", "15m", "60m", "1d")
+
+
+def tf_param(q):
+    tf = q.get("tf", "5m")
+    return tf if tf in TIMEFRAMES else "5m"
+
+
 def chart(sym, tf):
+    tf = tf if tf in TIMEFRAMES else "5m"      # an unknown ?tf= used to raise a KeyError
     rng = {"1m": "5d", "5m": "1mo", "15m": "60d", "60m": "2y", "1d": "5y"}[tf]
     y = sym if sym.startswith("^") else sym + ".NS"
     d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={rng}")["chart"]["result"][0]
@@ -376,6 +399,15 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def log_request(self, code="-", size="-"):
+        """Silence the 200s (the page polls every few seconds) but keep every 4xx/5xx visible."""
+        try:
+            failed = int(code) >= 400
+        except (TypeError, ValueError):
+            failed = False
+        if failed:
+            print(f"  {self.command} {self.path} -> {code}", flush=True)
+
     def send_json(self, obj, code=200):
         body = json.dumps(obj, default=str).encode()
         self.send_response(code)
@@ -393,7 +425,7 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/sm/live":
                 return self.send_json(F.snapshot(paths=q.get("paths", "1") == "1"))
             if u.path == "/api/sm/chart":
-                return self.send_json(F.chart(q.get("sym", "NIFTY").upper(), q.get("tf", "5m")))
+                return self.send_json(F.chart(q.get("sym", "NIFTY").upper(), tf_param(q)))
             if u.path == "/api/sm/quote":
                 return self.send_json(F.quote(q.get("sym", "NIFTY").upper()))
             # Research note under the stock chart
@@ -406,14 +438,16 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/lab/trades":
                 sym = q.get("sym", "NIFTY").upper()
                 if sym not in LV.B.INDICES:          # stocks: swing system only
-                    return self.send_json(SW.trades_for(sym, q.get("strat") or None, q.get("exit") or None))
-                if q.get("tf") == "1d":
+                    try:
+                        return self.send_json(SW.trades_for(sym, q.get("strat") or None, q.get("exit") or None))
+                    except ValueError as e:          # daily bars not cached yet
+                        return self.send_json({"error": str(e)}, 503)
+                if q.get("tf") == "1d":              # indices: the intraday system, 5m bars
                     return self.send_json({"trades": [], "note": "Index: the intraday system runs on the 5m chart."})
+                return self.send_json(LV.chart_trades(sym, tf_param(q), q.get("strat") or None,
+                                                      q.get("trend") or None, q.get("exit") or None))
             if u.path == "/api/lab/swing":
                 return self.send_json(SW.summary())
-            if u.path == "/api/lab/trades":
-                return self.send_json(LV.chart_trades(q.get("sym", "NIFTY").upper(), q.get("tf", "5m"), q.get("strat") or None,
-                                                      q.get("trend") or None, q.get("exit") or None))
             if u.path == "/api/lab/summary":
                 p = M.DATA / "lab_summary.json"
                 return self.send_json({**json.loads(p.read_text()), "list": list(STRATEGIES)} if p.exists() else {"error": "run python -m lab.report"})
@@ -424,17 +458,21 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({"ready": bool(L.S["indices"]) and bool(U.U["cls"]), "progress": U.U["progress"], "time": L.S["time"],
                                        "classified": len(U.U["cls"]), "history": len(U.U["hist"])})
             if u.path == "/api/horizon":
-                return self.send_json(horizon(q.get("range", "today")))
+                return self.send_json(horizon(range_param(q)))
             if u.path == "/api/sector":
-                return self.send_json(sector_view(q.get("name", "Energy"), q.get("range", "today")))
+                return self.send_json(sector_view(q.get("name", "Energy"), range_param(q)))
             if u.path == "/api/stock":
                 return self.send_json(stock_view(q.get("sym", "RELIANCE")))
             if u.path == "/api/search":
                 return self.send_json(search(q.get("q", "")))
             if u.path == "/api/chart":
-                return self.send_json(chart(q.get("sym", "RELIANCE").upper(), q.get("tf", "5m")))
+                return self.send_json(chart(q.get("sym", "RELIANCE").upper(), tf_param(q)))
             if u.path == "/api/tick":
                 return self.send_json(tick([s for s in q.get("syms", "").split(",") if s][:150]))
+        except urllib.error.URLError as e:          # NSE / Yahoo down or unreachable
+            return self.send_json({"error": f"market data provider unreachable: {getattr(e, 'reason', e)}"}, 503)
+        except TimeoutError:
+            return self.send_json({"error": "market data provider timed out"}, 503)
         except Exception as e:
             import traceback
             traceback.print_exc()
@@ -444,9 +482,16 @@ class Handler(SimpleHTTPRequestHandler):
 
 def boot():
     log = lambda m: print(m, flush=True)
-    U.U["list"] = U.nifty500()
-    if U.CLS.exists():
-        U.U["cls"] = json.loads(U.CLS.read_text())
+    try:
+        U.U["list"] = U.nifty500()
+    except Exception as e:                 # offline, NSE down, geo-blocked: start anyway
+        U.U["list"] = {}
+        log(f"universe list unavailable ({e}); starting on indices only")
+    try:
+        if U.CLS.exists():
+            U.U["cls"] = json.loads(U.CLS.read_text())
+    except (OSError, ValueError) as e:      # corrupt cache: rebuild in the background
+        log(f"classification cache unreadable ({e}); rebuilding")
     threading.Thread(target=L.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=F.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=LV.run, kwargs={"log": log}, daemon=True).start()
@@ -474,7 +519,21 @@ def boot():
     threading.Thread(target=warm, daemon=True).start()
 
 
+def make_server(host=HOST, port=PORT):
+    """The HTTP server, split out of __main__ so tests can bind an ephemeral port."""
+    ThreadingHTTPServer.allow_reuse_address = True
+    return ThreadingHTTPServer((host, port), Handler)
+
+
 if __name__ == "__main__":
-    boot()
-    print(f"Market LAB: http://localhost:{PORT}", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    try:
+        boot()
+    except Exception as e:                 # a defect here must not cost the whole session
+        print(f"boot: {e} (starting anyway)", flush=True)
+    srv = make_server()
+    shown = "localhost" if HOST in ("127.0.0.1", "0.0.0.0", "::") else HOST
+    print(f"Market LAB: http://{shown}:{srv.server_address[1]}", flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print("stopped", flush=True)
