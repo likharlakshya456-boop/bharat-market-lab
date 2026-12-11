@@ -5,6 +5,7 @@ Run ./run.sh, then open http://localhost:8810.
 Two data engines run side by side: sm/ (the Smart Money tape) and sx/ (the Sector Map)."""
 import json
 import os
+import socket
 import threading
 import time
 import urllib.error
@@ -393,6 +394,11 @@ def tick(syms):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    # HTTP/1.1 so reverse proxies (and browsers) can reuse the connection; every response
+    # sets Content-Length, which keep-alive requires.
+    protocol_version = "HTTP/1.1"
+    timeout = 30
+
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(ROOT / "web"), **k)
 
@@ -519,9 +525,33 @@ def boot():
     threading.Thread(target=warm, daemon=True).start()
 
 
+class DualStackServer(ThreadingHTTPServer):
+    """A wildcard bind that answers on IPv4 and IPv6.
+
+    Bound to 0.0.0.0 the server is invisible to anything that resolves "localhost" to ::1,
+    which is how a proxy's upstream check can fail with a 502 while curl on 127.0.0.1 works.
+    """
+
+    address_family = socket.AF_INET6
+
+    def server_bind(self):
+        try:
+            self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+        except OSError:
+            pass
+        super().server_bind()
+
+
 def make_server(host=HOST, port=PORT):
     """The HTTP server, split out of __main__ so tests can bind an ephemeral port."""
     ThreadingHTTPServer.allow_reuse_address = True
+    if host in ("0.0.0.0", "::", ""):
+        try:
+            return DualStackServer(("::", port), Handler)
+        except OSError:                    # no IPv6 on this host: plain IPv4 wildcard
+            return ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    if ":" in host:
+        return DualStackServer((host, port), Handler)
     return ThreadingHTTPServer((host, port), Handler)
 
 

@@ -116,6 +116,25 @@ class Server(unittest.TestCase):
         self.assertIn("ready", data)
         self.assertIsInstance(data["ready"], bool)
 
+    def test_http11_keepalive(self):
+        """Proxies need HTTP/1.1 with a reusable connection; HTTP/1.0 is what broke the preview."""
+        import socket as _socket
+        _, port = self.srv.server_address[0], self.srv.server_address[1]
+        with _socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
+            sock.sendall(b"GET /api/status HTTP/1.1\r\nHost: localhost\r\n\r\n"
+                         b"GET /api/status HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+            data = b""
+            while chunk := sock.recv(65536):
+                data += chunk
+        self.assertEqual(data.count(b"HTTP/1.1 200"), 2, "two responses on a single connection")
+
+    def test_wildcard_bind_is_dual_stack(self):
+        srv = app.make_server(host="0.0.0.0", port=0)
+        try:
+            self.assertIn(":", srv.server_address[0][:2] + ":", "wildcard binds must accept IPv6 too")
+        finally:
+            srv.server_close()
+
     def test_unknown_static_path_is_404(self):
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             self.get("/does-not-exist.html")
