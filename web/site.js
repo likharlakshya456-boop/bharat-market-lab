@@ -84,23 +84,25 @@
     if (y) y.textContent = new Date().getFullYear();
   }
 
-  /* live NIFTY pill */
+  /* live NIFTY pill — reads the same /api/pulse the landing page uses */
   var pill = document.getElementById("site-live");
   var txt = document.getElementById("site-live-txt");
   if (pill && txt) {
     var fmt = function (n) { return Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 }); };
     var poll = function () {
-      fetch("/api/tick?syms=NIFTY", { cache: "no-store" })
+      fetch("/api/pulse", { cache: "no-store" })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (d) {
-          var n = (d && d.nifty) || {};
-          if (n.last == null) throw new Error("no data");
-          var pct = n.v;
-          txt.innerHTML = "<b>NIFTY " + fmt(n.last) + "</b> " +
+          var n = ((d && d.indices) || {}).NIFTY || {};
+          if (n.ltp == null) throw new Error("no data");
+          var pct = n.pct;
+          txt.innerHTML = "<b>NIFTY " + fmt(n.ltp) + "</b> " +
             (pct == null ? "" : '<span class="' + (pct >= 0 ? "up" : "dn") + '">' +
               (pct >= 0 ? "▲" : "▼") + " " + Math.abs(pct).toFixed(2) + "%</span>");
-          pill.classList.add("live");
-          pill.title = "Live NIFTY 50 · refreshed " + new Date().toLocaleTimeString("en-IN");
+          pill.classList.toggle("live", d.market === "open");
+          pill.title = "NIFTY 50 · " + (d.market || "unknown") +
+            (d.age == null ? "" : " · feed " + d.age + "s old") +
+            " · the same number as the terminal";
         })
         .catch(function () {
           txt.textContent = "NIFTY · feed offline";

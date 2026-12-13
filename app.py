@@ -422,8 +422,17 @@ def tick(syms):
     """Live prices for the symbols on screen (the page polls this every 3 seconds)."""
     out = {s: {"ltp": r2(L.price(s).get("ltp")), "pct": r2(L.price(s).get("pct"))} for s in syms}
     ix = {s["name"]: {"v": r2(L.index_value(s["index"]).get("pct")), "last": L.index_value(s["index"]).get("last")} for s in U.SECTORS}
-    n = L.index_value("NIFTY 50")
-    return {"stocks": out, "sectors": ix, "nifty": {"v": r2(n.get("pct")), "last": n.get("last")}, "time": L.S["time"], "market": M.market_status()}
+    # Prefer the same NIFTY the dashboard shows (Upstox previous close). Yahoo's
+    # chartPreviousClose can lag a session, which once made this pill disagree
+    # with the terminal home by almost a full percentage point.
+    with F.LOCK:
+        home = dict((F.STATE.get("indices") or {}).get("NIFTY") or {})
+    if home.get("ltp") is not None:
+        nifty = {"v": r2(home.get("pct")), "last": home.get("ltp")}
+    else:
+        n = L.index_value("NIFTY 50")
+        nifty = {"v": r2(n.get("pct")), "last": n.get("last")}
+    return {"stocks": out, "sectors": ix, "nifty": nifty, "time": L.S["time"], "market": M.market_status()}
 
 
 BACKTEST_FILE = ROOT / "data" / "backtest_choch.json"
@@ -621,6 +630,8 @@ class Handler(SimpleHTTPRequestHandler):
             # Smart Money
             if u.path == "/api/sm/live":
                 return self.send_json(F.snapshot(paths=q.get("paths", "1") == "1"))
+            if u.path == "/api/pulse":
+                return self.send_json(F.pulse())
             if u.path == "/api/sm/chart":
                 return self.send_json(F.chart(q.get("sym", "NIFTY").upper(), q.get("tf", "5m")))
             if u.path == "/api/sm/quote":

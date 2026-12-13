@@ -1,0 +1,61 @@
+/* Bharat Market Lab — one palette for the whole website.
+   These are the terminal's own colours (web/index.html), named by meaning so a
+   page can never drift into a second, prettier set of numbers. The rule:
+
+     indigo  = the product / structure / navigation
+     violet  = gradient accent only, never data
+     green   = an advance, a pass, a verified state
+     red     = a decline, a failed probe  (never decoration)
+     amber   = caution, pending, pre-open
+     slate   = neutral text and rules
+
+   Data colour is used for data. If a number has no value, it stays grey. */
+:root {
+  --bg: #F5F7FB;
+  --panel: #FFFFFF;
+  --panel-2: #FBFCFE;
+  --ink: #0F172A;
+  --muted: #475569;
+  --soft: #5B6B82;
+  --line: #D9E1EC;
+  --line2: #E7ECF4;
+
+  --indigo: #4F46E5;
+  --violet: #7C3AED;
+  --green: #0B8A4B;
+  --red: #DC2645;
+  --amber: #D97706;
+
+  /* darker inks for small text on tints (contrast, not new hues) */
+  --green-ink: #0B6B3A;
+  --red-ink: #9B1B30;
+  --amber-ink: #8A4B00;
+  --indigo-ink: #3730A3;
+
+  /* tints */
+  --indigo-100: #EEF0FF;
+  --indigo-200: #E0E3FF;
+  --green-100: #EFFAF3;
+  --green-200: #BFE7CE;
+  --red-100: #FEF3F4;
+  --red-200: #F6CBD2;
+  --amber-100: #FFF7E8;
+  --amber-200: #F3DDB4;
+
+  /* semantic aliases used by live data */
+  --up: var(--green);
+  --down: var(--red);
+  --warn: var(--amber);
+  --flat: var(--soft);
+
+  --mono: "JetBrains Mono", monospace;
+  --sans: "Inter Tight", Inter, system-ui, sans-serif;
+  --display: "Barlow Condensed", "Inter Tight", sans-serif;
+  --shadow: 0 20px 50px -24px rgba(15, 23, 42, .30);
+  --shadow-lg: 0 30px 70px -34px rgba(15, 23, 42, .38);
+}
+
+/* value helpers — apply to a number, never to a heading */
+.up { color: var(--up); }
+.down { color: var(--down); }
+.flat { color: var(--flat); }

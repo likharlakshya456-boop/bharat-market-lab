@@ -1,12 +1,6 @@
 /* Bharat Market Lab — site chrome + content system.
-   Shares tokens with the terminal/landing light theme. Motion lives in motion.css. */
-:root{
-  --bg:#F5F7FB; --panel:#FFFFFF; --ink:#0F172A; --muted:#475569; --soft:#5B6B82;
-  --line:#D9E1EC; --line2:#E7ECF4;
-  --indigo:#4F46E5; --violet:#7C3AED; --green:#0B8A4B; --red:#DC2645; --amber:#D97706;
-  --mono:"JetBrains Mono",monospace; --sans:"Inter Tight",Inter,system-ui,sans-serif;
-  --shadow:0 20px 50px -24px rgba(15,23,42,.30);
-}
+   Palette tokens live in /palette.css (one source, the terminal's own colours).
+   Motion lives in motion.css. */
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}

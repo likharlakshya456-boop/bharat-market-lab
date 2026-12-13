@@ -422,6 +422,15 @@ def next_expiry(key):
     return None
 
 
+def sectors_of(stocks):
+    """Sector breadth from the live rows: mean move, advancers, decliners, count."""
+    secs = {}
+    for r in stocks:
+        secs.setdefault(r["sector"], []).append(r)
+    return sorted([{"name": k, "pct": round(float(np.mean([r["pct"] for r in v])), 2), "up": sum(r["pct"] > 0 for r in v),
+                    "down": sum(r["pct"] < 0 for r in v), "n": len(v)} for k, v in secs.items()], key=lambda s: -s["pct"])
+
+
 def snapshot(paths=True):
     with LOCK:
         stocks = list(STATE["stocks"].values())
@@ -430,14 +439,36 @@ def snapshot(paths=True):
         stocks = [{k: v for k, v in r.items() if k != "path"} for r in stocks]
     else:
         stocks = [r if (r.get("side") in {"bull", "bear"} and r.get("rank", 999) <= 20) else {k: v for k, v in r.items() if k != "path"} for r in stocks]
-    secs = {}
-    for r in stocks:
-        secs.setdefault(r["sector"], []).append(r)
-    sectors = sorted([{"name": k, "pct": round(float(np.mean([r["pct"] for r in v])), 2), "up": sum(r["pct"] > 0 for r in v),
-                       "down": sum(r["pct"] < 0 for r in v), "n": len(v)} for k, v in secs.items()], key=lambda s: -s["pct"])
+    sectors = sectors_of(stocks)
     return {"time": STATE["time"], "market": M.market_status(), "errors": STATE["errors"], "indices": idx, "stocks": stocks,
             "sectors": sectors, "bull": [r["sym"] for r in sorted(stocks, key=lambda r: r.get("rank", 999)) if r.get("side") == "bull"],
             "bear": [r["sym"] for r in sorted(stocks, key=lambda r: r.get("rank", 999)) if r.get("side") == "bear"]}
+
+
+def pulse(path_points=60):
+    """Small payload for the marketing site: the three indices + sector breadth.
+
+    Same STATE the terminal reads, so the landing page can never show a different
+    NIFTY than the dashboard. Paths are trimmed; `age` is server-measured so the
+    page can say how old the numbers really are instead of implying they are live.
+    """
+    with LOCK:
+        idx = dict(STATE["indices"])
+        stocks = list(STATE["stocks"].values())
+        stamp = STATE["time"]
+    indices = {}
+    for k in ("NIFTY", "BANKNIFTY", "SENSEX"):
+        r = idx.get(k) or {}
+        if r.get("ltp") is None:
+            continue
+        path = [[int(m), round(float(v), 3)] for m, v in (r.get("path") or [])[-path_points:]]
+        indices[k] = {"ltp": r.get("ltp"), "pct": r.get("pct"), "path": path, "delay": r.get("delay")}
+    age = None
+    try:
+        age = max(0, int((datetime.now(timezone.utc) - datetime.fromisoformat(stamp)).total_seconds()))
+    except (TypeError, ValueError):
+        pass
+    return {"time": stamp, "age": age, "market": M.market_status(), "indices": indices, "sectors": sectors_of(stocks)}
 
 
 def quote(sym):

@@ -138,6 +138,18 @@ class SitePageTests(unittest.TestCase):
             text = (self.WEB / f"{name}.html").read_text()
             self.assertIn('id="site-header"', text, f"{name}: no header slot")
             self.assertIn("/site.js", text, f"{name}: site.js not loaded")
+            self.assertIn("/palette.css", text, f"{name}: palette not linked")
+
+    def test_landing_uses_the_project_palette(self):
+        text = (self.WEB / "landing.html").read_text()
+        self.assertIn("/palette.css", text)
+        palette = (self.WEB / "palette.css").read_text()
+        for token in ("--indigo: #4F46E5", "--green: #0B8A4B", "--red: #DC2645",
+                      "--amber: #D97706", "--bg: #F5F7FB"):
+            self.assertIn(token, palette)
+        # data colour must be semantic, not a second decorative theme
+        for helper in (".up {", ".down {", ".flat {"):
+            self.assertIn(helper, palette)
 
     def test_shots_referenced_exist(self):
         text = (self.WEB / "tour.html").read_text()
