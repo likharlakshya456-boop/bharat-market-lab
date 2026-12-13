@@ -1,0 +1,53 @@
+/* Bharat Market Lab — shared motion system (light theme, GPU-friendly transforms only).
+   Every animation is disabled under prefers-reduced-motion. */
+@keyframes bml-page-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes bml-rise-in { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes bml-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes bml-float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes bml-spin-slow { to { transform: rotate(360deg); } }
+@keyframes bml-pulse-dot { 0%, 100% { box-shadow: 0 0 0 0 rgba(11,138,75,.35); } 50% { box-shadow: 0 0 0 6px rgba(11,138,75,0); } }
+@keyframes bml-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes bml-draw { to { stroke-dashoffset: 0; } }
+
+html.bml-motion body { animation: bml-page-in .55s cubic-bezier(.22,.8,.3,1) both; }
+
+/* scroll reveal (landing + any page using motion.js) */
+.rv { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.22,.8,.3,1); transition-delay: var(--rvd, 0s); }
+.rv.in { opacity: 1; transform: none; }
+
+/* animated card lift + gradient border sweep on hover */
+.lift { transition: transform .35s cubic-bezier(.22,.8,.3,1), box-shadow .35s ease; will-change: transform; }
+.lift:hover { transform: translateY(-5px); }
+
+/* headline word stagger */
+.wm { display: inline-block; opacity: 0; transform: translateY(.5em) rotate(2deg); animation: bml-rise-in .7s cubic-bezier(.22,.8,.3,1) forwards; animation-delay: var(--wd, 0s); }
+
+/* marquee strip */
+.marquee { overflow: hidden; }
+.marquee .mq-track { display: flex; gap: 34px; width: max-content; animation: bml-marquee 28s linear infinite; }
+.marquee:hover .mq-track { animation-play-state: paused; }
+
+/* scroll progress bar */
+#scrollbar-progress { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, #4F46E5, #0B8A4B); z-index: 9999; width: 0; }
+
+/* buttons: subtle magnetic sheen sweep */
+.btn { position: relative; overflow: hidden; }
+.btn:after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); background-size: 220% 100%; background-position: 200% 0; transition: none; pointer-events: none; }
+.btn:hover:after { animation: bml-shimmer .8s ease; }
+
+/* live dot pulse used across pages */
+.livedot { animation: bml-pulse-dot 1.8s ease-in-out infinite; }
+
+/* animated number flash when a value changes */
+@keyframes bml-flash-up { 0% { color: #0B8A4B; } 100% { color: inherit; } }
+@keyframes bml-flash-down { 0% { color: #DC2645; } 100% { color: inherit; } }
+.flash-up { animation: bml-flash-up .9s ease; }
+.flash-down { animation: bml-flash-down .9s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *:before, *:after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .rv { opacity: 1; transform: none; }
+  .wm { opacity: 1; transform: none; }
+  .marquee .mq-track { animation: none; flex-wrap: wrap; }
+  html { scroll-behavior: auto; }
+}

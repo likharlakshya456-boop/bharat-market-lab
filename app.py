@@ -32,6 +32,7 @@ from lab import swing_live as SW
 from lab import research as RS
 from lab.strategies import STRATEGIES
 import paper as P
+import auth as AU
 from engines import intelligence as E1, quant as E2, execution as E3, learning as E4
 from engines import sweep_choch as SC
 from engines import options_engine as OE
@@ -613,10 +614,44 @@ class Handler(SimpleHTTPRequestHandler):
             # client navigated away / reloaded mid-response: drop it, never crash the server
             self.close_connection = True
 
+    def _session(self):
+        return AU.session_from_headers(self.headers)
+
+    def _send_with_cookie(self, obj, cookie_value, code=200):
+        body = json.dumps(obj, default=str).encode()
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Set-Cookie", cookie_value)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            self.close_connection = True
+
     def do_GET(self):
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
+            # Google login / session
+            if u.path == "/api/auth/config":
+                return self.send_json({"enabled": AU.configured(), "client_id": AU.client_id(),
+                                       "auth_required": AU.auth_required()})
+            if u.path == "/api/auth/me":
+                s = self._session()
+                if not s:
+                    return self.send_json({"user": None})
+                user = AU.get_user(s["sub"]) or s
+                return self.send_json({"user": {"sub": user["sub"], "email": user.get("email", ""),
+                                                 "name": user.get("name", ""), "picture": user.get("picture", ""),
+                                                 "watchlist": user.get("watchlist", [])}})
+            if u.path == "/api/user/watchlist":
+                s = self._session()
+                if not s:
+                    return self.send_json({"error": "sign in required"}, 401)
+                user = AU.get_user(s["sub"])
+                return self.send_json({"watchlist": (user or {}).get("watchlist", [])})
             # Smart Money
             if u.path == "/api/sm/live":
                 return self.send_json(F.snapshot(paths=q.get("paths", "1") == "1"))
@@ -758,6 +793,37 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 body = {}
         try:
+            if u.path == "/api/auth/google":
+                if not AU.configured():
+                    return self.send_json({"error": "Google login is not configured on this server yet "
+                                                    "(set GOOGLE_CLIENT_ID). See GOOGLE_LOGIN.md."}, 503)
+                try:
+                    profile = AU.verify_google_token(body.get("credential", ""))
+                except ValueError as e:
+                    return self.send_json({"error": str(e)}, 401)
+                user = AU.upsert_user(profile)
+                token = AU.make_session(user)
+                secure = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
+                cookie = (f"{AU.SESSION_COOKIE}={token}; HttpOnly; Path=/; Max-Age={AU.SESSION_TTL}; "
+                          f"SameSite=Lax{secure}")
+                return self._send_with_cookie(
+                    {"ok": True, "user": {"email": user["email"], "name": user["name"],
+                                          "picture": user["picture"], "watchlist": user.get("watchlist", [])}},
+                    cookie)
+            if u.path == "/api/auth/logout":
+                return self._send_with_cookie({"ok": True},
+                                              f"{AU.SESSION_COOKIE}=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax")
+            if u.path == "/api/user/watchlist":
+                s = self._session()
+                if not s:
+                    return self.send_json({"error": "sign in required"}, 401)
+                saved = AU.set_watchlist(s["sub"], body.get("watchlist", []))
+                if saved is None:
+                    return self.send_json({"error": "user not found"}, 404)
+                return self.send_json({"ok": True, "watchlist": saved})
+            if AU.auth_required() and (u.path.startswith("/api/paper/") or u.path == "/api/agent/execute"):
+                if not self._session():
+                    return self.send_json({"error": "sign in required (AUTH_REQUIRED is on)"}, 401)
             if u.path == "/api/paper/order":
                 return self.send_json(P.place_order(
                     body.get("sym", ""), body.get("side", "BUY"), body.get("qty", 1),
@@ -808,6 +874,7 @@ def boot():
         U.U["cls"] = json.loads(U.CLS.read_text())
     threading.Thread(target=L.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=F.run, kwargs={"log": log}, daemon=True).start()
+    threading.Thread(target=F.fast_lane, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=LV.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=SW.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=entry_ready_watcher, kwargs={"log": log}, daemon=True).start()
@@ -836,5 +903,6 @@ def boot():
 
 if __name__ == "__main__":
     boot()
-    print(f"Market LAB: http://localhost:{PORT}", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    HOST = os.environ.get("HOST", "127.0.0.1")
+    print(f"Market LAB: http://{HOST}:{PORT}", flush=True)
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

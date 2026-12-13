@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indian Market Live · Bharat Market Lab</title>
+<meta name="description" content="An India-first market terminal: live Nifty, Bank Nifty and Sensex, smart-money structure, option chain, sector map, global cues and a paper-trading lab. Educational software, not investment advice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/motion.css">
+<style>
+#hero-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.9}
+.hero .wrap{position:relative;z-index:1}
+.collage{transition:transform .35s ease-out;will-change:transform}
+.govatar{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid var(--line);vertical-align:middle}
+.authuser{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none}
+.authuser button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font:700 12px var(--sans);cursor:pointer}
+.authuser button:hover{background:#F1F4FA}
+@keyframes floaty{0%,100%{transform:rotate(-1.2deg) translateY(0)}50%{transform:rotate(-1.2deg) translateY(-7px)}}
+.collage .main{animation:floaty 7s ease-in-out infinite}
+</style>
+<style>
+:root{
+  --bg:#F5F7FB; --panel:#FFFFFF; --ink:#0F172A; --muted:#475569; --soft:#5B6B82;
+  --line:#D9E1EC; --line2:#E7ECF4;
+  --indigo:#4F46E5; --violet:#7C3AED; --green:#0B8A4B; --red:#DC2645; --amber:#D97706;
+  --mono:"JetBrains Mono",monospace; --sans:"Inter Tight",Inter,system-ui,sans-serif; --display:"Barlow Condensed",sans-serif;
+  --shadow:0 20px 50px -24px rgba(15,23,42,.30);
+}
+html{scroll-behavior:smooth}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+a{color:inherit}
+img{max-width:100%;display:block}
+.wrap{max-width:1180px;margin:0 auto;padding:0 26px}
+
+/* ---------- top bar ---------- */
+.top{position:sticky;top:0;z-index:40;background:rgba(245,247,251,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:26px;height:66px}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;min-width:0}
+.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,var(--indigo),var(--violet));color:#fff;font:900 17px var(--mono);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 6px 16px -6px var(--indigo);flex:none}
+.brand b{font:800 17px/1 Inter,sans-serif;letter-spacing:-.35px;white-space:nowrap}
+.brand b span{color:var(--green)}
+.brand small{display:block;color:var(--soft);margin-top:4px;font-size:9.5px;letter-spacing:.55px;text-transform:uppercase;font-weight:600}
+.top nav{margin-left:auto;display:flex;align-items:center;gap:4px}
+.top nav a.txt{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-size:13.5px;font-weight:600}
+.top nav a.txt:hover{background:#fff;color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:9px;padding:10px 16px;font-size:13.5px;font-weight:700;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--indigo),var(--violet));color:#fff;box-shadow:0 10px 24px -12px var(--indigo)}
+.btn.ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn.mono{font-family:var(--mono);font-size:12.5px}
+.arrow{font-family:var(--mono);font-weight:700}
+
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden;padding:76px 0 40px}
+.hero:before{content:"";position:absolute;inset:-300px -200px auto auto;width:720px;height:720px;border-radius:50%;background:radial-gradient(circle,rgba(79,70,229,.16),transparent 65%);pointer-events:none}
+.hero:after{content:"";position:absolute;left:-260px;bottom:-420px;width:640px;height:640px;border-radius:50%;background:radial-gradient(circle,rgba(11,138,75,.10),transparent 65%);pointer-events:none}
+.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:54px}
+.kicker{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:700 10.5px var(--mono);letter-spacing:.8px;color:var(--muted);text-transform:uppercase}
+.kicker i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(11,138,75,.10);animation:blink 1.8s infinite}
+@keyframes blink{50%{opacity:.35}}
+h1{font:800 clamp(38px,5.2vw,64px)/1.02 var(--sans);letter-spacing:-2.2px;margin:20px 0 0}
+h1 em{font-style:normal;color:var(--indigo)}
+h1 .thin{display:block;font-weight:600;color:var(--muted);letter-spacing:-1.4px}
+.lede{color:var(--muted);font-size:17px;line-height:1.6;max-width:520px;margin:20px 0 0}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.note{margin-top:16px;color:var(--soft);font-size:12px;display:flex;align-items:center;gap:7px}
+.note b{color:var(--green);font-family:var(--mono);font-size:11px}
+
+/* hero collage */
+.shot{border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
+.shot img{width:100%}
+.collage{position:relative;min-height:430px}
+.collage .main{position:relative;z-index:2;transform:rotate(-1.2deg)}
+.collage .sub{position:absolute;z-index:3;width:52%;right:-6px;bottom:-26px;transform:rotate(1.6deg);box-shadow:0 26px 60px -22px rgba(15,23,42,.5)}
+.collage .tag{position:absolute;z-index:4;top:-14px;left:-12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 11px;font:700 10.5px var(--mono);letter-spacing:.4px;box-shadow:0 12px 26px -14px rgba(15,23,42,.4)}
+.collage .tag b{color:var(--red)}
+.collage .tag i{font-style:normal;color:var(--green)}
+
+/* ticker strip */
+.strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff;margin-top:40px}
+.strip .wrap{display:flex;gap:26px;align-items:center;height:44px;overflow:auto;font:600 11.5px var(--mono);color:var(--soft);white-space:nowrap;scrollbar-width:none}
+.strip .wrap::-webkit-scrollbar{display:none}
+.strip span b{color:var(--ink)}
+.strip span i{font-style:normal;color:var(--green)}
+.strip span.g i{color:var(--red)}
+
+/* ---------- sections ---------- */
+section.block{padding:84px 0}
+.sec-head{max-width:660px}
+.sec-num{font:700 11px var(--mono);color:var(--indigo);letter-spacing:1.2px}
+h2{font:800 clamp(28px,3.4vw,42px)/1.1 var(--sans);letter-spacing:-1.2px;margin:10px 0 0}
+h2 em{font-style:normal;color:var(--green)}
+.sub{color:var(--muted);font-size:15.5px;line-height:1.6;margin:14px 0 0}
+
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:36px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;transition:transform .2s ease,box-shadow .2s ease}
+.card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.card .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:#EEF0FF;color:var(--indigo);font:700 15px var(--mono);border:1px solid #E0E3FF}
+.card h3{font-size:16.5px;margin:14px 0 6px;letter-spacing:-.3px}
+.card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
+.card .metric{margin-top:14px;font:700 11px var(--mono);color:var(--green);letter-spacing:.4px}
+
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:38px}
+.gcard{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;cursor:zoom-in;transition:transform .2s,box-shadow .2s}
+.gcard:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.gcard img{width:100%;aspect-ratio:16/10.6;object-fit:cover;object-position:top}
+.gcard .cap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--line2)}
+.gcard .cap b{font-size:13.5px;letter-spacing:-.2px}
+.gcard .cap span{font:600 9.5px var(--mono);color:var(--soft);text-transform:uppercase;letter-spacing:.6px}
+.gcard .zoom{position:absolute;top:10px;right:10px;background:rgba(15,23,42,.78);color:#fff;border-radius:7px;font:700 9.5px var(--mono);padding:5px 8px;opacity:0;transition:.2s}
+.gcard:hover .zoom{opacity:1}
+
+/* feature rows */
+.row{display:grid;grid-template-columns:1fr 1fr;gap:52px;align-items:center;padding:54px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row.flip .txt{order:2}
+.row .txt .tag{display:inline-block;font:700 10.5px var(--mono);letter-spacing:.9px;text-transform:uppercase;color:var(--indigo);background:#EEF0FF;border:1px solid #E0E3FF;border-radius:7px;padding:5px 9px}
+.row .txt h3{font:800 28px/1.15 var(--sans);letter-spacing:-.9px;margin:14px 0 0}
+.row .txt p{color:var(--muted);font-size:14.5px;line-height:1.65;margin:12px 0 0}
+.row .txt ul{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:9px}
+.row .txt li{display:flex;gap:10px;font-size:13.5px;color:var(--muted)}
+.row .txt li:before{content:"▸";color:var(--green);font-family:var(--mono);font-weight:700}
+.row .pic{position:relative}
+.row .pic .shot{transform:rotate(.6deg)}
+.row.flip .pic .shot{transform:rotate(-.6deg)}
+
+/* honesty band */
+.band{background:linear-gradient(180deg,#EEF2F7,#F5F7FB);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.band .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:64px 26px}
+.band h2{margin:0}
+.band p{color:var(--muted);font-size:15px;line-height:1.65;margin:16px 0 0}
+.checks{display:grid;gap:10px}
+.check{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+.check .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(11,138,75,.10);color:var(--green);font:800 11px var(--mono);flex:none;margin-top:1px}
+.check b{display:block;font-size:13.5px}
+.check span{display:block;color:var(--soft);font-size:12.5px;margin-top:2px;line-height:1.45}
+
+/* CTA */
+.final{padding:92px 0}
+.final-box{position:relative;overflow:hidden;border-radius:20px;background:linear-gradient(135deg,#121A2F,#1E1B4B 55%,#3B1D6E);color:#fff;padding:56px;display:grid;grid-template-columns:1.3fr .7fr;gap:30px;align-items:center;box-shadow:0 30px 70px -30px rgba(30,27,75,.6)}
+.final-box:after{content:"";position:absolute;width:460px;height:460px;border-radius:50%;right:-140px;top:-180px;background:radial-gradient(circle,rgba(124,58,237,.55),transparent 68%)}
+.final-box h2{color:#fff;margin:0;letter-spacing:-1.2px}
+.final-box h2 em{color:#7CF0B4}
+.final-box p{color:#C7D2E4;font-size:14.5px;line-height:1.6;margin:14px 0 0;max-width:520px}
+.final-box .cta{margin-top:26px}
+.final-box .btn.ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22);color:#fff}
+.final-box .btn.primary{background:#fff;color:#1E1B4B;box-shadow:none}
+.final-box .code{position:relative;z-index:1;font:600 11.5px/1.9 var(--mono);background:rgba(5,10,20,.42);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:18px;color:#C7D2E4}
+.final-box .code b{color:#7CF0B4}
+.final-box .code i{font-style:normal;color:#9CA3FF}
+.final-box .code .ln{color:#5B6B82}
+
+/* footer */
+footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--soft);font-size:12.5px}
+footer .wrap{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between}
+footer .disc{max-width:640px;line-height:1.6}
+footer b{color:var(--ink)}
+footer .fl{display:flex;gap:18px;font-weight:600}
+footer a{text-decoration:none}
+footer a:hover{color:var(--ink)}
+
+/* lightbox */
+dialog{border:0;border-radius:14px;padding:0;background:#fff;max-width:min(1180px,94vw);box-shadow:0 40px 100px rgba(0,0,0,.45)}
+dialog::backdrop{background:rgba(5,10,20,.68);backdrop-filter:blur(3px)}
+dialog img{width:100%;max-height:86vh;object-fit:contain;background:#fff}
+dialog .x{position:absolute;top:10px;right:10px;border:0;border-radius:8px;background:rgba(15,23,42,.8);color:#fff;font:700 13px var(--mono);padding:7px 10px;cursor:pointer}
+
+@media(max-width:980px){
+  .hero .wrap{grid-template-columns:1fr;gap:44px}
+  .collage{min-height:0;margin-top:8px}
+  .collage .sub{position:relative;right:auto;bottom:auto;width:74%;margin:-60px 0 0 auto;transform:rotate(1.6deg)}
+  .grid3{grid-template-columns:1fr 1fr}
+  .gal{grid-template-columns:1fr 1fr}
+  .row,.band .wrap{grid-template-columns:1fr;gap:30px}
+  .row.flip .txt{order:0}
+  .final-box{grid-template-columns:1fr;padding:38px}
+}
+@media(max-width:640px){
+  .top nav a.txt{display:none}
+  .top .wrap{gap:12px}
+  .grid3,.gal{grid-template-columns:1fr}
+  .hero{padding-top:48px}
+  .collage .sub{width:86%;margin-top:-30px}
+  section.block{padding:60px 0}
+  .final{padding:64px 0}
+  .final-box{padding:28px 22px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Bharat Market Lab home">
+      <div class="brand-mark">₹</div>
+      <div><b>BHARAT <span>MARKET LAB</span></b><small>NSE · BSE · India-first research</small></div>
+    </a>
+    <nav aria-label="Main">
+      <a class="txt" href="#product">Product</a>
+      <a class="txt" href="#tour">Tour</a>
+      <a class="txt" href="#honest">Data honesty</a>
+      <span id="auth-slot"><a class="btn ghost" href="/login.html">Sign in</a></span>
+      <a class="btn primary" href="/">Open terminal <span class="arrow">→</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <canvas id="hero-canvas" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <div>
+        <span class="kicker"><i class="livedot"></i> Live now · Indian market hours 09:15–15:30 IST</span>
+        <h1 id="hero-h1">See the Indian market <em>clearly.</em> <span class="thin">Then decide calmly.</span></h1>
+        <p class="lede">One terminal for Nifty, Bank Nifty and Sensex, smart-money structure, option chain, sector rotation, global cues and a paper-trading lab. Built India-first, from public data, on your own machine.</p>
+        <div class="cta">
+          <a class="btn primary" href="/">Open the live terminal <span class="arrow">→</span></a>
+          <a class="btn ghost" href="#tour">See the pages</a>
+        </div>
+        <div class="note"><b>₹</b> Educational software · not investment advice</div>
+      </div>
+      <div class="collage" data-tilt aria-hidden="true">
+        <div class="tag">NIFTY <i>▲</i> · WATCHED NAMES <b>≤ 2s</b></div>
+        <div class="shot main"><img src="/shots/home.jpg" alt="Market Lab home dashboard"></div>
+        <div class="shot sub"><img src="/shots/smart.jpg" alt="Smart Money structure view"></div>
+      </div>
+    </div>
+    <div class="strip marquee" aria-label="What is inside">
+      <div class="wrap" style="overflow:hidden">
+        <div class="mq-track">
+          <span><b>NIFTY 50</b> · <b>BANK NIFTY</b> · <b>SENSEX</b></span>
+          <span><b data-count="2400" data-suffix="+">2,400+</b> F&amp;O names</span>
+          <span><i>●</i> Smart money · order blocks · gaps</span>
+          <span>Option chain · PCR · Max Pain</span>
+          <span>Sector map · Global cues</span>
+          <span class="g"><i>●</i> Paper trading · MANUAL_ONLY</span>
+          <span><b>NIFTY 50</b> · <b>BANK NIFTY</b> · <b>SENSEX</b></span>
+          <span><b>2,400+</b> F&amp;O names</span>
+          <span><i>●</i> Smart money · order blocks · gaps</span>
+          <span>Option chain · PCR · Max Pain</span>
+          <span>Sector map · Global cues</span>
+          <span class="g"><i>●</i> Paper trading · MANUAL_ONLY</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCT -->
+  <section class="block" id="product">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <div class="sec-num">01 / THE PRODUCT</div>
+        <h2>Everything a serious trader checks, <em>in one place.</em></h2>
+        <p class="sub">Ten pages, one server, zero clutter. Each page answers one question about the market, and every number is computed from public data on your own device.</p>
+      </div>
+
+      <div class="grid3">
+        <article class="card rv lift">
+          <div class="ico">≈</div>
+          <h3>Live tape, India-first</h3>
+          <p>Nifty, Bank Nifty and Sensex re-quoted every few seconds, with the full F&amp;O universe on a fast rotation. Watched names never go stale.</p>
+          <div class="metric">INDEX + POSITIONS · ≤ 2s REFRESH</div>
+        </article>
+        <article class="card rv lift">
+          <div class="ico">⌁</div>
+          <h3>Structure, not noise</h3>
+          <p>Order blocks, swing structure, gap zones and 5-minute bars turn the tape into levels you can actually plan around.</p>
+          <div class="metric">SMART MONEY · SWING SCAN</div>
+        </article>
+        <article class="card rv lift">
+          <div class="ico">₹</div>
+          <h3>Risk before reward</h3>
+          <p>Position sizing from your own stop distance, paper fills with costs, and a full account history. Full-capital paper mode, risk kept separate.</p>
+          <div class="metric">PAPER ENGINE · EXECUTION MANUAL_ONLY</div>
+        </article>
+        <article class="card rv lift">
+          <div class="ico">◎</div>
+          <h3>Options without the fog</h3>
+          <p>Chain with PCR, Max Pain, OI concentration and strike ladders, so the option market speaks in plain language.</p>
+          <div class="metric">OPTION LAB · DAILY EXPIRY AWARE</div>
+        </article>
+        <article class="card rv lift">
+          <div class="ico">▦</div>
+          <h3>Sector rotation map</h3>
+          <p>See which sectors lead and lag the index in real time, and whether a move is broad or driven by a handful of names.</p>
+          <div class="metric">SECTOR MAP · RELATIVE STRENGTH</div>
+        </article>
+        <article class="card rv lift">
+          <div class="ico">◍</div>
+          <h3>Global context on tap</h3>
+          <p>US futures, Asian indices, Brent, gold, VIX and the dollar, scored into a single risk-on / risk-off read for Indian equities.</p>
+          <div class="metric">25 INSTRUMENTS · IMPACT SCORE</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOUR -->
+  <section class="block" id="tour" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <div class="sec-num">02 / THE TOUR</div>
+        <h2>Ten pages. Click any shot <em>to enlarge.</em></h2>
+        <p class="sub">Real screenshots of the running terminal, captured from the live server.</p>
+      </div>
+
+      <div class="gal" id="gal">
+        <figure class="gcard rv lift" data-full="/shots/home.jpg" style="margin:0">
+          <img src="/shots/home.jpg" alt="Home dashboard" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Command centre</b><span>Home</span></figcaption>
+        </figure>
+        <figure class="gcard rv lift" data-full="/shots/intraday.jpg" style="margin:0">
+          <img src="/shots/intraday.jpg" alt="Intraday lab" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Intraday Lab</b><span>5-min structure</span></figcaption>
+        </figure>
+        <figure class="gcard rv lift" data-full="/shots/option.jpg" style="margin:0">
+          <img src="/shots/option.jpg" alt="Option lab" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Option Lab</b><span>PCR · Max Pain</span></figcaption>
+        </figure>
+        <figure class="gcard rv lift" data-full="/shots/sector.jpg" style="margin:0">
+          <img src="/shots/sector.jpg" alt="Sector map" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Sector Map</b><span>Rotation</span></figcaption>
+        </figure>
+        <figure class="gcard rv lift" data-full="/shots/global.jpg" style="margin:0">
+          <img src="/shots/global.jpg" alt="Global markets" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Global Markets</b><span>Impact score</span></figcaption>
+        </figure>
+        <figure class="gcard rv lift" data-full="/shots/smart.jpg" style="margin:0">
+          <img src="/shots/smart.jpg" alt="Smart money" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Smart Money</b><span>Order blocks</span></figcaption>
+        </figure>
+        <figure class="gcard rv lift" data-full="/shots/lab.jpg" style="margin:0">
+          <img src="/shots/lab.jpg" alt="Swing lab" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Swing Lab</b><span>Signals · backtest</span></figcaption>
+        </figure>
+        <figure class="gcard rv lift" data-full="/shots/control.jpg" style="margin:0">
+          <img src="/shots/control.jpg" alt="Control centre" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Control Centre</b><span>Risk · settings</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURE ROWS -->
+  <section class="block" style="padding-top:0">
+    <div class="wrap">
+
+      <div class="row rv">
+        <div class="txt">
+          <span class="tag">Smart money</span>
+          <h3>Read the market the way institutions leave footprints.</h3>
+          <p>Structure is read from 5-minute bars: swing highs and lows, order blocks, imbalances and gaps. Instead of one more oscillator, you get the levels where supply and demand actually changed hands.</p>
+          <ul>
+            <li>Order blocks and gap zones drawn on the chart</li>
+            <li>Swing scan across the F&amp;O universe, forming and confirmed</li>
+            <li>Structural stop suggestions, not arbitrary percentages</li>
+          </ul>
+        </div>
+        <div class="pic"><div class="shot"><img src="/shots/smart.jpg" alt="Smart Money page" loading="lazy"></div></div>
+      </div>
+
+      <div class="row flip rv">
+        <div class="txt">
+          <span class="tag">Option lab</span>
+          <h3>The option chain, translated.</h3>
+          <p>Open interest, PCR, Max Pain and the strikes where positioning is concentrated, laid out so you can see where the market is hedging and where it is exposed.</p>
+          <ul>
+            <li>PCR and Max Pain updated with the chain</li>
+            <li>Strike ladder with OI concentration</li>
+            <li>Expiry-aware, for the Indian weekly cycle</li>
+          </ul>
+        </div>
+        <div class="pic"><div class="shot"><img src="/shots/option.jpg" alt="Option Lab page" loading="lazy"></div></div>
+      </div>
+
+      <div class="row rv">
+        <div class="txt">
+          <span class="tag">Paper trading</span>
+          <h3>Practise with full capital. Keep the risk separate.</h3>
+          <p>A paper engine that fills against real quotes, charges costs, and tracks every position. The daily automation screens for deep setups, sizes positions from structural stops, manages exits, and flattens everything by 15:15 IST.</p>
+          <ul>
+            <li>Full-capital paper mode: budget = equity − open notional</li>
+            <li>Deep multi-factor screen: liquidity, free float, RSI, ATR, R:R ≥ 2</li>
+            <li>Execution stays MANUAL_ONLY. No broker credentials ever leave your machine</li>
+          </ul>
+        </div>
+        <div class="pic"><div class="shot"><img src="/shots/control.jpg" alt="Control Centre page" loading="lazy"></div></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- HONESTY -->
+  <section class="band" id="honest">
+    <div class="wrap">
+      <div>
+        <div class="sec-num" style="color:var(--green)">03 / DATA HONESTY</div>
+        <h2>No fabricated numbers. <em>Ever.</em></h2>
+        <p>Markets software is easy to fake and hard to trust. This terminal is built the other way: every tile shows where its number came from, how old it is, and says "down" instead of showing a guess. Paper results are labelled as paper. Nothing claims to be profitable.</p>
+      </div>
+      <div class="checks">
+        <div class="check rv"><div class="dot">✓</div><div><b>Timestamped, source-labelled data</b><span>Indices and positions refresh in seconds; every dataset reports its own staleness.</span></div></div>
+        <div class="check rv"><div class="dot">✓</div><div><b>Failures are visible</b><span>When a broker or feed is down, the page says so. It never silently invents a price.</span></div></div>
+        <div class="check rv"><div class="dot">✓</div><div><b>Local-first and private</b><span>Calculations run on your machine. No credentials are exposed, no trade is executed.</span></div></div>
+        <div class="check rv"><div class="dot">✓</div><div><b>Tested, not promised</b><span>The backend ships with a unit-test suite across the paper engine, feed and screener.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="final">
+    <div class="wrap">
+      <div class="final-box">
+        <div>
+          <h2>Your market. <em>Your machine.</em> Your call.</h2>
+          <p>Open the terminal and start with the home dashboard, then walk the pages in order: tape, structure, options, sectors, global, and finally the lab.</p>
+          <div class="cta">
+            <a class="btn primary" href="/">Open the terminal <span class="arrow">→</span></a>
+            <a class="btn ghost" href="#tour">Back to the tour</a>
+          </div>
+        </div>
+        <div class="code" aria-hidden="true">
+          <div class="ln"># the Indian trading day</div>
+          <div><i>09:15</i> open · auto-trader deploys after 09:20</div>
+          <div><i>every 2 min</i> manage exits</div>
+          <div><i>15:15</i> flatten · <b>no overnight positions</b></div>
+          <div class="ln"># always</div>
+          <div>MANUAL_ONLY · <b>educational, not advice</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="disc">
+      <b>Indian Market Live · Bharat Market Lab.</b> Educational software, not investment advice. Patterns, backtests and paper trades are not recommendations. Market data comes from public sources and may be delayed. You are responsible for your own decisions.
+    </div>
+    <div class="fl">
+      <a href="/">Terminal</a>
+      <a href="#product">Product</a>
+      <a href="#tour">Tour</a>
+      <a href="#honest">Data honesty</a>
+    </div>
+  </div>
+</footer>
+
+<dialog id="lightbox" aria-label="Screenshot preview">
+  <button class="x" id="lbx" aria-label="Close">ESC ✕</button>
+  <img id="lbimg" alt="Enlarged screenshot">
+</dialog>
+
+<script src="/motion.js"></script>
+<script>
+(function(){
+  /* headline word stagger */
+  var h1 = document.getElementById('hero-h1');
+  if(h1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    var walk = function(node, delay){
+      Array.prototype.slice.call(node.childNodes).forEach(function(n){
+        if(n.nodeType === 3){
+          var frag = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach(function(part){
+            if(!part) return;
+            if(/^\s+$/.test(part)){ frag.appendChild(document.createTextNode(' ')); return; }
+            var s = document.createElement('span'); s.className = 'wm';
+            s.style.setProperty('--wd', (delay += 0.08) + 's'); s.textContent = part;
+            frag.appendChild(s);
+          });
+          node.replaceChild(frag, n);
+        } else if(n.nodeType === 1 && n.tagName !== 'BR'){ walk(n, delay); }
+      });
+    };
+    walk(h1, 0.1);
+  }
+
+  /* sign-in state in the top bar */
+  var slot = document.getElementById('auth-slot');
+  fetch('/api/auth/me').then(function(r){ return r.json(); }).then(function(data){
+    if(!data.user || !slot) return;
+    var u = data.user;
+    slot.innerHTML = '';
+    var wrap = document.createElement('span'); wrap.className = 'authuser';
+    if(u.picture){ var im = document.createElement('img'); im.className = 'govatar'; im.src = u.picture; im.alt = ''; wrap.appendChild(im); }
+    var name = document.createElement('span'); name.textContent = u.name || u.email; wrap.appendChild(name);
+    var btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Sign out';
+    btn.addEventListener('click', function(){
+      fetch('/api/auth/logout', {method:'POST'}).then(function(){ location.reload(); });
+    });
+    wrap.appendChild(btn); slot.appendChild(wrap);
+  }).catch(function(){});
+
+  var dlg = document.getElementById('lightbox');
+  var img = document.getElementById('lbimg');
+  document.getElementById('gal').addEventListener('click', function(e){
+    var card = e.target.closest('.gcard');
+    if(!card) return;
+    img.src = card.getAttribute('data-full');
+    img.alt = card.querySelector('img').alt;
+    if(dlg.showModal) dlg.showModal(); else dlg.setAttribute('open','');
+  });
+  function close(){ if(dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
+  document.getElementById('lbx').addEventListener('click', close);
+  dlg.addEventListener('click', function(e){ if(e.target === dlg) close(); });
+})();
+</script>
+</body>
+</html>

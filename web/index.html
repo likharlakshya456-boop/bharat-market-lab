@@ -33,6 +33,7 @@ html,body{margin:0;background:#F5F7FB;color:#0F172A;font-family:"Inter Tight",In
 @media(max-width:900px){.command-top{flex-wrap:wrap}.pulse{order:3;min-width:100%;max-width:none}.session{margin-left:auto}.source-note{display:none}}
 @media(max-width:580px){.command{padding:14px 12px}.brand{min-width:0}.pulse{grid-template-columns:1fr}.pulse-card{min-height:auto}.command-bottom{overflow:auto}.navbtn{white-space:nowrap}.risk-open{white-space:nowrap}.risk-grid{grid-template-columns:1fr 1fr}.risk-result{grid-template-columns:1fr}.session small{display:none}}
 </style>
+<link rel="stylesheet" href="/motion.css">
 </head>
 <body>
 <!-- Each part keeps its own styles and code inside its own shadow root, so the two never clash
@@ -600,5 +601,6 @@ pollSignals();
 setInterval(pollSignals, 10000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pollSignals(); });
 </script>
+<script src="/motion.js"></script>
 </body>
 </html>

@@ -6,3 +6,4 @@ data/
 /paper_trading/
 .env
 .env.*
+!.env.example

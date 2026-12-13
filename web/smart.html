@@ -163,6 +163,7 @@ option{background:#FFFFFF;color:#0F172A}
 .rp-sw.o{background:rgba(79,70,229,.10)!important}
 .rp-sw.t{background:rgba(217,119,6,.10)!important}
 </style>
+<link rel="stylesheet" href="/motion.css">
 </head>
 <body>
 <header><h1>SMART MONEY</h1><span class="sub">Every F&amp;O stock and NIFTY, BANKNIFTY, SENSEX: displacement, structure, zones and liquidity, live</span>
@@ -937,5 +938,6 @@ function rdraw() {
 window.labShow = (sym, strat, tf) => { TSTRAT = strat || "candidate"; TEXIT = ""; LAY.trades = true; MSYM = sym; MTF = tf || (isIdx(sym) ? "5m" : "1d"); $("modal").style.display = "flex"; $("tip").style.display = "none"; loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 3000); };
 window.openChart = openChart;     // tiles and cards call it from their HTML
 </script>
+<script src="/motion.js"></script>
 </body>
 </html>

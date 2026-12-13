@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Bharat Market Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/motion.css">
+<script src="https://accounts.google.com/gsi/client" async></script>
+<style>
+  :root{ --bg:#F5F7FB; --ink:#0F172A; --muted:#475569; --line:#D9E1EC; --indigo:#4F46E5; --violet:#7C3AED; --green:#0B8A4B; }
+  *{ box-sizing:border-box } html,body{ margin:0; background:var(--bg); color:var(--ink); font-family:"Inter Tight",Inter,system-ui,sans-serif; min-height:100%; }
+  body{ display:grid; place-items:center; padding:24px; position:relative; overflow:hidden; }
+  body:before{ content:""; position:absolute; width:640px; height:640px; border-radius:50%; right:-220px; top:-260px; background:radial-gradient(circle,rgba(79,70,229,.18),transparent 65%); }
+  body:after{ content:""; position:absolute; width:560px; height:560px; border-radius:50%; left:-200px; bottom:-280px; background:radial-gradient(circle,rgba(11,138,75,.12),transparent 65%); }
+  .card{ position:relative; z-index:1; width:min(420px,100%); background:#fff; border:1px solid var(--line); border-radius:18px; padding:34px 30px; box-shadow:0 24px 60px -28px rgba(15,23,42,.35); text-align:center; }
+  .mark{ width:52px; height:52px; margin:0 auto; display:grid; place-items:center; border-radius:14px; background:linear-gradient(145deg,var(--indigo),var(--violet)); color:#fff; font:900 22px "JetBrains Mono",monospace; box-shadow:0 8px 20px -8px var(--indigo); }
+  h1{ font-size:22px; letter-spacing:-.6px; margin:16px 0 4px; }
+  p.sub{ color:var(--muted); font-size:13.5px; line-height:1.55; margin:0 0 22px; }
+  #gbtn{ display:flex; justify-content:center; min-height:44px; }
+  .status{ margin-top:18px; font-size:12.5px; line-height:1.5; border-radius:10px; padding:11px 13px; display:none; }
+  .status.err{ display:block; background:#FEF3F4; border:1px solid #F6CBD2; color:#9B1B30; }
+  .status.ok{ display:block; background:#EFFAF3; border:1px solid #BFE7CE; color:#0B6B3A; }
+  .status.info{ display:block; background:#EEF0FF; border:1px solid #D5D9FF; color:#3730A3; }
+  .links{ margin-top:20px; display:flex; justify-content:center; gap:16px; font-size:12.5px; font-weight:600; }
+  .links a{ color:var(--muted); text-decoration:none } .links a:hover{ color:var(--ink) }
+  .fine{ margin-top:18px; color:#5B6B82; font-size:11px; line-height:1.5; }
+</style>
+</head>
+<body>
+  <main class="card" aria-label="Sign in">
+    <div class="mark">₹</div>
+    <h1>Sign in to Bharat Market Lab</h1>
+    <p class="sub">Your name, email and personal watchlist — saved on this server, per account. Paper trading itself stays manual-only; signing in never touches any broker.</p>
+    <div id="gbtn" aria-label="Sign in with Google"></div>
+    <div class="status info" id="status" role="status">Checking sign-in configuration…</div>
+    <div class="fine">Educational software · not investment advice. We only receive your Google name, email and profile photo.</div>
+    <nav class="links"><a href="/landing.html">← Back to site</a><a href="/">Terminal</a></nav>
+  </main>
+<script>
+(function(){
+  var statusEl = document.getElementById('status');
+  function setStatus(kind, msg){ statusEl.className = 'status ' + kind; statusEl.textContent = msg; }
+
+  function onCredential(resp){
+    setStatus('info', 'Verifying with the server…');
+    fetch('/api/auth/google', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({credential: resp.credential})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(res){
+        if(res.ok){
+          setStatus('ok', 'Signed in as ' + res.j.user.email + '. Taking you to the terminal…');
+          setTimeout(function(){ location.href = '/'; }, 900);
+        } else {
+          setStatus('err', res.j.error || 'Sign-in failed. Please try again.');
+        }
+      })
+      .catch(function(){ setStatus('err', 'Could not reach the server. Is the lab running?'); });
+  }
+
+  fetch('/api/auth/config').then(function(r){ return r.json(); }).then(function(cfg){
+    if(!cfg.enabled){
+      setStatus('err', 'Google login is not configured on this server yet. The owner needs to set GOOGLE_CLIENT_ID (see GOOGLE_LOGIN.md). The terminal itself works without sign-in.');
+      document.getElementById('gbtn').innerHTML = '<span style="color:#5B6B82;font-size:13px">Sign-in unavailable until configured</span>';
+      return;
+    }
+    function init(){
+      google.accounts.id.initialize({client_id: cfg.client_id, callback: onCredential, ux_mode: 'popup'});
+      google.accounts.id.renderButton(document.getElementById('gbtn'),
+        {theme:'outline', size:'large', text:'signin_with', shape:'pill', width:320});
+      setStatus('info', 'Tap “Sign in with Google” — you will stay signed in for 7 days.');
+    }
+    if(window.google && google.accounts) init();
+    else {
+      var tries = 0;
+      var iv = setInterval(function(){
+        if(window.google && google.accounts){ clearInterval(iv); init(); }
+        else if(++tries > 30){ clearInterval(iv); setStatus('err', 'Google sign-in library failed to load. Check your connection.'); }
+      }, 300);
+    }
+  }).catch(function(){ setStatus('err', 'Could not reach the server. Is the lab running?'); });
+})();
+</script>
+<script src="/motion.js"></script>
+</body>
+</html>

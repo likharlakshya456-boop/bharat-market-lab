@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: bharat-market-lab
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      # Set these in the Render dashboard (do NOT commit secrets):
+      #   DHAN_CLIENT_ID, DHAN_ACCESS_TOKEN
+      #   SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_PORT, SMTP_FROM, ALERT_EMAIL_TO

@@ -192,4 +192,8 @@ def quotes(symbols, chunk=100, ttl=6.0):
                 "volume": float(tok.get("volume") or 0),
                 "time": now,
             }
+            # Prime the single-symbol cache too: any consumer calling quote(key)
+            # right after a batch read gets this print instead of a new request.
+            with _lock:
+                _quote_cache[key] = (now, out[sym])
     return out

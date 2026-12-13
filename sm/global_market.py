@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 
 from . import market as M
 
-TTL = 45.0                       # seconds a board is reused
+TTL = 15.0                       # seconds a board is reused
 _slow_until = 0.0                # Yahoo back-off after a rate limit
 _cache: dict = {"at": 0.0, "items": None}
 

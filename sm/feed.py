@@ -317,12 +317,12 @@ def cycle(stocks_too, structure):
     now_m = M.minute_now()
     if stocks_too:
         # Upstox publishes official NSE prices but caps a batch, so refresh the
-        # universe in a rolling window: 400 names per cycle, all of it every ~72 s.
+        # universe in a rolling window: 600 names per cycle, all of it every ~48 s.
         # Yahoo still supplies the intraday shape; these numbers win when present.
         ux = {}
         try:
             start = _UX_CURSOR["i"] % max(1, len(syms))
-            window = [syms[(start + j) % len(syms)] for j in range(min(400, len(syms)))]
+            window = [syms[(start + j) % len(syms)] for j in range(min(600, len(syms)))]
             ux = UX.quotes(window)
             _UX_CURSOR["i"] = (start + len(window)) % max(1, len(syms))
         except Exception:
@@ -573,3 +573,40 @@ def run(log=print):
         except Exception as e:
             log(f"feed: {e}")
         time.sleep(4 if M.is_open() else 60)
+
+
+def fast_syms(data_dir=None):
+    """Indices + open paper positions: the names that must never be stale."""
+    syms = list(INDICES) + ["FINNIFTY", "MIDCPNIFTY"]
+    data = Path(data_dir) if data_dir else M.DATA
+    try:
+        pf = json.loads((data / "paper_portfolio.json").read_text())
+        for p in pf.get("positions") or []:
+            s = str(p.get("sym") or "").upper()
+            if s and s not in syms:
+                syms.append(s)
+    except Exception:
+        pass
+    return syms
+
+
+def fast_lane(log=print):
+    """Re-quote indices + open positions every few seconds.
+
+    The rolling universe window cycles ~2,400 names in ~72 s, so any single stock
+    can be a minute old. This lane keeps the numbers you actually watch at 1-3 s:
+    indices via the official Upstox print, positions via one batched call.
+    """
+    while True:
+        try:
+            syms = fast_syms()
+            for s in syms:
+                if s in INDICES or s in ("FINNIFTY", "MIDCPNIFTY"):
+                    UX.quote(s, ttl=0)
+            eq = [s for s in syms if s not in INDICES and s not in ("FINNIFTY", "MIDCPNIFTY")]
+            if eq:
+                UX.quotes(eq)
+            time.sleep(2 if M.is_open() else 30)
+        except Exception as e:
+            log(f"fast lane: {e}")
+            time.sleep(10)
