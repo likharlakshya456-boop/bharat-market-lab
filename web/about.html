@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About the work · Bharat Market Lab</title>
+<meta name="description" content="What Bharat Market Lab is, how it is built, the data it trusts, its honest limitations and what is next.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/motion.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body data-page="about">
+<div id="site-header"></div>
+
+<main>
+  <section class="page-hero">
+    <div class="site-wrap">
+      <div class="eyebrow"><span class="n">01 /</span> About</div>
+      <h1 class="page">Built to be trusted, <em>not to be believed.</em></h1>
+      <p class="lede">Bharat Market Lab started as a question: can an India-first market terminal be honest about what it does not know? Every design choice below follows from that one question.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="/">Open the terminal <span class="arrow">→</span></a>
+        <a class="btn ghost" href="#limits">Read the limitations first</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect tight">
+    <div class="site-wrap">
+      <div class="stats">
+        <div class="stat rv"><div class="k">Pages</div><div class="v" data-count="10">10</div><div class="s">one server, one light theme</div></div>
+        <div class="stat rv"><div class="k">F&amp;O names</div><div class="v" data-count="2400" data-suffix="+">2,400+</div><div class="s">screened on a rotating window</div></div>
+        <div class="stat rv"><div class="k">Watched names</div><div class="v">≤ 2 s</div><div class="s">indices and open positions</div></div>
+        <div class="stat rv"><div class="k">Real orders</div><div class="v">0</div><div class="s">MANUAL_ONLY, by construction</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect">
+    <div class="site-wrap">
+      <div class="sect-head rv">
+        <div class="num">02 / The idea</div>
+        <h2 class="sect-t">Markets software is easy to fake. <em>So this one is auditable.</em></h2>
+      </div>
+      <div class="grid g3">
+        <div class="card rv">
+          <div class="ico">◎</div>
+          <h3>One question per page</h3>
+          <p>Ten pages, each answering one question about the Indian market. No dashboard that tries to say everything and ends up saying nothing.</p>
+        </div>
+        <div class="card rv">
+          <div class="ico">◔</div>
+          <h3>Show freshness, not confidence</h3>
+          <p>Every dataset reports its own age and source. If a feed is down, the page says "down". It never fills the gap with a plausible-looking number.</p>
+        </div>
+        <div class="card rv">
+          <div class="ico">₹</div>
+          <h3>Separate notional from risk</h3>
+          <p>Full-capital paper mode deploys the whole account as notional; the money actually at risk is the stop distance. The book prints both.</p>
+        </div>
+        <div class="card rv">
+          <div class="ico">⌁</div>
+          <h3>Structure over indicators</h3>
+          <p>Order blocks, swings, imbalances and gaps — the places where supply and demand changed hands — instead of one more oscillator.</p>
+        </div>
+        <div class="card rv">
+          <div class="ico">◫</div>
+          <h3>Caveats travel with results</h3>
+          <p>Survivorship bias, delayed quotes, small samples and paper-only P&amp;L are printed next to the numbers they qualify.</p>
+        </div>
+        <div class="card rv">
+          <div class="ico">✓</div>
+          <h3>Local-first and private</h3>
+          <p>Calculations run on this machine. No broker credential is stored in the browser, and no trade is ever sent anywhere.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="limits">
+    <div class="site-wrap">
+      <div class="cols">
+        <div class="rv">
+          <div class="eyebrow" style="color:var(--amber)">03 / Limitations</div>
+          <h2 class="sect-t" style="margin-top:8px">What this software <em>cannot</em> do.</h2>
+          <p>Read this before reading any screen. These are not disclaimers bolted on at the end; they are the boundaries of every number on the terminal.</p>
+        </div>
+        <div class="checks rv">
+          <div class="check"><div class="dot">!</div><div><b>It cannot predict the market</b><span>Signals are rule outputs on past bars. They are not forecasts and have no guaranteed edge.</span></div></div>
+          <div class="check"><div class="dot">!</div><div><b>It cannot beat delay</b><span>Public feeds can lag seconds to minutes; free Yahoo intraday data is often ~15 min delayed.</span></div></div>
+          <div class="check"><div class="dot">!</div><div><b>It cannot remove survivorship bias</b><span>Backtests use today's universe, so dead or delisted names are missing from history.</span></div></div>
+          <div class="check"><div class="dot">!</div><div><b>It cannot place a real order</b><span>Execution is MANUAL_ONLY. Any real trade happens in your own broker, by your own hand.</span></div></div>
+          <div class="check"><div class="dot">!</div><div><b>It cannot promise fills</b><span>Paper fills are simulated at the quote; real markets can slip, gap or not trade at all.</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect">
+    <div class="site-wrap">
+      <div class="sect-head rv">
+        <div class="num">04 / Under the hood</div>
+        <h2 class="sect-t">The stack, plainly. <em>No magic boxes.</em></h2>
+        <p>A small Python server and static pages. That is deliberate: everything can be read, audited and run on one machine.</p>
+      </div>
+      <div class="grid g3">
+        <div class="card rv">
+          <h3>Backend</h3>
+          <p>Python 3.10+, <span class="mono">ThreadingHTTPServer</span>, pandas and numpy. Paper engine, deep screen, auto-trader and feed loops are plain modules with unit tests.</p>
+          <div class="meta">89 unit tests · stdlib server</div>
+        </div>
+        <div class="card rv">
+          <h3>Frontend</h3>
+          <p>Static HTML/CSS/JS in a light theme, with a shared motion system that honours <span class="mono">prefers-reduced-motion</span>. Charts render in the browser.</p>
+          <div class="meta">No framework · no build step</div>
+        </div>
+        <div class="card rv">
+          <h3>Data</h3>
+          <p>Upstox quotes, Yahoo Finance, NSE public files, Google News RSS — and optionally Dhan for live ticks. Every failure is surfaced on Source Health.</p>
+          <div class="meta">Public sources · read-only</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect">
+    <div class="site-wrap">
+      <div class="sect-head rv">
+        <div class="num">05 / Next</div>
+        <h2 class="sect-t">What is honestly <em>not done yet.</em></h2>
+      </div>
+      <div class="grid g2">
+        <div class="card rv">
+          <h3>Always-on hosting</h3>
+          <p>The app currently runs on a personal Mac with a public tunnel. A free Oracle VM deployment is prepared and documented; the tunnel address changes on restart until a permanent domain is added.</p>
+          <div class="meta">Prepared · not live yet</div>
+        </div>
+        <div class="card rv">
+          <h3>Permanent domain</h3>
+          <p>A named Cloudflare tunnel script is ready for <span class="mono">indianmarketlive.com</span>. The domain is not purchased yet, so the honest status is: pending.</p>
+          <div class="meta">Script ready · domain pending</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="site-wrap">
+      <div class="final-box rv">
+        <div>
+          <h2>If it can't be verified, <em>it isn't claimed.</em></h2>
+          <p>That is the whole product thesis. Open the terminal and check a number against your own broker screen — the data honesty is the feature.</p>
+          <div class="hero-actions"><a class="btn primary" href="/">Open the terminal <span class="arrow">→</span></a><a class="btn ghost" href="/contact.html">Talk to the builder</a></div>
+        </div>
+        <div class="code" aria-hidden="true">
+          <div class="ln"># the rule</div>
+          <div>show the source · show the age</div>
+          <div>show the failure · <b>never invent</b></div>
+          <div class="ln"># consequence</div>
+          <div>paper stays paper · <b>MANUAL_ONLY</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+<script src="/site.js"></script>
+<script src="/motion.js"></script>
+</body>
+</html>

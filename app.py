@@ -32,6 +32,7 @@ from lab import swing_live as SW
 from lab import research as RS
 from lab.strategies import STRATEGIES
 import paper as P
+import contact as CONTACT
 from engines import intelligence as E1, quant as E2, execution as E3, learning as E4
 from engines import sweep_choch as SC
 from engines import options_engine as OE
@@ -758,6 +759,9 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 body = {}
         try:
+            if u.path == "/api/contact":
+                send = (lambda s, m: AL.send(s, m)) if AL.configured() else None
+                return self.send_json(CONTACT.submit(body, ip=self.client_address[0], send=send))
             if u.path == "/api/paper/order":
                 return self.send_json(P.place_order(
                     body.get("sym", ""), body.get("side", "BUY"), body.get("qty", 1),

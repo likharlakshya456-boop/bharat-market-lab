@@ -31,6 +31,21 @@ On macOS, `bash start.command` combines setup and launch. On Windows, run `insta
 
 If setup is interrupted, rerun the installer. To refresh historical data and rebuild the analysis, run `.venv/bin/python -m lab.setup` on macOS/Linux or `.venv\Scripts\python.exe -m lab.setup` on Windows. `--intraday` adds the optional intraday research download and backtest.
 
+## Website
+
+The terminal ships with a six-page marketing site, served by the same server and sharing one light-theme motion system (`web/motion.css`, `web/motion.js`, `web/site.css`, `web/site.js`):
+
+| Page | URL | What it answers |
+| --- | --- | --- |
+| Home | `/landing.html` | What the lab is, with an animated hero and screenshot tour |
+| Features | `/features.html` | What each of the ten terminal pages does, and how fresh each number is |
+| Tour | `/tour.html` | Full screenshot tour plus the provenance of every data source |
+| Automation | `/automation.html` | The daily paper-trading cycle, deep-screen thresholds and guardrails |
+| About | `/about.html` | The idea, the stack, and the honest limitations |
+| Contact | `/contact.html` | A working form, stored locally by `POST /api/contact` |
+
+The contact form is full-stack but honest: messages are validated, rate-limited per IP and appended to `data/contact_messages.jsonl`; an email is also attempted only when a mail channel is configured, and the reply says which happened. No third-party form service is involved.
+
 ## Data and privacy
 
 - The server binds to `127.0.0.1`; this is a local app, not a GitHub Pages site. No broker account, paid API key, or order execution is required.

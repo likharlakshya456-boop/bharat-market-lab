@@ -1,0 +1,138 @@
+/* Bharat Market Lab — shared site chrome for the marketing pages.
+   Injects header + footer (single source of truth), highlights the active
+   page, renders a live NIFTY pill from /api/tick, and enables the screenshot
+   lightbox. Honest by design: if the API is unreachable the pill says so. */
+(function () {
+  "use strict";
+
+  var NAV = [
+    ["home", "/landing.html", "Home"],
+    ["features", "/features.html", "Features"],
+    ["tour", "/tour.html", "Tour"],
+    ["automation", "/automation.html", "Automation"],
+    ["about", "/about.html", "About"],
+    ["contact", "/contact.html", "Contact"]
+  ];
+
+  function el(html) {
+    var t = document.createElement("template");
+    t.innerHTML = html.trim();
+    return t.content.firstElementChild;
+  }
+
+  var page = document.body.getAttribute("data-page") || "";
+  var host = document.getElementById("site-header");
+  if (host) {
+    var nav = NAV.map(function (n) {
+      return '<a data-nav="' + n[0] + '" class="' + (n[0] === page ? "on" : "") + '" href="' + n[1] + '">' + n[2] + "</a>";
+    }).join("");
+    host.appendChild(el(
+      '<header class="site-top">' +
+        '<div class="site-wrap">' +
+          '<a class="site-brand" href="/landing.html" aria-label="Bharat Market Lab home">' +
+            '<span class="mark">₹</span>' +
+            '<span><b>BHARAT <span>MARKET LAB</span></b><small>NSE · BSE · India-first research</small></span>' +
+          "</a>" +
+          '<button class="site-burger" type="button" aria-label="Menu" aria-expanded="false">☰</button>' +
+          '<nav class="site-nav" aria-label="Site">' + nav + "</nav>" +
+          '<span class="site-live" id="site-live" title="Live NIFTY 50 from this machine&#39;s feed"><span class="dot"></span><span id="site-live-txt">NIFTY ···</span></span>' +
+          '<a class="btn primary sm" href="/">Terminal <span class="arrow">→</span></a>' +
+        "</div>" +
+      "</header>"
+    ));
+    var burger = host.querySelector(".site-burger");
+    var menu = host.querySelector(".site-nav");
+    burger.addEventListener("click", function () {
+      var open = menu.classList.toggle("open");
+      burger.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+
+  var foot = document.getElementById("site-footer");
+  if (foot) {
+    foot.appendChild(el(
+      '<footer class="site-foot">' +
+        '<div class="site-wrap">' +
+          '<div class="cols">' +
+            "<div>" +
+              '<div class="brandline"><span class="mark">₹</span><b>BHARAT MARKET LAB</b></div>' +
+              '<p class="disc">Educational software, not investment advice. Patterns, backtests and paper trades are not recommendations. Market data comes from public sources and may be delayed. Every number is computed on this machine; you are responsible for your own decisions.</p>' +
+            "</div>" +
+            "<div><h4>Product</h4><ul>" +
+              '<li><a href="/features.html">Features</a></li>' +
+              '<li><a href="/tour.html">Screenshot tour</a></li>' +
+              '<li><a href="/automation.html">Daily automation</a></li>' +
+              '<li><a href="/">Open terminal</a></li>' +
+            "</ul></div>" +
+            "<div><h4>Project</h4><ul>" +
+              '<li><a href="/about.html">About the work</a></li>' +
+              '<li><a href="/contact.html">Contact</a></li>' +
+              '<li><a href="https://github.com/likharlakshya456-boop/bharat-market-lab" rel="noopener" target="_blank">GitHub</a></li>' +
+              '<li><a href="/health.html">Source health</a></li>' +
+            "</ul></div>" +
+            "<div><h4>Honesty</h4><ul>" +
+              '<li><a href="/about.html#limits">Limitations</a></li>' +
+              '<li><a href="/automation.html#guardrails">MANUAL_ONLY</a></li>' +
+              '<li><a href="/tour.html#data">Data sources</a></li>' +
+            "</ul></div>" +
+          "</div>" +
+          '<div class="base"><span>© <span id="site-year">2026</span> Bharat Market Lab · Indian Market Live</span><span>Built with Python, pandas &amp; a lot of NSE paperwork.</span></div>' +
+        "</div>" +
+      "</footer>"
+    ));
+    var y = foot.querySelector("#site-year");
+    if (y) y.textContent = new Date().getFullYear();
+  }
+
+  /* live NIFTY pill */
+  var pill = document.getElementById("site-live");
+  var txt = document.getElementById("site-live-txt");
+  if (pill && txt) {
+    var fmt = function (n) { return Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 }); };
+    var poll = function () {
+      fetch("/api/tick?syms=NIFTY", { cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) {
+          var n = (d && d.nifty) || {};
+          if (n.last == null) throw new Error("no data");
+          var pct = n.v;
+          txt.innerHTML = "<b>NIFTY " + fmt(n.last) + "</b> " +
+            (pct == null ? "" : '<span class="' + (pct >= 0 ? "up" : "dn") + '">' +
+              (pct >= 0 ? "▲" : "▼") + " " + Math.abs(pct).toFixed(2) + "%</span>");
+          pill.classList.add("live");
+          pill.title = "Live NIFTY 50 · refreshed " + new Date().toLocaleTimeString("en-IN");
+        })
+        .catch(function () {
+          txt.textContent = "NIFTY · feed offline";
+          pill.classList.remove("live");
+          pill.title = "Live feed unreachable right now — the terminal shows the same truth";
+        });
+    };
+    poll();
+    setInterval(poll, 15000);
+  }
+
+  /* screenshot lightbox */
+  var dlg = document.getElementById("shot-lightbox");
+  var imgs = document.querySelectorAll(".shot-card[data-full]");
+  if (imgs.length) {
+    if (!dlg) {
+      dlg = el('<dialog class="lb" id="shot-lightbox"><button class="x" type="button" aria-label="Close">ESC ✕</button><img alt="Enlarged screenshot"></dialog>');
+      document.body.appendChild(dlg);
+    }
+    var img = dlg.querySelector("img");
+    document.addEventListener("click", function (e) {
+      var card = e.target.closest(".shot-card[data-full]");
+      if (card) {
+        img.src = card.getAttribute("data-full");
+        var alt = card.querySelector("img");
+        img.alt = alt ? alt.alt : "Screenshot";
+        if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+        return;
+      }
+      if (e.target === dlg) dlg.close ? dlg.close() : dlg.removeAttribute("open");
+    });
+    dlg.querySelector(".x").addEventListener("click", function () { dlg.close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && dlg.open) dlg.close(); });
+  }
+})();

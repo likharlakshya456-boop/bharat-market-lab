@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact · Bharat Market Lab</title>
+<meta name="description" content="Write to the builder of Bharat Market Lab — questions, data corrections, feature requests or a bug report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/motion.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body data-page="contact">
+<div id="site-header"></div>
+
+<main>
+  <section class="page-hero">
+    <div class="site-wrap">
+      <div class="eyebrow"><span class="n">01 /</span> Contact</div>
+      <h1 class="page">Corrections are <em>the most welcome</em> message. <span class="thin">Then questions, then requests.</span></h1>
+      <p class="lede">If a number on the terminal is wrong, a feed is mislabelled, or a caveat is missing, that is the message I most want to read. Feature requests and general questions are welcome too.</p>
+    </div>
+  </section>
+
+  <section class="sect tight">
+    <div class="site-wrap">
+      <div class="contact-grid">
+        <form class="form rv" id="contact-form" novalidate>
+          <div class="field">
+            <label for="cf-name">Your name</label>
+            <input id="cf-name" name="name" type="text" maxlength="80" autocomplete="name" placeholder="e.g. Lakshya" required>
+          </div>
+          <div class="field">
+            <label for="cf-email">Email for the reply</label>
+            <input id="cf-email" name="email" type="email" maxlength="160" autocomplete="email" placeholder="you@example.com" required>
+          </div>
+          <div class="field">
+            <label for="cf-msg">Message</label>
+            <textarea id="cf-msg" name="message" maxlength="4000" placeholder="What did you see, on which page, and what did you expect?" required></textarea>
+          </div>
+          <button class="btn primary" type="submit" id="cf-send">Send message <span class="arrow">→</span></button>
+          <div class="status" id="cf-status" role="status" aria-live="polite"></div>
+          <p class="fine">The message is saved on this server (and emailed if a mail channel is configured). It is not posted publicly and is not shared with anyone. No broker or trading data is involved.</p>
+        </form>
+
+        <aside class="contact-side">
+          <div class="card rv">
+            <h3>Fastest route for a data bug</h3>
+            <p>Include the page name, the symbol or index, the number you saw and the time in IST. With that, a stale or wrong feed can usually be traced in minutes on Source Health.</p>
+            <a class="go" href="/health.html">Check Source Health first →</a>
+          </div>
+          <div class="card rv">
+            <h3>Where this runs</h3>
+            <div class="kv">
+              <div><span>Terminal</span><b>local server · port 8810</b></div>
+              <div><span>Execution</span><b>MANUAL_ONLY</b></div>
+              <div><span>Real orders</span><b>0 — never</b></div>
+              <div><span>Source code</span><b>GitHub</b></div>
+            </div>
+            <a class="go" href="https://github.com/likharlakshya456-boop/bharat-market-lab" target="_blank" rel="noopener">Open the repository →</a>
+          </div>
+          <div class="card rv">
+            <h3>Not for</h3>
+            <p>Buy/sell recommendations, portfolio advice or "which option should I buy". This is educational software; those calls are yours, in your own broker.</p>
+            <div class="meta">Educational software · not advice</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+<script src="/site.js"></script>
+<script src="/motion.js"></script>
+<script>
+(function(){
+  var form = document.getElementById('contact-form');
+  var status = document.getElementById('cf-status');
+  var btn = document.getElementById('cf-send');
+  function show(kind, msg){ status.className = 'status ' + kind; status.textContent = msg; }
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var data = {
+      name: form.name.value, email: form.email.value, message: form.message.value
+    };
+    if(!data.name.trim() || !data.email.trim() || !data.message.trim()){
+      show('err', 'Name, email and message are all needed.');
+      return;
+    }
+    btn.disabled = true;
+    show('info', 'Saving your message on the server…');
+    fetch('/api/contact', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(res){
+        if(res.j.ok){
+          var d = res.j.delivery || 'saved on the server';
+          if(/not configured/i.test(d)) d = 'saved on the server';
+          show('ok', 'Message received — ' + d + '. Thank you; corrections go to the top of the queue.');
+          form.reset();
+        } else {
+          show('err', (res.j.errors || [res.j.error || 'Could not send the message.']).join(' '));
+        }
+      })
+      .catch(function(){ show('err', 'Could not reach the server. Is the lab running?'); })
+      .then(function(){ btn.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

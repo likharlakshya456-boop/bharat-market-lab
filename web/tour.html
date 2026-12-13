@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screenshot tour · Bharat Market Lab</title>
+<meta name="description" content="Real screenshots of the running Bharat Market Lab terminal — command centre, smart money, intraday, option lab, sector map, global markets, swing lab and control centre.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/motion.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body data-page="tour">
+<div id="site-header"></div>
+
+<main>
+  <section class="page-hero">
+    <div class="site-wrap">
+      <div class="eyebrow"><span class="n">01 /</span> The tour</div>
+      <h1 class="page">This is the actual terminal. <em>Click any screen</em> <span class="thin">to open it full size.</span></h1>
+      <p class="lede">Eight screenshots captured from the live server — not mock-ups, not Figma. What you see here is what the pages render with real feeds on a real Indian trading day.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="/">Open the terminal <span class="arrow">→</span></a>
+        <a class="btn ghost" href="#data">Data sources</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect tight">
+    <div class="site-wrap">
+      <div class="shots">
+        <figure class="shot-card rv" data-full="/shots/home.jpg" style="margin:0">
+          <img src="/shots/home.jpg" alt="Command Centre — indices, breadth and biggest moves" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Command Centre</b><span>Home</span></figcaption>
+        </figure>
+        <figure class="shot-card rv" data-full="/shots/smart.jpg" style="margin:0">
+          <img src="/shots/smart.jpg" alt="Smart Money — order blocks and market structure" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Smart Money</b><span>Structure</span></figcaption>
+        </figure>
+        <figure class="shot-card rv" data-full="/shots/intraday.jpg" style="margin:0">
+          <img src="/shots/intraday.jpg" alt="Intraday Lab — 5-minute sweep and CHoCH setups" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Intraday Lab</b><span>5-min setups</span></figcaption>
+        </figure>
+        <figure class="shot-card rv" data-full="/shots/option.jpg" style="margin:0">
+          <img src="/shots/option.jpg" alt="Option Lab — PCR, Max Pain and strike ladder" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Option Lab</b><span>PCR · Max Pain</span></figcaption>
+        </figure>
+        <figure class="shot-card rv" data-full="/shots/sector.jpg" style="margin:0">
+          <img src="/shots/sector.jpg" alt="Sector Map — rotation and relative strength" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Sector Map</b><span>Rotation</span></figcaption>
+        </figure>
+        <figure class="shot-card rv" data-full="/shots/global.jpg" style="margin:0">
+          <img src="/shots/global.jpg" alt="Global Markets — world cues and impact score" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Global Markets</b><span>Impact score</span></figcaption>
+        </figure>
+        <figure class="shot-card rv" data-full="/shots/lab.jpg" style="margin:0">
+          <img src="/shots/lab.jpg" alt="Swing Lab — strategy backtests and signals" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Swing Lab</b><span>Backtests</span></figcaption>
+        </figure>
+        <figure class="shot-card rv" data-full="/shots/control.jpg" style="margin:0">
+          <img src="/shots/control.jpg" alt="Control Centre — risk, paper book and settings" loading="lazy">
+          <span class="zoom">OPEN</span>
+          <figcaption class="cap"><b>Control Centre</b><span>Risk · paper</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect" id="data">
+    <div class="site-wrap">
+      <div class="sect-head rv">
+        <div class="num">02 / Provenance</div>
+        <h2 class="sect-t">Where every number comes from. <em>And what it can't do.</em></h2>
+        <p>No proprietary terminal, no invented prices. Public sources only, each with its failure mode written down.</p>
+      </div>
+      <div class="table-wrap rv">
+        <table>
+          <thead><tr><th>Source</th><th>Feeds</th><th>Known limitation</th></tr></thead>
+          <tbody>
+            <tr><td><b>Upstox market quotes</b></td><td class="mono">indices · F&amp;O quotes</td><td>Quote time is fetch time; batch windows mean non-primed names can lag ~45–50 s.</td></tr>
+            <tr><td><b>Yahoo Finance</b></td><td class="mono">global cues · fallback charts</td><td>Free endpoint: may be ~15 min delayed intraday; CME futures lag when closed.</td></tr>
+            <tr><td><b>NSE public files</b></td><td class="mono">universe · sector indices · OI</td><td>Direct scraping is blocked from many networks; the app falls back and says so.</td></tr>
+            <tr><td><b>Dhan (optional)</b></td><td class="mono">live ticks · account</td><td>Needs a valid daily token and a data plan; expired token shows 401, never a guess.</td></tr>
+            <tr><td><b>Google News RSS</b></td><td class="mono">headlines</td><td>Headline sentiment is a tag, not research; the article link is always shown.</td></tr>
+            <tr><td><b>Local history cache</b></td><td class="mono">swing stats · backtests</td><td>Uses today's universe: survivorship bias. Printed next to every result.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="lede" style="font-size:13.5px;margin-top:16px">Live probe of all of the above: <a href="/health.html" style="color:var(--indigo);font-weight:700;text-decoration:none">Source Health →</a></p>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="site-wrap">
+      <div class="final-box rv">
+        <div>
+          <h2>Seen enough? <em>The terminal is right there.</em></h2>
+          <p>Everything in these screenshots is running on this machine. Open it and start from the Command Centre.</p>
+          <div class="hero-actions"><a class="btn primary" href="/">Open the live terminal <span class="arrow">→</span></a><a class="btn ghost" href="/features.html">Back to features</a></div>
+        </div>
+        <div class="code" aria-hidden="true">
+          <div class="ln"># what you just toured</div>
+          <div><i>8</i> screens · <i>10</i> pages</div>
+          <div>live tape · structure · options</div>
+          <div>sectors · global · paper lab</div>
+          <div class="ln"># promise</div>
+          <div><b>no mock-ups, no fabricated data</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+<script src="/site.js"></script>
+<script src="/motion.js"></script>
+</body>
+</html>
