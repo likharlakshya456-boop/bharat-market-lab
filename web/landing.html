@@ -13,10 +13,6 @@
 #hero-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.9}
 .hero .wrap{position:relative;z-index:1}
 .collage{transition:transform .35s ease-out;will-change:transform}
-.govatar{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid var(--line);vertical-align:middle}
-.authuser{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink);text-decoration:none}
-.authuser button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font:700 12px var(--sans);cursor:pointer}
-.authuser button:hover{background:#F1F4FA}
 @keyframes floaty{0%,100%{transform:rotate(-1.2deg) translateY(0)}50%{transform:rotate(-1.2deg) translateY(-7px)}}
 .collage .main{animation:floaty 7s ease-in-out infinite}
 </style>
@@ -203,7 +199,6 @@ dialog .x{position:absolute;top:10px;right:10px;border:0;border-radius:8px;backg
       <a class="txt" href="#product">Product</a>
       <a class="txt" href="#tour">Tour</a>
       <a class="txt" href="#honest">Data honesty</a>
-      <span id="auth-slot"><a class="btn ghost" href="/login.html">Sign in</a></span>
       <a class="btn primary" href="/">Open terminal <span class="arrow">→</span></a>
     </nav>
   </div>
@@ -489,22 +484,6 @@ dialog .x{position:absolute;top:10px;right:10px;border:0;border-radius:8px;backg
     };
     walk(h1, 0.1);
   }
-
-  /* sign-in state in the top bar */
-  var slot = document.getElementById('auth-slot');
-  fetch('/api/auth/me').then(function(r){ return r.json(); }).then(function(data){
-    if(!data.user || !slot) return;
-    var u = data.user;
-    slot.innerHTML = '';
-    var wrap = document.createElement('span'); wrap.className = 'authuser';
-    if(u.picture){ var im = document.createElement('img'); im.className = 'govatar'; im.src = u.picture; im.alt = ''; wrap.appendChild(im); }
-    var name = document.createElement('span'); name.textContent = u.name || u.email; wrap.appendChild(name);
-    var btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Sign out';
-    btn.addEventListener('click', function(){
-      fetch('/api/auth/logout', {method:'POST'}).then(function(){ location.reload(); });
-    });
-    wrap.appendChild(btn); slot.appendChild(wrap);
-  }).catch(function(){});
 
   var dlg = document.getElementById('lightbox');
   var img = document.getElementById('lbimg');
