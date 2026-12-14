@@ -5,6 +5,7 @@
 <meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Market Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B5F44'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='monospace' font-weight='700'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -32,6 +33,18 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
 #boot{font:13px Inter,system-ui,sans-serif;color:#5C6B62;padding:40px;text-align:center}
 @media(max-width:900px){.command-top{flex-wrap:wrap}.pulse{order:3;min-width:100%;max-width:none}.session{margin-left:auto}.source-note{display:none}}
 @media(max-width:580px){.command{padding:14px 12px}.brand{min-width:0}.pulse{grid-template-columns:1fr}.pulse-card{min-height:auto}.command-bottom{overflow:auto}.navbtn{white-space:nowrap}.risk-open{white-space:nowrap}.risk-grid{grid-template-columns:1fr 1fr}.risk-result{grid-template-columns:1fr}.session small{display:none}}
+.cmdk-panel{display:none;position:fixed;inset:0;background:rgba(5,20,14,.55);z-index:120;align-items:flex-start;justify-content:center;padding:64px 16px 16px}.cmdk-panel.on{display:flex}
+.cmdk-box{width:min(560px,100%);background:#FFFFFF;border:1px solid #B7C6B9;border-radius:12px;box-shadow:0 30px 80px rgba(8,37,26,.35);overflow:hidden}
+.cmdk-box input{width:100%;border:0;border-bottom:1px solid #DCE4DA;padding:14px 16px;font:600 15px Inter,system-ui,sans-serif;outline:none;color:#12211A;background:#FFFFFF}
+.cmdk-results{max-height:340px;overflow-y:auto;padding:6px}
+.cmdk-item{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:9px 10px;cursor:pointer;font:600 13px Inter,system-ui,sans-serif;color:#12211A}
+.cmdk-item.sel,.cmdk-item:hover{background:#EAF3EC}
+.cmdk-item .tag{font-size:10px;font-weight:800;letter-spacing:.05em;color:#0B5F44;text-transform:uppercase;white-space:nowrap}
+.cmdk-empty{padding:14px;color:#5C6B62;font-size:12px}
+.cmdk-foot{padding:8px 12px;border-top:1px solid #DCE4DA;font-size:10.5px;color:#5C6B62}
+.kbd-hint{font:700 10px "JetBrains Mono",monospace;border:1px solid #B7C6B9;border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:#F7F8F4;color:#12211A}
+#sector-param-note{display:none;margin:10px 22px 0;padding:10px 14px;border:1px solid #B7C6B9;border-left:4px solid #0B5F44;border-radius:8px;background:#FFFFFF;font-size:12.5px;color:#44514A}
+#sector-param-note button{float:right;border:0;background:none;cursor:pointer;font-size:14px;color:#5C6B62}
 </style>
 <link rel="stylesheet" href="/motion.css">
 </head>
@@ -53,8 +66,10 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
     <a class="navbtn" href="#global-host">Global Markets</a><a class="navbtn" href="#news-host">News Pulse</a><a class="navbtn" href="#smart-host">Smart Money</a><a class="navbtn" href="#intraday-host">Intraday Lab</a><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="#lab-host">Swing Lab</a><a class="navbtn" href="#health-host">Source Health</a>
     <span class="source-note">Live public data · calculations stay on this device</span>
     <button class="risk-open" id="risk-open">₹ Position Size Calculator</button>
+    <button class="navbtn" id="cmdk-open" type="button" title="Command palette — Ctrl/⌘+K or press /">Search <span class="kbd-hint">⌘K</span></button>
   </div>
 </section>
+<div id="sector-param-note" role="status"></div>
 <div id="boot">Loading the dashboard…</div>
 <div class="section" id="global-host"></div>
 <div class="divider"></div>
@@ -144,6 +159,25 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
       </table>
     </div>
   </div>
+  <div style="background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;padding:10px;margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;flex-wrap:wrap;gap:8px;">
+      <span style="font-size:12px;font-weight:600;color:#12211A;">🔔 Watchlist &amp; Alerts <span style="color:#5C6B62;font-weight:400;">(stored only in this browser)</span></span>
+      <span id="wl-status" style="font-size:10px;color:#5C6B62;">No rules yet</span>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin:8px 0;">
+      <div><label style="font-size:11px;color:#5C6B62;display:block;">Symbol / Index</label><input id="wl-sym" value="NIFTY" style="background:#FFFFFF;border:1px solid #C3CFC2;color:#12211A;padding:4px 8px;border-radius:4px;font-size:11px;width:110px;"></div>
+      <div><label style="font-size:11px;color:#5C6B62;display:block;">Alert when</label><select id="wl-type" style="background:#FFFFFF;border:1px solid #C3CFC2;color:#12211A;padding:4px 8px;border-radius:4px;font-size:11px;">
+        <option value="above">Price ≥ level</option><option value="below">Price ≤ level</option>
+        <option value="pcrAbove">PCR ≥ level (index in Option Chain panel)</option><option value="pcrBelow">PCR ≤ level (index in Option Chain panel)</option>
+      </select></div>
+      <div><label style="font-size:11px;color:#5C6B62;display:block;">Level</label><input id="wl-level" type="number" step="0.01" placeholder="26000 or 0.8" style="background:#FFFFFF;border:1px solid #C3CFC2;color:#12211A;padding:4px 8px;border-radius:4px;font-size:11px;width:110px;"></div>
+      <button onclick="wlAddRule()" style="background:#0B5F44;color:#fff;border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Add alert</button>
+      <button onclick="wlEnableNotifications()" style="background:#E4EAE1;color:#44514A;border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Enable browser notifications</button>
+    </div>
+    <div id="wl-list" style="font-size:12px;color:#44514A;"><span style="color:#5C6B62;">No watchlist rules. Example: NIFTY price ≥ 26000, or PCR ≥ 1.2.</span></div>
+    <div id="wl-fired" style="font-size:11px;margin-top:6px;color:#0B5F44;" role="status"></div>
+    <div style="font-size:10px;color:#5C6B62;margin-top:6px;line-height:1.5;">Price rules check the same live quote feed as the pulse cards; PCR rules use the Option Chain panel above. A rule fires once when crossed, then re-arms after the value moves back across the level. Rules and fired history stay in this browser's localStorage — nothing is sent anywhere.</div>
+  </div>
   <div style="max-height:320px;overflow-y:auto;background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;">
     <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;color:#44514A;">
       <thead><tr style="border-bottom:1px solid #DCE4DA;color:#5C6B62;">
@@ -164,6 +198,13 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
 <div class="section" id="lab-host"></div>
 <div class="divider"></div>
 <div class="section" id="health-host"></div>
+<div class="cmdk-panel" id="cmdk" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="cmdk-box">
+    <input id="cmdk-q" type="text" role="combobox" aria-expanded="true" aria-controls="cmdk-results" aria-label="Search symbols, sectors and labs" placeholder="Search symbol, sector or lab… (INFY, Pharma, Option)" autocomplete="off">
+    <div class="cmdk-results" id="cmdk-results" role="listbox" aria-label="Palette results"></div>
+    <div class="cmdk-foot">↑↓ navigate · Enter open · Esc close · <span class="kbd-hint">⌘K</span> / <span class="kbd-hint">Ctrl K</span> or <span class="kbd-hint">/</span> anywhere</div>
+  </div>
+</div>
 <div class="risk-panel" id="risk-panel" role="dialog" aria-modal="true" aria-labelledby="risk-title">
   <div class="risk-box">
     <div class="risk-head"><h2 id="risk-title">Position Size Calculator</h2><button id="risk-close" aria-label="Close">×</button></div>
@@ -329,6 +370,7 @@ async function loadOptionChain(sym) {
     const r = await fetch('/api/optionchain?sym=' + encodeURIComponent(_ocSym));
     const d = await r.json();
     if (d.error) { meta.innerHTML = `<span style="color:#DC2645;">${d.error}</span>`; return; }
+    window._bmlPcr = d.pcr; window._bmlPcrSym = d.sym;
     const upd = d.updated ? new Date(d.updated).toLocaleTimeString('en-IN', {hour12:false, timeZone:'Asia/Kolkata'}) : '—';
     meta.innerHTML = `<b>${d.sym}</b> Spot: <b>${d.spot}</b> · PCR: <b style="color:${d.pcr>=1?'#0B8A4B':'#DC2645'};">${d.pcr}</b>`
       + ` · Support: <b style="color:#0B8A4B;">${d.support}</b> · Resistance: <b style="color:#DC2645;">${d.resistance}</b>`
@@ -600,6 +642,313 @@ async function pollSignals() {
 pollSignals();
 setInterval(pollSignals, 10000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pollSignals(); });
+</script>
+<script>
+/* ===== Command palette (⌘K / Ctrl+K / "/") + sector deep-link + local watchlist alerts ===== */
+(function () {
+  "use strict";
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function slugify(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
+
+  var SECTOR_ALIASES = { "cap-mkts": "Cap Markets", "chem": "Chemicals" };
+  var SECTOR_NAMES = ["Railways", "Energy", "Infra", "Cons Durables", "Metal", "Tourism", "Defence", "Auto", "Chemicals", "PSU Bank", "Cap Markets", "Realty", "FMCG", "Fin Services", "Healthcare", "IT", "Bank", "Pharma", "Media", "Cement"];
+  function resolveSector(param) {
+    var slug = slugify(param);
+    if (SECTOR_ALIASES[slug]) return SECTOR_ALIASES[slug];
+    for (var i = 0; i < SECTOR_NAMES.length; i++) { if (slugify(SECTOR_NAMES[i]) === slug) return SECTOR_NAMES[i]; }
+    return null;
+  }
+  function gotoHost(id) {
+    var el = document.getElementById(id);
+    if (el) { el.scrollIntoView({ block: "start" }); setTimeout(function () { el.scrollIntoView({ block: "start" }); }, 600); }
+  }
+  function gotoSector(name) {
+    location.hash = "#/sector/" + encodeURIComponent(name);
+    gotoHost("sector-host");
+  }
+  function gotoStock(sym) {
+    if (typeof window.openChart === "function") { try { window.openChart(sym); return; } catch (e) { /* fall through */ } }
+    location.hash = "#/stock/" + encodeURIComponent(sym);
+    gotoHost("sector-host");
+  }
+
+  /* --- landing deep-link: /terminal.html?sector=<slug> --- */
+  var sectorParam = null;
+  try { sectorParam = new URLSearchParams(location.search).get("sector"); } catch (e) { sectorParam = null; }
+  if (sectorParam) {
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      if (typeof window.go !== "function" && tries <= 120) return;
+      clearInterval(iv);
+      var proper = resolveSector(sectorParam);
+      var note = document.getElementById("sector-param-note");
+      if (proper) {
+        gotoSector(proper);
+        if (note) {
+          note.innerHTML = '<button type="button" aria-label="Dismiss" onclick="this.parentNode.style.display=\'none\'">×</button>' +
+            "Sector Map opened for <b>" + escHtml(proper) + "</b> — linked from the landing pulse.";
+          note.style.display = "block";
+        }
+      } else {
+        gotoHost("sector-host");
+        if (note) {
+          note.innerHTML = '<button type="button" aria-label="Dismiss" onclick="this.parentNode.style.display=\'none\'">×</button>' +
+            "<b>" + escHtml(String(sectorParam).toUpperCase()) + "</b> is a landing-pulse label, not a Sector Map index, so the full Sector Map is shown. Use its search box for the closest index.";
+          note.style.display = "block";
+        }
+      }
+    }, 250);
+  }
+
+  /* --- command palette --- */
+  var LABS = [
+    { label: "Global Markets — backdrop & impact score", host: "global-host", keys: "global backdrop india world" },
+    { label: "News Pulse", host: "news-host", keys: "news pulse headlines" },
+    { label: "Intraday Signals panel", host: "signals-host", keys: "signals intraday buy sell sweep choch" },
+    { label: "Smart Money — structure & order blocks", host: "smart-host", keys: "smart money order blocks structure" },
+    { label: "Intraday Lab", host: "intraday-host", keys: "intraday lab 5m setups" },
+    { label: "Option Lab — PCR, Max Pain, chain", host: "option-host", keys: "option lab chain pcr max pain" },
+    { label: "Sector Map — breadth & rotation", action: "sectorHome", keys: "sector map breadth rotation horizon" },
+    { label: "Swing Lab", host: "lab-host", keys: "swing lab backtest" },
+    { label: "Source Health", host: "health-host", keys: "health sources status data" },
+    { label: "Position Size Calculator", action: "risk", keys: "position size calculator risk capital" },
+    { label: "Control Centre — paper book & journal", action: "control", keys: "control paper portfolio journal export csv" }
+  ];
+  var INDICES = [
+    { sym: "NIFTY", label: "NIFTY 50 index" },
+    { sym: "BANKNIFTY", label: "BANK NIFTY index" },
+    { sym: "SENSEX", label: "SENSEX index" }
+  ];
+  var paletteItems = [], paletteSel = -1, paletteSeq = 0;
+  var cmdkPanel = document.getElementById("cmdk");
+  var cmdkInput = document.getElementById("cmdk-q");
+  var cmdkResults = document.getElementById("cmdk-results");
+
+  function paletteRender(items) {
+    paletteItems = items;
+    paletteSel = items.length ? 0 : -1;
+    if (!cmdkResults) return;
+    cmdkResults.innerHTML = items.length ? items.map(function (it, i) {
+      return '<button type="button" class="cmdk-item' + (i === paletteSel ? " sel" : "") + '" role="option" aria-selected="' + (i === paletteSel) + '" data-i="' + i + '">' +
+        "<span>" + escHtml(it.label) + '</span><span class="tag">' + escHtml(it.tag) + "</span></button>";
+    }).join("") : '<div class="cmdk-empty">No matches. Try a symbol (INFY), a sector (Pharma) or a lab (Option).</div>';
+  }
+  function paletteStaticItems(q) {
+    var needle = q.trim().toLowerCase(), out = [];
+    LABS.forEach(function (l) {
+      if (!needle || (l.label + " " + l.keys).toLowerCase().indexOf(needle) >= 0) {
+        out.push({ kind: "lab", label: l.label, tag: "Lab", host: l.host, action: l.action });
+      }
+    });
+    INDICES.forEach(function (ix) {
+      if (!needle || ix.label.toLowerCase().indexOf(needle) >= 0 || slugify(ix.sym) === slugify(needle)) {
+        out.push({ kind: "index", label: ix.label, tag: "Index", sym: ix.sym });
+      }
+    });
+    return out;
+  }
+  function paletteRefresh(q) {
+    var seq = ++paletteSeq;
+    var items = paletteStaticItems(q);
+    paletteRender(items.slice(0, 12));
+    if (!q.trim()) return;
+    fetch("/api/search?q=" + encodeURIComponent(q.trim()), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (seq !== paletteSeq) return;
+        (d || []).forEach(function (x) {
+          if (x.type === "sector") {
+            var proper = resolveSector(x.name);
+            if (proper) items.push({ kind: "sector", label: proper + " sector", tag: "Sector", sector: proper });
+          } else if (x.sym) {
+            items.push({ kind: "stock", label: String(x.sym).toUpperCase() + (x.name ? " — " + x.name : ""), tag: "Stock", sym: String(x.sym).toUpperCase() });
+          }
+        });
+        paletteRender(items.slice(0, 12));
+      })
+      .catch(function () { /* static items stay visible */ });
+  }
+  function openPalette() {
+    if (!cmdkPanel) return;
+    cmdkPanel.classList.add("on");
+    if (cmdkInput) { cmdkInput.value = ""; cmdkInput.focus(); }
+    paletteRefresh("");
+  }
+  function closePalette() { if (cmdkPanel) cmdkPanel.classList.remove("on"); }
+  function runPaletteItem(it) {
+    closePalette();
+    if (!it) return;
+    if (it.action === "risk") { var b = document.getElementById("risk-open"); if (b) b.click(); return; }
+    if (it.action === "control") { location.href = "/control.html"; return; }
+    if (it.action === "sectorHome") { location.hash = "#/"; gotoHost("sector-host"); return; }
+    if (it.kind === "sector") { gotoSector(it.sector); return; }
+    if (it.kind === "index") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (it.kind === "stock") { gotoStock(it.sym); return; }
+    if (it.host) gotoHost(it.host);
+  }
+
+  if (cmdkInput) {
+    var palTimer = null;
+    cmdkInput.addEventListener("input", function () {
+      clearTimeout(palTimer);
+      var v = cmdkInput.value;
+      palTimer = setTimeout(function () { paletteRefresh(v); }, 180);
+    });
+    cmdkInput.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!paletteItems.length) return;
+        paletteSel = (paletteSel + (e.key === "ArrowDown" ? 1 : -1) + paletteItems.length) % paletteItems.length;
+        Array.prototype.forEach.call(cmdkResults.querySelectorAll(".cmdk-item"), function (el, i) {
+          el.classList.toggle("sel", i === paletteSel);
+          el.setAttribute("aria-selected", i === paletteSel ? "true" : "false");
+        });
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        runPaletteItem(paletteItems[paletteSel]);
+      } else if (e.key === "Escape") {
+        closePalette();
+      }
+    });
+  }
+  if (cmdkResults) {
+    cmdkResults.addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest(".cmdk-item") : null;
+      if (btn) runPaletteItem(paletteItems[+btn.getAttribute("data-i")]);
+    });
+  }
+  if (cmdkPanel) cmdkPanel.addEventListener("click", function (e) { if (e.target === cmdkPanel) closePalette(); });
+  var cmdkOpenBtn = document.getElementById("cmdk-open");
+  if (cmdkOpenBtn) cmdkOpenBtn.addEventListener("click", openPalette);
+  document.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
+      e.preventDefault();
+      if (cmdkPanel && cmdkPanel.classList.contains("on")) closePalette(); else openPalette();
+      return;
+    }
+    if (e.key !== "/") return;
+    var t = e.target, tag = (t && t.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+    e.preventDefault();
+    openPalette();
+  });
+
+  /* --- watchlist & alerts (localStorage only) --- */
+  var WL_KEY = "bml_watch_rules_v1";
+  function wlLoad() { try { return JSON.parse(localStorage.getItem(WL_KEY) || "[]") || []; } catch (e) { return []; } }
+  function wlSave() { try { localStorage.setItem(WL_KEY, JSON.stringify(wlRules)); } catch (e) { /* private mode: rules live for this page only */ } }
+  var wlRules = wlLoad();
+  var WL_OPS = { above: "Price ≥", below: "Price ≤", pcrAbove: "PCR ≥", pcrBelow: "PCR ≤" };
+  function wlRuleText(r) { return r.sym + " " + (WL_OPS[r.type] || r.type) + " " + r.level; }
+  function wlRender() {
+    var list = document.getElementById("wl-list");
+    var status = document.getElementById("wl-status");
+    if (status) status.textContent = wlRules.length ? wlRules.length + " rule" + (wlRules.length > 1 ? "s" : "") + " · this browser only" : "No rules yet";
+    if (!list) return;
+    list.innerHTML = wlRules.length ? wlRules.map(function (r) {
+      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #EFF3EE;">' +
+        "<span><b>" + escHtml(r.sym) + "</b> " + escHtml(wlRuleText(r)) +
+        (r.lastFiredAt ? ' <span style="color:#0B5F44;">· fired ' + escHtml(r.lastFiredAt) + "</span>" : "") +
+        '</span><button type="button" onclick="wlDeleteRule(\'' + r.id + '\')" style="background:#E4EAE1;color:#44514A;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Remove</button></div>';
+    }).join("") : '<span style="color:#5C6B62;">No watchlist rules. Example: NIFTY price ≥ 26000, or PCR ≥ 1.2.</span>';
+  }
+  function wlBeep() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      var ctx = window._wlCtx || (window._wlCtx = new Ctx());
+      if (ctx.state === "suspended") ctx.resume();
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.12, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.4);
+    } catch (e) { /* sound is best-effort */ }
+  }
+  function wlFire(r, value, what) {
+    r.armed = false;
+    r.lastFiredAt = new Date().toLocaleTimeString("en-IN", { hour12: false, timeZone: "Asia/Kolkata" }) + " IST";
+    wlSave(); wlRender();
+    var msg = r.sym + " " + what + " " + value + " (rule: " + wlRuleText(r) + ")";
+    var box = document.getElementById("wl-fired");
+    if (box) box.innerHTML = "🔔 " + escHtml(msg) + " — " + escHtml(r.lastFiredAt);
+    wlBeep();
+    if ("Notification" in window && Notification.permission === "granted") {
+      try { new Notification("Bharat Market Lab alert", { body: msg }); } catch (e) { /* ignore */ }
+    }
+  }
+  function wlEvalRule(r, price, pcr) {
+    var hit = false, val = null, what = "";
+    if (r.type === "above" && price != null) { val = price; what = "price"; hit = price >= r.level; }
+    else if (r.type === "below" && price != null) { val = price; what = "price"; hit = price <= r.level; }
+    else if (r.type === "pcrAbove" && pcr != null) { val = pcr; what = "PCR"; hit = pcr >= r.level; }
+    else if (r.type === "pcrBelow" && pcr != null) { val = pcr; what = "PCR"; hit = pcr <= r.level; }
+    if (val == null) return; /* no data yet: rule waits, never fires on a guess */
+    if (hit && r.armed) wlFire(r, val, what);
+    else if (!hit && !r.armed) { r.armed = true; wlSave(); }
+  }
+  var wlBusy = false;
+  function wlCheck() {
+    if (wlBusy || document.hidden || !wlRules.length) return Promise.resolve();
+    wlBusy = true;
+    var bySym = {};
+    try {
+      (_liveStocks || []).forEach(function (s) { if (s && s.sym && s.ltp) bySym[String(s.sym).toUpperCase()] = +s.ltp; });
+      (_topSignals || []).forEach(function (s) { if (s && s.sym && s.entry) bySym[String(s.sym).toUpperCase()] = +s.entry; });
+    } catch (e) { /* in-page quotes unavailable this cycle */ }
+    var missing = [];
+    wlRules.forEach(function (r) {
+      if (r.type === "above" || r.type === "below") {
+        if (bySym[r.sym] == null && missing.indexOf(r.sym) < 0) missing.push(r.sym);
+      }
+    });
+    var jobs = missing.map(function (s) {
+      return fetch("/api/sm/quote?sym=" + encodeURIComponent(s), { cache: "no-store" })
+        .then(function (res) { return res.json(); })
+        .then(function (q) { if (q && q.ltp) bySym[s] = +q.ltp; })
+        .catch(function () { /* quote unavailable: rule keeps waiting */ });
+    });
+    return Promise.all(jobs).then(function () {
+      wlRules.forEach(function (r) {
+        var pcr = (r.type.indexOf("pcr") === 0 && window._bmlPcrSym === r.sym) ? window._bmlPcr : null;
+        wlEvalRule(r, bySym[r.sym] != null ? bySym[r.sym] : null, pcr);
+      });
+      wlBusy = false;
+    }).catch(function () { wlBusy = false; });
+  }
+  window.wlAddRule = function () {
+    var symEl = document.getElementById("wl-sym"), typeEl = document.getElementById("wl-type"), levelEl = document.getElementById("wl-level");
+    var sym = ((symEl && symEl.value) || "").trim().toUpperCase();
+    var type = (typeEl && typeEl.value) || "above";
+    var level = levelEl ? parseFloat(levelEl.value) : NaN;
+    if (!sym) sym = "NIFTY";
+    if (!isFinite(level)) { if (levelEl) levelEl.focus(); return; }
+    wlRules.push({ id: Date.now().toString(36), sym: sym, type: type, level: level, armed: true, lastFiredAt: null });
+    wlSave(); wlRender(); wlCheck();
+  };
+  window.wlDeleteRule = function (id) {
+    wlRules = wlRules.filter(function (r) { return String(r.id) !== String(id); });
+    wlSave(); wlRender();
+  };
+  window.wlEnableNotifications = function () {
+    var status = document.getElementById("wl-status");
+    if (!("Notification" in window)) { if (status) status.textContent = "Browser notifications not supported here"; return; }
+    Notification.requestPermission().then(function (p) {
+      if (status) status.textContent = p === "granted" ? "Browser notifications ON" : "Notifications: " + p + " (in-page alerts still fire)";
+    }).catch(function () { /* ignore */ });
+  };
+  window.wlCheckRules = wlCheck;
+  wlRender();
+  wlCheck();
+  setInterval(wlCheck, 15000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) wlCheck(); });
+})();
 </script>
 <script src="/motion.js"></script>
 </body>

@@ -169,7 +169,7 @@
   var tl = document.getElementById('tl');
   if(!tl || !('IntersectionObserver' in window)) { if(tl) tl.classList.add('in'); return; }
   var io = new IntersectionObserver(function(es){
-    es.forEach(function(e){ if(e.isIntersecting){ tl.classList.add('in'); io.disconnect(); } });
+    es.forEach(function(e){ if(e.isIntersecting || e.boundingClientRect.top < 0){ tl.classList.add('in'); io.disconnect(); } });
   }, {threshold:.15});
   io.observe(tl);
 })();

@@ -311,6 +311,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
 
 @media(max-width:1020px){
   .top nav{display:none}
+  .top .pill{margin-left:auto}
   .menu-btn{display:inline-flex}
   .hero .wrap{grid-template-columns:1fr;gap:40px}
   .grid3{grid-template-columns:1fr 1fr}
@@ -326,6 +327,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   .top .wrap{gap:8px;height:60px}
   .brand small{display:none}
   .pill{display:none}
+  .top .btn.sm{margin-left:auto}
   .mobile-nav{padding:10px 16px 14px}
   #hero-canvas{opacity:.30}
   .hero .wrap>div:first-child{position:relative;z-index:1;padding:18px;border:1px solid rgba(220,228,218,.9);border-radius:16px;background:linear-gradient(180deg,rgba(247,248,244,.90),rgba(247,248,244,.80));box-shadow:0 18px 40px -28px rgba(8,37,26,.38)}
@@ -476,7 +478,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           <div><h4>Top gainers today</h4><ol id="sdGainers"></ol></div>
           <div><h4>Top decliners today</h4><ol id="sdLosers"></ol></div>
         </div>
-        <p class="sd-note">From the same live F&amp;O universe as the pulse above. <a href="/sector.html">Open Sector Map →</a></p>
+        <p class="sd-note">From the same live F&amp;O universe as the pulse above. <a id="sdTerminal" href="/terminal.html">Open in terminal →</a> · <a href="/sector.html">Open Sector Map →</a></p>
       </section>
     </div>
   </section>
@@ -777,7 +779,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       <div>
         <div class="brandline"><span class="mark">₹</span><b>BHARAT MARKET LAB</b></div>
         <p class="disc">Educational software, not investment advice. Patterns, backtests and paper trades are not recommendations. Market data comes from public sources and may be delayed. Every number is computed on this machine; you are responsible for your own decisions.</p>
-        <p class="fresh"><span id="syncBadge">Last data sync: connecting…</span><span id="uptimeBadge">Session uptime 00:00</span><span>Updated 14 Dec 2026</span></p>
+        <p class="fresh"><span id="syncBadge">Data sources: Upstox · NSE · Yahoo · Last sync: connecting…</span><span id="uptimeBadge">Session uptime 00:00</span><span>Updated 14 Dec 2026</span></p>
       </div>
       <div>
         <h4>Product</h4>
@@ -980,6 +982,8 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     var s = selectedSector ? sectorByName[selectedSector] : null;
     if(!s){ drawer.hidden = true; return; }
     $("sdName").textContent = s.name;
+    var sdT = $("sdTerminal");
+    if(sdT) sdT.href = "/terminal.html?sector=" + encodeURIComponent(String(s.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
     $("sdMeta").textContent = pctText(s.pct) + " today · " + s.up + " advancing, " + s.down + " declining of " + s.n + " names";
     moverList($("sdGainers"), s.gainers, "No advancing names in this pulse.");
     moverList($("sdLosers"), s.losers, "No declining names in this pulse.");
@@ -1057,7 +1061,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     try{
       txt = new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(when);
     }catch(e){ txt = when.toISOString().slice(11,19); }
-    el.textContent = "Last data sync " + txt + " IST";
+    el.textContent = "Data sources: Upstox · NSE · Yahoo · Last sync " + txt + " IST";
   }
   function loadPulse(){
     fetch("/api/pulse", { cache: "no-store" })
@@ -1065,7 +1069,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       .then(function(d){ renderBoard(d); renderHeat(d); updateSync(d); })
       .catch(function(){
         boardOffline(); heatOffline();
-        var el = $("syncBadge"); if(el) el.textContent = "Last data sync unavailable";
+        var el = $("syncBadge"); if(el) el.textContent = "Data sources: Upstox · NSE · Yahoo · Last sync unavailable";
       });
   }
   loadPulse();

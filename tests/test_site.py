@@ -200,8 +200,66 @@ class SitePageTests(unittest.TestCase):
         js = (self.WEB / "motion.js").read_text()
         self.assertIn('rootMargin: "200px 0px 200px 0px"', js)
         self.assertIn('rootMargin: "600px 0px 600px 0px"', js)
+        # a fast scroll can jump past a section before its observer callback fires:
+        # elements already above the viewport must still be revealed, plus a
+        # scroll sweep for anything at/above the viewport bottom.
+        self.assertIn("en.boundingClientRect.top < 0", js)
+        self.assertIn("function sweep()", js)
+        self.assertIn('window.addEventListener("scroll", queueSweep', js)
         css = (self.WEB / "motion.css").read_text()
         self.assertIn(".sec-head.rv", css)
+
+    def test_landing_drawer_deep_links_to_terminal_sector_and_sync_lists_sources(self):
+        text = (self.WEB / "landing.html").read_text()
+        self.assertIn('id="sdTerminal"', text)
+        self.assertIn("/terminal.html?sector=", text)
+        self.assertIn("Data sources: Upstox", text)
+        self.assertIn("Last sync ", text)
+
+    def test_terminal_palette_watchlist_and_sector_param(self):
+        text = (self.WEB / "terminal.html").read_text()
+        # keyboard-first command palette
+        self.assertIn('id="cmdk"', text)
+        self.assertIn('id="cmdk-q"', text)
+        self.assertIn('id="cmdk-open"', text)
+        self.assertIn("/api/search?q=", text)
+        self.assertIn("metaKey", text)
+        # local-first watchlist alerts
+        self.assertIn('id="wl-list"', text)
+        self.assertIn("bml_watch_rules_v1", text)
+        self.assertIn("localStorage", text)
+        self.assertIn("wlAddRule", text)
+        # landing deep-link handling
+        self.assertIn('get("sector")', text)
+        self.assertIn('id="sector-param-note"', text)
+        # index.html is the same terminal page, never a drifting copy
+        self.assertEqual((self.WEB / "index.html").read_text(), text)
+
+    def test_control_journal_stats_export_and_pretrade_checklist(self):
+        text = (self.WEB / "control.html").read_text()
+        # paper journal + stats
+        self.assertIn('id="jr-body"', text)
+        for span in ("jr-count", "jr-winrate", "jr-expectancy", "jr-net", "jr-maxdd"):
+            self.assertIn(f'id="{span}"', text)
+        self.assertIn("ctrlJournalStats", text)
+        self.assertIn("/api/paper/portfolio", text)
+        # CSV / JSON export
+        self.assertIn("ctrlExportCSV", text)
+        self.assertIn("ctrlExportJSON", text)
+        self.assertIn("paper-trade-journal.csv", text)
+        self.assertIn("paper-trade-journal.json", text)
+        # pre-trade checklist gates the manual paper order
+        self.assertIn('class="chk-item"', text)
+        self.assertIn('id="ord-place-btn"', text)
+        self.assertIn("ctrlChecklistGate", text)
+        self.assertIn("Max risk ≤ 1% of equity", text)
+
+    def test_tablet_header_actions_stay_flush_right(self):
+        text = (self.WEB / "landing.html").read_text()
+        # with the desktop nav hidden the first visible action must take the
+        # auto margin, otherwise Menu/Terminal cluster next to the brand.
+        self.assertIn(".top .pill{margin-left:auto}", text)
+        self.assertIn(".top .btn.sm{margin-left:auto}", text)
 
     def test_no_page_drifts_back_to_the_old_blue_or_orange(self):
         banned = ("#4F46E5", "#7C3AED", "#E8752D", "#3D5BD9", "#12243A", "#0E1C2E",

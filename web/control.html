@@ -1,4 +1,5 @@
 <link rel="stylesheet" href="/motion.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B5F44'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='monospace' font-weight='700'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
 <meta charset="utf-8">
 <meta name="color-scheme" content="light">
 <div id="control-centre" style="padding:16px;font-family:system-ui,-apple-system,sans-serif;color:#44514A;background:#F7F8F4;">
@@ -116,7 +117,16 @@
       <div><label style="font-size:11px;color:#5C6B62;display:block;">Stop-Loss ₹</label><input id="ord-sl" type="number" step="0.05" style="width:100%;background:#F7F8F4;border:1px solid #C3CFC2;color:#12211A;padding:6px 8px;border-radius:4px;font-size:12px;"></div>
       <div><label style="font-size:11px;color:#5C6B62;display:block;">Target ₹</label><input id="ord-tgt" type="number" step="0.05" style="width:100%;background:#F7F8F4;border:1px solid #C3CFC2;color:#12211A;padding:6px 8px;border-radius:4px;font-size:12px;"></div>
       <div><label style="font-size:11px;color:#5C6B62;display:block;">Qty</label><input id="ord-qty" type="number" value="10" style="width:100%;background:#F7F8F4;border:1px solid #C3CFC2;color:#12211A;padding:6px 8px;border-radius:4px;font-size:12px;"></div>
-      <button onclick="ctrlPlaceOrder()" style="background:#0B5F44;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:12px;">Place Order</button>
+      <button id="ord-place-btn" onclick="ctrlPlaceOrder()" disabled style="background:#0B5F44;color:#fff;border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:12px;opacity:.55;">Tick checklist to place order</button>
+    </div>
+    <div style="border:1px solid #DCE4DA;border-radius:8px;padding:10px;margin-top:12px;background:#F7F8F4;">
+      <div style="font-size:12px;font-weight:600;color:#12211A;margin-bottom:6px;">Pre-trade checklist — risk before reward</div>
+      <div id="chk-risk" style="font-size:11px;color:#5C6B62;margin-bottom:8px;line-height:1.5;">Enter entry, stop-loss and qty to size the risk.</div>
+      <label style="display:flex;gap:8px;font-size:12px;color:#44514A;padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item"> Sector flow / trend checked — the trade side matches the current read.</label>
+      <label style="display:flex;gap:8px;font-size:12px;color:#44514A;padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item"> <span>Max risk ≤ 1% of equity confirmed <span id="chk-riskpct" style="color:#5C6B62;"></span> — planned loss if the stop hits first.</span></label>
+      <label style="display:flex;gap:8px;font-size:12px;color:#44514A;padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item"> Event &amp; expiry check — results, policy news and expiry-day swings considered.</label>
+      <label style="display:flex;gap:8px;font-size:12px;color:#44514A;padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item"> Exit plan set — stop-loss and target reviewed; I know where I exit if this is wrong.</label>
+      <div id="chk-status" style="font-size:11px;color:#5C6B62;margin-top:6px;">0 of 4 checked — place order unlocks at 4 of 4.</div>
     </div>
   </div>
 
@@ -131,6 +141,37 @@
       </tr></thead>
       <tbody id="ctrl-positions"><tr><td colspan="9" style="padding:10px;color:#5C6B62;">No open paper positions.</td></tr></tbody>
     </table>
+  </div>
+
+  <!-- Paper Trade Journal -->
+  <div style="background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;padding:14px;margin-top:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:#12211A;">Paper Trade Journal — closed trades</div>
+        <div style="font-size:11px;color:#5C6B62;margin-top:2px;">From /api/paper/portfolio · statistics use closed trades only; open positions are excluded.</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button onclick="ctrlExportCSV()" style="background:#0B5F44;color:#fff;border:none;padding:6px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:11px;">Export CSV</button>
+        <button onclick="ctrlExportJSON()" style="background:#E4EAE1;color:#44514A;border:none;padding:6px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:11px;">Export JSON</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0;">
+      <div style="background:#F7F8F4;border:1px solid #DCE4DA;border-radius:6px;padding:10px;"><div style="font-size:10px;color:#5C6B62;letter-spacing:.06em;">CLOSED TRADES</div><div id="jr-count" style="font-size:18px;font-weight:700;margin-top:3px;color:#12211A;">–</div></div>
+      <div style="background:#F7F8F4;border:1px solid #DCE4DA;border-radius:6px;padding:10px;"><div style="font-size:10px;color:#5C6B62;letter-spacing:.06em;">WIN RATE</div><div id="jr-winrate" style="font-size:18px;font-weight:700;margin-top:3px;color:#12211A;">–</div></div>
+      <div style="background:#F7F8F4;border:1px solid #DCE4DA;border-radius:6px;padding:10px;"><div style="font-size:10px;color:#5C6B62;letter-spacing:.06em;">EXPECTANCY / TRADE</div><div id="jr-expectancy" style="font-size:18px;font-weight:700;margin-top:3px;color:#12211A;">–</div></div>
+      <div style="background:#F7F8F4;border:1px solid #DCE4DA;border-radius:6px;padding:10px;"><div style="font-size:10px;color:#5C6B62;letter-spacing:.06em;">NET P&amp;L</div><div id="jr-net" style="font-size:18px;font-weight:700;margin-top:3px;color:#12211A;">–</div></div>
+      <div style="background:#F7F8F4;border:1px solid #DCE4DA;border-radius:6px;padding:10px;"><div style="font-size:10px;color:#5C6B62;letter-spacing:.06em;">MAX DRAWDOWN</div><div id="jr-maxdd" style="font-size:18px;font-weight:700;margin-top:3px;color:#DC2645;">–</div></div>
+    </div>
+    <div style="max-height:340px;overflow-y:auto;overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+        <thead><tr style="border-bottom:1px solid #DCE4DA;color:#5C6B62;">
+          <th style="padding:6px;">Closed</th><th style="padding:6px;">Symbol</th><th style="padding:6px;">Side</th><th style="padding:6px;">Qty</th>
+          <th style="padding:6px;">Entry</th><th style="padding:6px;">SL</th><th style="padding:6px;">Target</th><th style="padding:6px;">Exit</th><th style="padding:6px;">P&amp;L</th><th style="padding:6px;">Reason</th>
+        </tr></thead>
+        <tbody id="jr-body"><tr><td colspan="10" style="padding:10px;color:#5C6B62;">Loading closed trades…</td></tr></tbody>
+      </table>
+    </div>
+    <div style="font-size:10px;color:#5C6B62;margin-top:8px;line-height:1.5;">Max drawdown = largest peak-to-trough fall of the closed-trade equity curve starting at ₹1,00,000. Expectancy = net P&amp;L ÷ closed trades. Paper only — past paper results do not predict real-money outcomes.</div>
   </div>
 
   <!-- Live Market & Stock News -->
@@ -148,16 +189,116 @@
 </div>
 
 <script>
+let _ctrlPortfolio = null, _ctrlEquity = 100000;
+function ctrlEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function ctrlJournalStats(closed, initial) {
+  const rows = (closed || []).slice().sort((a, b) => String(a.closed_at || '').localeCompare(String(b.closed_at || '')));
+  let net = 0, wins = 0, losses = 0;
+  rows.forEach(t => { const p = +t.realised_pnl || 0; net += p; if (p > 0) wins++; else if (p < 0) losses++; });
+  let eq = +initial || 0, peak = eq, maxdd = 0;
+  rows.forEach(t => { eq += +t.realised_pnl || 0; if (eq > peak) peak = eq; const dd = peak - eq; if (dd > maxdd) maxdd = dd; });
+  return { rows, count: rows.length, wins, losses, winrate: rows.length ? wins / rows.length * 100 : 0, net, expectancy: rows.length ? net / rows.length : 0, maxdd };
+}
+function ctrlRenderJournal(d) {
+  const st = ctrlJournalStats(d.closed_trades || [], d.initial_capital || 100000);
+  const set = (id, v, color) => { const el = document.getElementById(id); if (el) { el.textContent = v; if (color) el.style.color = color; } };
+  set('jr-count', String(st.count));
+  set('jr-winrate', st.count ? st.winrate.toFixed(1) + '% (' + st.wins + 'W / ' + st.losses + 'L)' : '–');
+  set('jr-expectancy', st.count ? _inr(st.expectancy) : '–', st.expectancy >= 0 ? '#0B8A4B' : '#DC2645');
+  set('jr-net', _inr(st.net), st.net >= 0 ? '#0B8A4B' : '#DC2645');
+  set('jr-maxdd', _inr(-st.maxdd), st.maxdd > 0 ? '#DC2645' : '#12211A');
+  const tbody = document.getElementById('jr-body');
+  if (!tbody) return;
+  if (!st.rows.length) { tbody.innerHTML = '<tr><td colspan="10" style="padding:10px;color:#5C6B62;">No closed paper trades yet.</td></tr>'; return; }
+  tbody.innerHTML = st.rows.slice().reverse().map(t => `
+    <tr style="border-bottom:1px solid #DCE4DA;">
+      <td style="padding:6px;">${ctrlEsc(String(t.closed_at || '').slice(0, 16))}</td>
+      <td style="padding:6px;font-weight:600;">${ctrlEsc(t.sym)}</td>
+      <td style="padding:6px;color:${t.side==='BUY'?'#0B8A4B':'#DC2645'};">${ctrlEsc(t.side)}</td>
+      <td style="padding:6px;">${t.qty}</td>
+      <td style="padding:6px;">${t.entry != null ? '₹' + t.entry : '–'}</td>
+      <td style="padding:6px;">${t.sl ? '₹' + t.sl : '–'}</td>
+      <td style="padding:6px;">${t.target ? '₹' + t.target : '–'}</td>
+      <td style="padding:6px;">${t.exit != null ? '₹' + t.exit : '–'}</td>
+      <td style="padding:6px;font-weight:600;color:${(+t.realised_pnl || 0) >= 0 ? '#0B8A4B' : '#DC2645'};">₹${t.realised_pnl}</td>
+      <td style="padding:6px;color:#5C6B62;font-size:11px;max-width:280px;" title="${ctrlEsc(t.reason || '')}">${ctrlEsc(t.reason || '')}</td>
+    </tr>`).join('');
+}
+function ctrlCsvEsc(v) {
+  const s = String(v == null ? '' : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function ctrlDownload(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function ctrlExportCSV() {
+  if (!_ctrlPortfolio) return;
+  const head = ['id', 'sym', 'side', 'qty', 'entry', 'sl', 'target', 'exit', 'realised_pnl', 'opened_at', 'closed_at', 'reason'];
+  const lines = [head.join(',')];
+  (_ctrlPortfolio.closed_trades || []).forEach(t => lines.push(head.map(k => ctrlCsvEsc(t[k])).join(',')));
+  ctrlDownload('paper-trade-journal.csv', lines.join('\n'), 'text/csv');
+}
+function ctrlExportJSON() {
+  if (!_ctrlPortfolio) return;
+  const st = ctrlJournalStats(_ctrlPortfolio.closed_trades || [], _ctrlPortfolio.initial_capital || 100000);
+  const payload = {
+    exported_at: new Date().toISOString(),
+    initial_capital: _ctrlPortfolio.initial_capital,
+    stats: { closed_trades: st.count, wins: st.wins, losses: st.losses, win_rate_pct: +st.winrate.toFixed(2), expectancy_per_trade: +st.expectancy.toFixed(2), net_pnl: +st.net.toFixed(2), max_drawdown: +st.maxdd.toFixed(2) },
+    closed_trades: st.rows
+  };
+  ctrlDownload('paper-trade-journal.json', JSON.stringify(payload, null, 2), 'application/json');
+}
+function ctrlRiskLine() {
+  const el = document.getElementById('chk-risk'), pctEl = document.getElementById('chk-riskpct');
+  if (!el) return;
+  const entry = parseFloat(document.getElementById('ord-entry').value);
+  const sl = parseFloat(document.getElementById('ord-sl').value);
+  const qty = parseFloat(document.getElementById('ord-qty').value);
+  if (!isFinite(entry) || !isFinite(sl) || !qty) {
+    el.textContent = 'Enter entry, stop-loss and qty to size the risk.';
+    if (pctEl) pctEl.textContent = '';
+    return;
+  }
+  const risk = Math.abs(entry - sl) * qty, eq = _ctrlEquity || 100000, pct = eq ? risk / eq * 100 : 0;
+  el.innerHTML = 'Planned loss if SL hits: <b style="color:' + (pct > 1 ? '#DC2645' : '#0B8A4B') + '">₹' + risk.toLocaleString('en-IN', { maximumFractionDigits: 2 }) +
+    '</b> (' + pct.toFixed(2) + '% of equity ₹' + eq.toLocaleString('en-IN') + ')' + (pct > 1 ? ' — above the 1% rule.' : ' — within the 1% rule.');
+  if (pctEl) pctEl.textContent = '(planned: ' + pct.toFixed(2) + '%)';
+}
+function ctrlChecklistGate() {
+  const boxes = document.querySelectorAll('.chk-item');
+  let n = 0; boxes.forEach(b => { if (b.checked) n++; });
+  const btn = document.getElementById('ord-place-btn');
+  const st = document.getElementById('chk-status');
+  if (st) st.textContent = n + ' of ' + boxes.length + ' checked' + (n === boxes.length ? ' — checklist complete, order unlocked.' : ' — place order unlocks at ' + boxes.length + ' of ' + boxes.length + '.');
+  if (btn) {
+    btn.disabled = n !== boxes.length;
+    btn.style.opacity = btn.disabled ? '.55' : '1';
+    btn.textContent = btn.disabled ? 'Tick checklist to place order' : 'Place paper order';
+  }
+  ctrlRiskLine();
+  return n === boxes.length;
+}
 async function ctrlRefresh() {
   try {
     const r = await fetch('/api/paper/portfolio');
     const d = await r.json();
+    _ctrlPortfolio = d;
+    _ctrlEquity = +d.equity || _ctrlEquity || 100000;
     document.getElementById('ctrl-cash').textContent = '₹' + Number(d.cash).toLocaleString('en-IN');
     const upnlEl = document.getElementById('ctrl-upnl');
     upnlEl.textContent = '₹' + Number(d.unrealised_pnl).toLocaleString('en-IN');
     upnlEl.style.color = d.unrealised_pnl >= 0 ? '#0B8A4B' : '#DC2645';
     document.getElementById('ctrl-equity').textContent = '₹' + Number(d.equity).toLocaleString('en-IN');
     document.getElementById('ctrl-open-count').textContent = d.positions.length;
+    ctrlRenderJournal(d);
+    ctrlRiskLine();
     const tbody = document.getElementById('ctrl-positions');
     if (!d.positions.length) {
       tbody.innerHTML = '<tr><td colspan="9" style="padding:10px;color:#5C6B62;">No open paper positions.</td></tr>';
@@ -179,6 +320,11 @@ async function ctrlRefresh() {
 }
 
 async function ctrlPlaceOrder() {
+  if (!ctrlChecklistGate()) {
+    const st = document.getElementById('chk-status');
+    if (st) st.scrollIntoView({ block: 'center' });
+    return;
+  }
   const body = {
     sym: document.getElementById('ord-sym').value,
     side: document.getElementById('ord-side').value,
@@ -188,6 +334,8 @@ async function ctrlPlaceOrder() {
     target: document.getElementById('ord-tgt').value ? Number(document.getElementById('ord-tgt').value) : null,
   };
   await fetch('/api/paper/order', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  document.querySelectorAll('.chk-item').forEach(b => { b.checked = false; });
+  ctrlChecklistGate();
   ctrlRefresh();
 }
 
@@ -268,9 +416,21 @@ function ctrlRenderSuggestions() {
     </tr>`).join('');
 }
 
-async function ctrlQuickTrade(sym, side, qty, entry, sl, target) {
-  await fetch('/api/paper/order', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ sym, side, qty, entry, sl, target, reason: 'Intraday Suggestion' }) });
-  ctrlRefresh();
+function ctrlQuickTrade(sym, side, qty, entry, sl, target) {
+  /* Load the suggestion into the manual order form — the pre-trade checklist
+     still has to be ticked before anything is logged. */
+  document.getElementById('ord-sym').value = sym;
+  document.getElementById('ord-side').value = side === 'SELL' ? 'SHORT' : side;
+  document.getElementById('ord-qty').value = qty;
+  document.getElementById('ord-entry').value = entry;
+  document.getElementById('ord-sl').value = sl;
+  document.getElementById('ord-tgt').value = target;
+  document.querySelectorAll('.chk-item').forEach(b => { b.checked = false; });
+  ctrlChecklistGate();
+  const btn = document.getElementById('ord-place-btn');
+  if (btn) btn.scrollIntoView({ block: 'center' });
+  const st = document.getElementById('chk-status');
+  if (st) st.textContent = 'Suggestion loaded into the order form — tick the pre-trade checklist, then place the paper order.';
 }
 
 let _ctrlBusy = false;
@@ -336,6 +496,10 @@ async function ctrlLoadDhan(force) {
     status.textContent = 'Dhan feed error: ' + e.message;
   }
 }
+
+document.querySelectorAll('.chk-item').forEach(b => b.addEventListener('change', ctrlChecklistGate));
+['ord-entry', 'ord-sl', 'ord-qty'].forEach(id => document.getElementById(id).addEventListener('input', ctrlRiskLine));
+ctrlChecklistGate();
 
 ctrlLoadNews(false);
 ctrlLiveLoop();

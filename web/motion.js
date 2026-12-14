@@ -30,14 +30,40 @@
 
     /* reveal on scroll — generous rootMargin so fast scrolls never catch
        a heading or card still at opacity 0 */
-    var rvEls = document.querySelectorAll(".rv");
+    var rvEls = Array.prototype.slice.call(document.querySelectorAll(".rv"));
     if (("IntersectionObserver" in window) && rvEls.length) {
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
-          if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+          /* isIntersecting covers normal scrolling; top < 0 catches elements a
+             fast scroll jumped past before their callback ever fired */
+          if (en.isIntersecting || en.boundingClientRect.top < 0) {
+            en.target.classList.add("in"); io.unobserve(en.target);
+          }
         });
       }, { threshold: 0.08, rootMargin: "200px 0px 200px 0px" });
       rvEls.forEach(function (el) { io.observe(el); });
+
+      /* belt-and-braces sweep after every scroll/resize: reveal anything at or
+         above the viewport bottom (plus the same 200px margin). Elements still
+         below stay hidden so the reveal animation is preserved. */
+      var sweepQueued = false;
+      function sweep() {
+        sweepQueued = false;
+        var limit = (window.scrollY || window.pageYOffset || 0) + window.innerHeight + 200;
+        rvEls.forEach(function (el) {
+          if (!el.classList.contains("in") && el.getBoundingClientRect().top < limit) {
+            el.classList.add("in"); io.unobserve(el);
+          }
+        });
+      }
+      function queueSweep() {
+        if (sweepQueued) return;
+        sweepQueued = true;
+        requestAnimationFrame(sweep);
+      }
+      window.addEventListener("scroll", queueSweep, { passive: true });
+      window.addEventListener("resize", queueSweep);
+      queueSweep();
     } else {
       rvEls.forEach(function (el) { el.classList.add("in"); });
     }
