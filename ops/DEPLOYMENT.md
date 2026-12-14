@@ -56,6 +56,55 @@ Set these in `.env` (gitignored). Names and purpose only:
 8. **Secrets** — rotate Dhan/Razorpay/Google credentials periodically; never
    commit `.env`; alert tokens are compared in constant time server-side.
 
+## Stable-hosting requirements (before public launch)
+
+The current public URL is a temporary Cloudflare quick tunnel and **will
+change**. Nothing below deploys automatically; this is the checklist to
+complete when a stable domain is chosen:
+
+1. **Stable domain + TLS** — register the domain, add it to Cloudflare, and
+   terminate TLS at the edge (origin stays on `127.0.0.1`). Use the named
+   tunnel (`ops/setup_named_tunnel.sh`); never put a `*.trycloudflare.com`
+   URL in canonicals, Open Graph tags, or investor links.
+2. **SEO switch** — only with the real https origin: set
+   `PUBLIC_ORIGIN=https://<domain>` and `SEO_INDEXABLE=1`. Until then every
+   page sends `X-Robots-Tag: noindex, nofollow, noarchive`.
+3. **Process supervision** — the LaunchAgents `KeepAlive` the server, tunnel,
+   autotrader, and watchdog; the watchdog restarts failures within ~1–2
+   minutes and records state in `data/watchdog.log`. On a non-Mac host,
+   replicate with systemd-style units running the same commands.
+4. **Health checks (privacy-safe)** — poll `GET /api/ready` externally
+   (200 = serving fresh data, 503 = degraded with an honest reason) and
+   `GET /api/pulse` for `age_state`. Neither exposes secrets, environment
+   values, recipient addresses, or stack traces.
+5. **Logging without secrets** — tail `data/server.err.log` and
+   `data/watchdog.log`; never log tokens, cookies, SMTP settings, or
+   recipient addresses. Provider errors surface as states ("needs
+   re-authentication"), never as raw credentials.
+6. **Provider-failure monitoring** — each feed degrades independently:
+   a failed optional provider (e.g. Dhan 401) must show its own unavailable
+   state while core market views keep working; alert on sustained
+   `age_state: stale` from `/api/ready`, not on single slow polls.
+7. **Backups** — copy `data/app.db`, `data/paper_portfolio.json`,
+   `data/contact_messages.jsonl`, and `data/entry_ready_alerts.json`
+   off-machine on a schedule.
+
+## Smart Money polling budget (Phase 1)
+
+Routine refreshes use `GET /api/sm/live?smart=1&paths=0` — tuple rows for the
+whole universe, top-20 reads only, indices trimmed — measured at
+**154,906 bytes raw / 48,758 bytes gzipped** (was ~5.26 MB raw / ~1.20 MB
+gzipped every 4 seconds). Downsampled intraday paths for the top tiles and
+indices ride a separate resync (`smart=1&paths=1`, every 5 minutes:
+182,628 raw / 58,598 gzipped). Per-symbol chart/history detail stays lazy on
+`/api/sm/chart`. The page polls every 12 s while the market is open and every
+60 s when closed, never overlaps requests, makes no requests in hidden tabs,
+and backs off failures 12 s → 120 s (reset on success). Simulated 5-minute
+open-market session (26 requests: paths resync at 0 s and 300 s, 24 routine
+polls between): **4,083,000 bytes raw / 1,287,388 bytes gzipped total**,
+versus ~400 MB raw / ~92 MB gzipped for 75 old 4-second full polls. A closed
+5-minute session costs 5 requests (~0.80 MB raw / 0.25 MB gzipped).
+
 ## Manual accessibility checklist (what automation cannot reliably catch)
 
 - Tab through every page: focus is always visible, nothing traps focus; the command palette, lightbox and risk panel open and close with Enter/Escape.

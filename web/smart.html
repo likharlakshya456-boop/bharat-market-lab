@@ -5,6 +5,7 @@
 <meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Money</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B5F44'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='monospace' font-weight='700'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -20,6 +21,15 @@ header .sub{color:var(--muted);font-size:11.5px}
 header .sp{flex:1}
 .live{font-size:11.5px;font-weight:700;display:flex;align-items:center;gap:6px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--up);animation:pl 1.2s infinite}@keyframes pl{50%{opacity:.25}}
+.dot.off{background:#8A978E;animation:none}
+#sm-retry{border-color:var(--blue);color:var(--blue);font-weight:700}
+#sm-empty{border:1px dashed var(--line);border-radius:8px;background:#FFFFFF;padding:22px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:8px}
+#sm-empty[hidden]{display:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.tile:focus-visible,.icard:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px}
+@media (pointer:coarse){button{min-height:38px;padding:8px 12px}header a{min-height:38px;display:inline-flex;align-items:center}.chip{min-height:28px}}
+@media (max-width:820px){main{overflow-x:auto}#stage{min-width:780px}header{flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}.tile,.chip,.icard{transition:none}.flash-up,.flash-down{animation:none}#tpanel .tr.live,#tpanel .st.forming{animation:none}}
 header a{font-size:11.5px;border:1px solid var(--line);background:#FFFFFF;border-radius:6px;padding:4px 10px;color:var(--ink);text-decoration:none}
 main{padding:4px 22px 24px}
 /* index cards */
@@ -166,8 +176,8 @@ option{background:#FFFFFF;color:#12211A}
 <link rel="stylesheet" href="/motion.css">
 </head>
 <body>
-<header><h1>SMART MONEY</h1><span class="sub">Every F&amp;O stock and NIFTY, BANKNIFTY, SENSEX: displacement, structure, zones and liquidity, live</span>
-  <span class="sp"></span><a href="#sectormap" onclick="document.querySelector('#sector-host').scrollIntoView({behavior:'smooth'});return false">Sector map ↓</a><span class="live" id="live"><span class="dot"></span>LIVE · –</span></header>
+<header><h1>SMART MONEY</h1><span class="sub">Every F&amp;O stock and NIFTY, BANKNIFTY, SENSEX: displacement, structure, zones and liquidity</span>
+  <span class="sp"></span><a href="#sectormap" onclick="document.querySelector('#sector-host').scrollIntoView({behavior:'smooth'});return false">Sector map ↓</a><a href="/health.html">Source health</a><button id="sm-retry" type="button" hidden>Retry now</button><span class="live" id="live" role="status" aria-live="polite"><span class="dot off"></span>CONNECTING…</span></header>
 <main>
   <div class="cards" id="cards"></div>
   <div id="stage">
@@ -179,13 +189,15 @@ option{background:#FFFFFF;color:#12211A}
     <div id="chips"></div>
     <div id="tiles"><div class="half" id="hbull"></div><div class="half" id="hbear"></div></div>
   </div>
-  <div class="note">Lines: every F&amp;O stock's move since the open (green above, red below), indices dashed. Waterfall: every stock now, strongest at the top; the 20 strongest and 20 weakest connect to their tiles. Hover a line, a bar, a bead or a tile to follow one stock; hover a sector to see its stocks. Click to open its chart. Displacement = move since the open ÷ a normal day's range. Prices 2-3 s behind NSE (indices every 4 s, stocks every 12 s; Sensex via Upstox). A technical screen, not advice.</div>
+  <div class="note">Lines: every F&amp;O stock's move since the open (green above, red below), indices dashed. Waterfall: every stock now, strongest at the top; the 20 strongest and 20 weakest connect to their tiles. Hover a line, a bar, a bead or a tile to follow one stock; hover a sector to see its stocks. Click (or press Enter on a focused tile) to open its chart. Displacement = move since the open ÷ a normal day's range. This screen refreshes every 12 s while the market is open; the status line above shows the actual last-update time (IST) and whether the data is live, delayed or stale. A technical screen, not advice.</div>
+  <div id="sm-empty" hidden role="status"><b>No market data yet.</b><br>The feed may still be warming up after a restart, or a provider may be down — nothing is plotted rather than guessed.<br><button id="sm-empty-retry" type="button">Retry loading</button> · <a href="/health.html">Check source health</a></div>
 </main>
 <div id="tip"></div>
 <div id="modal"><div class="box" id="mbox">
   <div class="mh"><div><h2 id="mname"></h2><div class="muted" id="msub"></div><div style="font-size:15px;font-weight:700;margin-top:3px" id="mprice"></div></div><button id="mx">✕</button></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span id="mtfs"></span><span style="width:10px"></span><span id="mlay"></span><span class="tctl"><select id="tstrat" title="Whose trades are drawn"></select><select id="texit" title="Exit rule"><option value="">Default exit</option><option value="rr15">Target 1.5R</option><option value="rr2">Target 2R</option><option value="rr3">Target 3R</option><option value="trail">Trailing stop</option><option value="eod">Hold to 15:15</option></select></span></div>
-  <div class="mg"><div><div id="mcw"><div id="mc"></div><canvas id="mo"></canvas></div><div class="evs" id="mev"></div><div id="rpt"></div></div><div class="lv"><div id="tpanel"></div><div id="mlv"></div></div></div>
+  <p id="msum" class="sr-only" aria-live="polite"></p>
+  <div class="mg"><div><div id="mcw" role="img" aria-describedby="msum" aria-label="Price chart. A text summary of the latest structure and zones follows."><div id="mc"></div><canvas id="mo"></canvas></div><div class="evs" id="mev"></div><div id="rpt"></div></div><div class="lv"><div id="tpanel"></div><div id="mlv"></div></div></div>
   <div class="note">Scroll or pinch to zoom · drag to move · switch each layer above · the last candle updates live every 3 seconds.</div>
 </div></div>
 <script>
@@ -194,7 +206,8 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 const pc = (x, d = 2) => x == null ? "–" : (x > 0 ? "+" : "") + Number(x).toFixed(d) + "%";
 const C = {up: "#0B8A4B", down: "#DC2645", upL: "#0B8A4B", downL: "#DC2645", ink: "#12211A", blue: "#0B5F44", grid: "#E1E7DF"};
 const NAMES = {NIFTY: "NIFTY", BANKNIFTY: "BANKNIFTY", SENSEX: "SENSEX"};
-let D = null, BY = {}, PATHS = {}, LAST_FULL = 0, H = null, G = null;
+let D = null, BY = {}, PATHS = {}, IPATHS = {}, H = null, G = null;
+const SM_REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const nowMin = () => Math.max(1, Math.min(375, Math.floor((Date.now() / 1000 + 19800) % 86400 / 60) - 555));
 
 // ---------- ladder chart: each bar a column of short dashes up to its close ----------
@@ -223,7 +236,7 @@ function cards() {
     const x = D.indices[k]; if (!x) return `<div class="icard"></div>`;
     const r = x.read || {}, st = r.struct, ob = r.ob, liq = r.liq || {};
     const exp = x.expiry ? new Date(x.expiry + "T00:00:00").toLocaleDateString("en-GB", {day: "2-digit", month: "short"}).toUpperCase() : "–";
-    return `<div class="icard ${x.pct < 0 ? "neg" : ""}" data-k="i:${k}" data-v="${x.ltp}" onclick="openChart('${k}')"><canvas id="ic_${k}"></canvas>
+    return `<div class="icard ${x.pct < 0 ? "neg" : ""}" data-k="i:${k}" data-v="${x.ltp}" tabindex="0" role="button" aria-label="${NAMES[k]} index chart" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openChart('${k}',this)}" onclick="openChart('${k}',this)"><canvas id="ic_${k}"></canvas>
       <div class="lab"><b>${NAMES[k]} INDEX</b><span class="${x.pct >= 0 ? "up" : "down"}">${pc(x.pct)}</span>${D.market === "open" && x.delay > 300 ? ` <span class="muted">· ${x.delay > 3600 ? Math.round(x.delay / 3600) + "h" : Math.round(x.delay / 60) + "m"} late</span>` : ""}<br>${st ? `<span class="tag ${st.dir} ${st.type === "CHoCH" ? "choch" : ""}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</span>` : ""}</div>
       <div class="px" style="position:absolute;right:0;top:22px;background:var(--ink);color:#fff;font-size:10.5px;font-weight:700;padding:1px 5px;z-index:2">${Number(x.ltp).toLocaleString("en-IN", {minimumFractionDigits: 2})} ◂</div>
       <div class="foot"><span><span class="muted">OB</span> <b>${ob ? Math.abs(ob.dist_pct) + "% " + (ob.dist_pct < 0 ? "below" : "above") : "–"}</b><br><span class="muted">LIQ</span> <b>${liq.swept && liq.swept.length ? liq.swept.join(", ") + " swept" : "not swept"}</b></span><span class="exp">${exp}</span></div></div>`;
@@ -255,7 +268,7 @@ function tileHTML(s, big) {
   const stars = Math.max(1, Math.min(5, Math.ceil(Math.abs(s.disp) / 0.8)));
   const tag = st ? `<span class="tag ${st.dir} ${st.type === "CHoCH" ? "choch" : ""}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</span>` : "";
   const det = big ? `<div class="det">ST ${st ? `<b class="${st.dir === "bull" ? "up" : "down"}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</b> ${st.time}` : "–"}${r.ob ? `<br>OB ${Math.abs(r.ob.dist_pct)}% ${r.ob.dist_pct < 0 ? "below" : "above"}` : ""}${r.fvg ? `<br>FVG ${Math.abs(r.fvg.dist_pct)}% ${r.fvg.dist_pct < 0 ? "below" : "above"}` : ""}<br>LIQ ${s.liq && s.liq.length ? `<span style="color:var(--gold)">${s.liq.join(" + ")} swept</span>` : "not swept"}</div>` : "";
-  return `<div class="tile ${side} ${big ? "big" : ""}" data-s="${s.sym}" data-k="t:${s.sym}" data-v="${s.ltp}">
+  return `<div class="tile ${side} ${big ? "big" : ""}" data-s="${s.sym}" data-k="t:${s.sym}" data-v="${s.ltp}" tabindex="0" role="button" aria-label="${esc(s.sym)}, ${side === "bull" ? "bullish" : "bearish"} rank ${s.rank}, ${pc(s.pct)}. Press Enter to open chart.">
     <canvas></canvas><div class="lab">${big ? `<span class="logo" style="color:${side === "bull" ? "var(--up)" : "var(--down)"}">${esc(s.sym[0])}</span>` : ""}<b style="display:inline">${esc(s.sym)}</b><br><span class="${s.pct >= 0 ? "up" : "down"}">${pc(s.pct)}</span>${big ? `<br><span class="stars ${side === "bull" ? "up" : "down"}">${"●".repeat(stars)}<span style="opacity:.25">${"●".repeat(5 - stars)}</span></span>` : `<br>${tag}`}</div>
     <span class="rk ${side === "bull" ? "up" : "down"}">${String(s.rank).padStart(2, "0")}</span>${big || s.rank <= 7 ? `<span class="px" ${big ? 'style="bottom:46%"' : ""}>${s.ltp.toLocaleString("en-IN", {minimumFractionDigits: 2})}</span>` : ""}${det}</div>`;
 }
@@ -277,7 +290,8 @@ function tiles() {
     t.onmouseenter = e => setH({type: "stock", key: t.dataset.s}, e);
     t.onmousemove = e => tip(BY[t.dataset.s], e);
     t.onmouseleave = () => setH(null);
-    t.onclick = () => openChart(t.dataset.s);
+    t.onclick = () => openChart(t.dataset.s, t);
+    t.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openChart(t.dataset.s, t); } };
   });
 }
 
@@ -301,6 +315,7 @@ function animK() { return Math.min(1, (performance.now() - ANIM.t0) / 650); }
 function FO(s) { const f = ANIM.from[s.sym]; if (!f) return s.from_open; const k = ease(animK()); return f[0] + (s.from_open - f[0]) * k; }
 function DP(s) { const f = ANIM.from[s.sym]; if (!f) return s.disp; const k = ease(animK()); return f[1] + (s.disp - f[1]) * k; }
 function animate() {
+  if (SM_REDUCED) { PREV = Object.fromEntries(D.stocks.map(x => [x.sym, [x.from_open, x.disp]])); ANIM.from = {}; draw(); beads(); return; }
   ANIM.t0 = performance.now(); ANIM.from = PREV;
   const step = () => { draw(); beads(); if (animK() < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
@@ -506,19 +521,93 @@ function render() {
   PREV = Object.fromEntries(D.stocks.map(x => [x.sym, [x.from_open, x.disp]]));
   if (H && H.type === "stock") setH({...H});
 }
+// ---------- polling: compact routine refresh, paths resync every 5 min ----------
+// Routine polls use /api/sm/live?smart=1&paths=0 (~155 KB raw / ~49 KB gzipped
+// for the full universe, vs ~5.3 MB before). Only the top tiles and indices
+// carry downsampled intraday paths, and only on the resync request. Symbol
+// chart/history detail is fetched lazily by loadChart() when a chart opens.
+// Hidden tabs make no requests; failures back off 12s -> 24s -> ... capped at
+// 120s and reset on success. One request is ever in flight (AbortController).
+const SM_POLL_OPEN_MS = 12000, SM_POLL_CLOSED_MS = 60000, SM_PATHS_RESYNC_MS = 300000, SM_BACKOFF_MAX_MS = 120000;
+let SM_TIMER = null, SM_BUSY = false, SM_FAIL = 0, SM_LAST_PATHS = 0, SM_FOCUS_EL = null;
+function normalizeSmart(nd) {
+  if (!nd || !nd.smart || !Array.isArray(nd.stocks) || !nd.stocks.length || Array.isArray(nd.stocks[0])) {
+    if (!nd || !nd.smart) return nd;
+  }
+  const names = nd.sector_names || [], reads = nd.reads || {};
+  const stocks = nd.stocks.map(r => ({sym: r[0], sector: names[r[1]] || "OTHERS", ltp: r[2], pct: r[3],
+    from_open: r[4], disp: r[5], side: r[6] === 1 ? "bull" : r[6] === -1 ? "bear" : "",
+    rank: r[7], trail: r[8], liq: r[9] || [], read: reads[r[0]] || null, path: null}));
+  nd.stocks = stocks;
+  nd.bull = stocks.filter(s => s.side === "bull").sort((a, b) => a.rank - b.rank).map(s => s.sym);
+  nd.bear = stocks.filter(s => s.side === "bear").sort((a, b) => a.rank - b.rank).map(s => s.sym);
+  return nd;
+}
+function smIstTime(iso) {
+  const d = new Date(iso);   // server stamps carry an explicit UTC offset; format in IST, never relabel
+  return isNaN(d) ? "–" : d.toLocaleTimeString("en-GB", {timeZone: "Asia/Kolkata", hour12: false});
+}
+function smStatus(kind, text) {
+  const live = $("live"), retry = $("sm-retry");
+  const pulsing = kind === "live";
+  live.innerHTML = `<span class="dot${pulsing ? "" : " off"}" aria-hidden="true"></span>${esc(text)}`;
+  if (retry) retry.hidden = !(kind === "unavailable" || kind === "warming");
+}
+function smRetry() { SM_FAIL = 0; SM_LAST_PATHS = 0; clearTimeout(SM_TIMER); load(); }
+function smBaseDelay() { return D && D.market === "open" ? SM_POLL_OPEN_MS : SM_POLL_CLOSED_MS; }
+function smSchedule() {
+  clearTimeout(SM_TIMER);
+  if (document.hidden) return;
+  const delay = SM_FAIL ? Math.min(SM_BACKOFF_MAX_MS, smBaseDelay() * Math.pow(2, SM_FAIL)) : smBaseDelay();
+  SM_TIMER = setTimeout(load, delay);
+}
 async function load() {
+  if (SM_BUSY) return;
+  if (document.hidden) { smSchedule(); return; }
+  SM_BUSY = true;
+  const ctl = ("AbortController" in window) ? new AbortController() : null;
+  const killer = ctl ? setTimeout(() => ctl.abort(), 20000) : null;
   try {
-    const full = Date.now() - LAST_FULL > 30000;
-    const nd = await (await fetch(full ? "/api/sm/live" : "/api/sm/live?paths=0")).json();
-    if (!nd.stocks || !nd.stocks.length) { $("live").innerHTML = "loading the tape (about a minute)…"; return; }
-    if (full) { LAST_FULL = Date.now(); PATHS = Object.fromEntries(nd.stocks.map(s => [s.sym, s.path])); }
+    const wantPaths = !SM_LAST_PATHS || Date.now() - SM_LAST_PATHS > SM_PATHS_RESYNC_MS;
+    const url = wantPaths ? "/api/sm/live?smart=1&paths=1" : "/api/sm/live?smart=1&paths=0";
+    const res = await fetch(url, {cache: "no-store", signal: ctl ? ctl.signal : undefined});
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    let nd = await res.json();
+    if (!nd || !nd.stocks || !nd.stocks.length) {
+      $("sm-empty").hidden = false;
+      smStatus("warming", D ? "UNAVAILABLE · no data in the latest refresh" : "WARMING UP · waiting for the first feed cycle");
+      return;
+    }
+    SM_FAIL = 0;
+    if (wantPaths) SM_LAST_PATHS = Date.now();
+    nd = normalizeSmart(nd);
+    if (nd.paths) for (const k of Object.keys(nd.paths)) {
+      if (nd.indices && nd.indices[k]) IPATHS[k] = nd.paths[k]; else PATHS[k] = nd.paths[k];
+    }
     const m = nowMin();
     nd.stocks.forEach(s => { const p = (PATHS[s.sym] = PATHS[s.sym] || []); if (p.length && p.at(-1)[0] >= m) p[p.length - 1] = [p.at(-1)[0], s.from_open]; else p.push([m, s.from_open]); s.path = p; });
+    Object.entries(nd.indices || {}).forEach(([k, ix]) => { const p = (IPATHS[k] = IPATHS[k] || ix.path || []); if (p.length && p.at(-1)[0] >= m) p[p.length - 1] = [p.at(-1)[0], ix.from_open]; else if (ix.from_open != null) p.push([m, ix.from_open]); ix.path = p; });
     D = nd;
-    $("live").innerHTML = (D.market === "open" ? '<span class="dot"></span>LIVE · ' : `MARKET ${esc(D.market).toUpperCase()} · `) + new Date(D.time).toLocaleTimeString("en-GB", {timeZone: "Asia/Kolkata"}) + (D.errors ? ' <span class="down">· retrying</span>' : "");
+    $("sm-empty").hidden = true;
+    const when = smIstTime(D.time);
+    const slow = D.errors ? " · some feeds retrying" : "";
+    if (D.market === "open" && D.age_state === "fresh") smStatus("live", `LIVE · updated ${when} IST${slow}`);
+    else if (D.market === "open" && D.age_state === "delayed") smStatus("delayed", `DELAYED · last update ${when} IST (${D.age}s ago)${slow}`);
+    else if (D.market === "open") smStatus("stale", `STALE · showing last data from ${when} IST${slow}`);
+    else smStatus("closed", `MARKET ${String(D.market || "closed").toUpperCase()} · last print ${when} IST${slow}`);
     if (!document.querySelector("#modal[style*=flex]")) render();
-  } catch (e) { $("live").textContent = "server not reachable"; }
+  } catch (e) {
+    SM_FAIL++;
+    const delayS = Math.round(Math.min(SM_BACKOFF_MAX_MS, smBaseDelay() * Math.pow(2, SM_FAIL)) / 1000);
+    smStatus("unavailable", `UNAVAILABLE · server not reachable — retrying in ${delayS}s`);
+    if (!D) $("sm-empty").hidden = false;
+  } finally {
+    if (killer) clearTimeout(killer);
+    SM_BUSY = false;
+    smSchedule();
+  }
 }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { clearTimeout(SM_TIMER); load(); } });
 // ---------- the 40 stocks in the tiles: one slow light travels each thread from 09:15 to now, then on along its connector into its tile ----------
 const FX = {t0: performance.now(), last: 0};
 function fxPoint(pts, f) {
@@ -536,6 +625,7 @@ function fxLoop(now) {
   const g = G, cv = $("fx"), dpr = Math.min(2, devicePixelRatio || 1), W = g.W, Hh = g.Hs;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); cv.style.width = W + "px"; cv.style.height = Hh + "px"; }
   const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, Hh);
+  if (SM_REDUCED || D.market !== "open" || D.age_state === "stale") return;   // no fake-live motion on a closed/stale tape
   if (document.querySelector("#modal[style*=flex]")) return;
   const T = (now - FX.t0) / 1000 * .18;                      // slow, calm motion
   const dot = (p, rgb) => { x.fillStyle = `rgba(${rgb},.18)`; x.beginPath(); x.arc(p[0], p[1], 5, 0, 7); x.fill(); x.fillStyle = `rgb(${rgb})`; x.beginPath(); x.arc(p[0], p[1], 2.2, 0, 7); x.fill(); };
@@ -599,14 +689,36 @@ function fastRender() {
 }
 setInterval(() => { if (!RTD || !D) return; RTD = false; relist(); if (!document.querySelector("#modal[style*=flex]")) fastRender(); }, 250);
 new ResizeObserver(() => render()).observe($("stage"));
-load();     // the page's #hash belongs to the Sector Map below
-setInterval(load, 4000);
+load();     // the page's #hash belongs to the Sector Map below (polling is scheduled inside load())
+$("sm-retry").onclick = smRetry;
+$("sm-empty-retry").onclick = smRetry;
 
 // ---------- pop-up chart with the smart-money layers, live last candle ----------
 let MC, MS, MV, MD = null, MTF = "5m", MSYM = null, MQ = null;
 const LAY = {ob: true, fvg: true, structure: true, liquidity: true, vwap: true};
-function openChart(sym) { MSYM = sym; MTF = isIdx(sym) ? "5m" : "1d"; $("modal").style.display = "flex"; $("tip").style.display = "none"; loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 3000); }
-function closeChart() { $("modal").style.display = "none"; clearInterval(MQ); render(); }
+let SM_FOCUS_KEY = null;
+function openChart(sym, returnEl) {
+  SM_FOCUS_EL = returnEl && returnEl.isConnected ? returnEl : (document.activeElement && document.activeElement !== document.body ? document.activeElement : null);
+  // render() rebuilds tiles/cards on close, detaching the invoking node;
+  // remember how to find its replacement so focus can genuinely return.
+  SM_FOCUS_KEY = returnEl && returnEl.dataset && returnEl.dataset.s ? "tile:" + returnEl.dataset.s
+    : returnEl && returnEl.dataset && returnEl.dataset.k ? "card:" + returnEl.dataset.k : null;
+  MSYM = sym; MTF = isIdx(sym) ? "5m" : "1d"; $("modal").style.display = "flex"; $("tip").style.display = "none";
+  $("msum").textContent = `Loading chart for ${sym}.`;
+  loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 3000);
+  $("mx").focus();
+}
+function closeChart() {
+  if ($("modal").style.display !== "flex") return;
+  $("modal").style.display = "none"; clearInterval(MQ); render();
+  let target = SM_FOCUS_EL && SM_FOCUS_EL.isConnected ? SM_FOCUS_EL : null;
+  if (!target && SM_FOCUS_KEY) {
+    const [kind, val] = SM_FOCUS_KEY.split(/:(.*)/s).filter((v, i) => i < 2);
+    target = kind === "tile" ? document.querySelector(`.tile[data-s="${CSS.escape(val)}"]`)
+      : document.querySelector(`.icard[data-k="${CSS.escape(val)}"]`);
+  }
+  if (target) target.focus();
+}
 $("mx").onclick = closeChart; $("modal").onclick = e => { if (e.target.id === "modal") closeChart(); };
 addEventListener("keydown", e => { if (e.key === "Escape") closeChart(); });
 function bar() {
@@ -643,9 +755,11 @@ async function loadChart() {
 }
 function price(ltp, prev) { if (ltp == null) return; const p = prev ? (ltp / prev - 1) * 100 : null; $("mprice").innerHTML = `₹${Number(ltp).toLocaleString("en-IN", {minimumFractionDigits: 2})} · <span class="${p >= 0 ? "up" : "down"}">${pc(p)}</span>`; }
 function candleTick(ltp, time, prev) { liveCandle({ltp, time, prev}); }
+let SM_CANDLE_BUSY = false;
 async function liveCandle(given) {
-  if (!MD || !MD.candles.length) return;
+  if (!MD || !MD.candles.length || document.hidden || SM_CANDLE_BUSY) return;
   if (!given && window.RT && RT[MSYM]) return;          // the real-time stream is driving this chart
+  SM_CANDLE_BUSY = true;
   try {
     const q = given || await (await fetch(`/api/sm/quote?sym=${encodeURIComponent(MSYM)}`)).json(); if (!q.ltp) return;
     const last = MD.candles.at(-1);
@@ -655,7 +769,8 @@ async function liveCandle(given) {
     if (t > last.time) MD.candles.push({time: t, open: q.ltp, high: q.ltp, low: q.ltp, close: q.ltp});
     else { last.high = Math.max(last.high, q.ltp); last.low = Math.min(last.low, q.ltp); last.close = q.ltp; }
     const c = MD.candles.at(-1); MS.update({time: c.time, open: c.open, high: c.high, low: c.low, close: c.close}); price(q.ltp, q.prev);
-  } catch (e) {}
+  } catch (e) { /* next tick retries; the chart keeps its last honest candle */ }
+  finally { SM_CANDLE_BUSY = false; }
 }
 let PL = [];
 function layers() {
@@ -683,7 +798,15 @@ function over() {
   requestAnimationFrame(over);
 }
 function levels() {
-  const r = MD.read; if (!r) { $("mlv").innerHTML = '<div class="muted">Not enough bars for a read.</div>'; $("mev").innerHTML = ""; return; }
+  const r = MD.read;
+  if (!r) { $("mlv").innerHTML = '<div class="muted">Not enough bars for a read.</div>'; $("mev").innerHTML = ""; $("msum").textContent = `Chart for ${MSYM}: not enough bars for a structure read.`; return; }
+  const stS = r.structure && r.structure.last;
+  const obS = (r.order_blocks || [])[0], fvgS = (r.fvgs || [])[0];
+  $("msum").textContent = `Chart for ${MSYM}, ${MTF}. Last price ${MD.ltp != null ? "₹" + MD.ltp : "unavailable"}. ` +
+    (stS ? `Latest structure: ${stS.type} ${stS.dir} at ${stS.time}. ` : "No structure break yet. ") +
+    (obS ? `Nearest order block ${obS.lo} to ${obS.hi}, ${Math.abs(obS.dist_pct)}% ${obS.dist_pct < 0 ? "below" : "above"} price. ` : "No open order block. ") +
+    (fvgS ? `Nearest fair value gap ${fvgS.lo} to ${fvgS.hi}. ` : "No open fair value gap. ") +
+    `Full zone list is in the panel beside the chart.`;
   const st = r.structure.last, lq = r.liquidity || {};
   const z = zs => zs.length ? zs.map(q => `<div>${q.dir > 0 ? "Bull" : "Bear"} ${q.lo}–${q.hi} <span class="muted">· ${q.tested != null ? (q.tested ? "tested" : "price hasn't come back yet") : q.status} · ${Math.abs(q.dist_pct)}% ${q.dist_pct < 0 ? "below" : q.dist_pct > 0 ? "above" : "at price"}</span></div>`).join("") : '<div class="muted">none open</div>';
   $("mlv").innerHTML = `<h4>STRUCTURE</h4>${st ? `<div class="${st.dir === "bull" ? "up" : "down"}"><b>${st.type} ${st.dir === "bull" ? "up" : "down"} · ${st.time}</b></div><div class="muted">Closed ${st.dir === "bull" ? "above" : "below"} the ${st.level} swing ${st.dir === "bull" ? "high" : "low"} · ${r.structure.breaks_today} break${r.structure.breaks_today === 1 ? "" : "s"} today</div>` : '<div class="muted">no break yet</div>'}
@@ -935,7 +1058,7 @@ function rdraw() {
   el.querySelectorAll(".rp-t tr[data-s]").forEach(tr => tr.onclick = () => { MSYM = tr.dataset.s; typeof loadChart === "function" ? loadChart() : mload(); });
 }
 
-window.labShow = (sym, strat, tf) => { TSTRAT = strat || "candidate"; TEXIT = ""; LAY.trades = true; MSYM = sym; MTF = tf || (isIdx(sym) ? "5m" : "1d"); $("modal").style.display = "flex"; $("tip").style.display = "none"; loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 3000); };
+window.labShow = (sym, strat, tf) => { TSTRAT = strat || "candidate"; TEXIT = ""; LAY.trades = true; MSYM = sym; MTF = tf || (isIdx(sym) ? "5m" : "1d"); $("modal").style.display = "flex"; $("tip").style.display = "none"; $("msum").textContent = `Loading chart for ${sym}.`; loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 3000); $("mx").focus(); };
 window.openChart = openChart;     // tiles and cards call it from their HTML
 </script>
 <script src="/motion.js"></script>

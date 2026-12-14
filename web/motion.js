@@ -123,18 +123,28 @@
       });
     }
 
-    /* hero canvas: animated intraday line + candles drift behind the collage */
+    /* hero canvas: a quiet contour drift behind the hero. Throttled to ~30fps,
+       paused while the tab is hidden or the hero is off-screen, and skipped
+       entirely for data-saver connections — decoration never costs cycles. */
     var canvas = document.getElementById("hero-canvas");
-    if (canvas && !reduced) {
-      var ctx = canvas.getContext("2d"), W, H, pts = [], t = 0;
+    var saveData = !!(navigator.connection && navigator.connection.saveData);
+    if (canvas && !reduced && !saveData) {
+      var ctx = canvas.getContext("2d"), W, H, pts = [], t = 0, lastDraw = 0, heroVisible = true;
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver(function (en) { heroVisible = en[0].isIntersecting; }, { threshold: 0.02 }).observe(canvas);
+      }
       function size() {
         var r = canvas.parentElement.getBoundingClientRect();
         W = canvas.width = Math.max(320, r.width); H = canvas.height = Math.max(260, r.height);
       }
       size(); window.addEventListener("resize", size);
       for (var i = 0; i < 90; i++) pts.push(0.55 + 0.18 * Math.sin(i / 7) + 0.10 * Math.sin(i / 3.1));
-      (function draw() {
-        t += 0.016;
+      (function draw(now) {
+        requestAnimationFrame(draw);
+        if (document.hidden || !heroVisible) return;
+        if (now - lastDraw < 33) return;   // ~30fps is plenty for a slow drift
+        lastDraw = now;
+        t += 0.033;
         ctx.clearRect(0, 0, W, H);
         /* grid */
         ctx.strokeStyle = "rgba(11,95,68,.07)"; ctx.lineWidth = 1;
@@ -160,7 +170,7 @@
         ctx.strokeStyle = "#0B5F44"; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ctx.stroke();
         /* drifting candles */
         for (var c = 0; c < 14; c++) {
-          var cx = ((c * 97 + t * 22) % (W + 60)) - 30;
+          var cx = ((c * 97 + t * 10) % (W + 60)) - 30;
           var base = H * (0.62 + 0.16 * Math.sin(c * 1.7 + t * 0.4));
           var up = Math.sin(t * 2 + c) > 0;
           ctx.strokeStyle = up ? "rgba(10,138,75,.35)" : "rgba(217,58,74,.32)";
@@ -169,7 +179,6 @@
           ctx.beginPath(); ctx.moveTo(cx, base - 14); ctx.lineTo(cx, base + 14); ctx.stroke();
           ctx.fillRect(cx - 4, base - 8, 8, 16);
         }
-        requestAnimationFrame(draw);
       })();
     }
 
@@ -181,7 +190,7 @@
           var r = el.getBoundingClientRect();
           var dx = (e.clientX - (r.left + r.width / 2)) / r.width;
           var dy = (e.clientY - (r.top + r.height / 2)) / r.height;
-          el.style.transform = "perspective(900px) rotateY(" + (dx * 4).toFixed(2) + "deg) rotateX(" + (-dy * 3).toFixed(2) + "deg)";
+          el.style.transform = "perspective(900px) rotateY(" + (dx * 1.5).toFixed(2) + "deg) rotateX(" + (-dy * 1).toFixed(2) + "deg)";
         });
         hero.addEventListener("mouseleave", function () { el.style.transform = ""; });
       });

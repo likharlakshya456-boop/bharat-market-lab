@@ -776,7 +776,8 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/sm/live":
                 # public market data only -> short shared cache is safe
                 return self.send_json(F.snapshot(paths=q.get("paths", "1") == "1",
-                                                 brief=q.get("brief", "0") == "1"),
+                                                 brief=q.get("brief", "0") == "1",
+                                                 smart=q.get("smart", "0") == "1"),
                                       cache="public, max-age=2")
             if u.path == "/api/pulse":
                 return self.send_json(F.pulse(), cache="public, max-age=2")
@@ -926,6 +927,9 @@ class Handler(SimpleHTTPRequestHandler):
             import traceback
             traceback.print_exc()
             return self.send_json({"error": "Internal server error"}, 500)
+        if u.path in ("/favicon.ico", "/favicon.svg"):
+            # brand mark for pages without an inline icon (avoids a 404 per page)
+            self.path = "/favicon.svg"
         if u.path in ("/", ""):
             # the website's front door; the terminal itself lives at /terminal.html
             self.path = "/landing.html"

@@ -452,32 +452,126 @@ def sectors_of(stocks):
 
 BRIEF_STOCK_KEYS = ("sym", "sector", "ltp", "pct", "chg_pct", "value_cr")
 
+# Smart Money routine-refresh rows are fixed-order tuples, decoded by
+# web/smart.html: [sym, sector_idx, ltp, pct, from_open, disp, side(1/-1/0),
+# rank, trail, liq]. Tuples (not objects) keep a 2,400-stock refresh under the
+# 250 KB uncompressed / 100 KB gzipped budgets; chart/history detail stays on
+# the lazy /api/sm/chart route and is never resent here.
+SMART_ROW_FIELDS = ("sym", "sector", "ltp", "pct", "from_open", "disp", "side", "rank", "trail", "liq")
 
-def snapshot(paths=True, brief=False):
+
+def _freshness(stamp):
+    """Server-measured age + honest state (fresh <= 60s, delayed <= 10 min, else stale)."""
+    age = None
+    try:
+        age = max(0, int((datetime.now(timezone.utc) - datetime.fromisoformat(stamp)).total_seconds()))
+    except (TypeError, ValueError):
+        pass
+    age_state = "fresh" if age is not None and age <= 60 else ("delayed" if age is not None and age <= 600 else "stale")
+    return age, age_state
+
+
+def _slim_read(r):
+    if not isinstance(r, dict):
+        return None
+    out = {}
+    for k in ("struct", "ob", "fvg"):
+        if r.get(k) is not None:
+            out[k] = r[k]
+    ev = r.get("ev")
+    if ev:
+        out["ev"] = [[int(m), t] for m, *rest in ev for t in [rest[0] if rest else ""]]
+    return out or None
+
+
+def _smart_snapshot(stocks, idx, paths_wanted):
+    age, age_state = _freshness(STATE["time"])
+    sector_names = []
+    sector_idx = {}
+    for r in stocks:
+        name = r.get("sector") or "OTHERS"
+        if name not in sector_idx:
+            sector_idx[name] = len(sector_names)
+            sector_names.append(name)
+    def _r2(v):
+        return round(float(v), 2) if isinstance(v, (int, float)) and v == v else v
+    rows = []
+    reads = {}
+    paths_out = {}
+    sources = {}
+    for r in stocks:
+        side = 1 if r.get("side") == "bull" else (-1 if r.get("side") == "bear" else 0)
+        liq = r.get("liq") or None
+        rows.append([r.get("sym", ""), sector_idx[r.get("sector") or "OTHERS"],
+                     _r2(r.get("ltp")), _r2(r.get("pct")), _r2(r.get("from_open")),
+                     _r2(r.get("disp")), side, r.get("rank"), _r2(r.get("trail")), liq])
+        if r.get("src"):
+            sources[str(r["src"])] = sources.get(str(r["src"]), 0) + 1
+        if isinstance(r.get("rank"), int) and r["rank"] <= 20 and r.get("side") in ("bull", "bear"):
+            slim = _slim_read(r.get("read"))
+            if slim:
+                reads[r.get("sym", "")] = slim
+            if paths_wanted and r.get("path"):
+                pts = [[int(m), _r2(v)] for m, v in r["path"][::3]]
+                if pts and r["path"][-1] != pts[-1]:
+                    pts.append([int(r["path"][-1][0]), _r2(r["path"][-1][1])])
+                paths_out[r.get("sym", "")] = pts
+    idx_out = {}
+    for k, v in idx.items():
+        entry = {kk: vv for kk, vv in v.items() if kk != "path"}
+        if isinstance(entry.get("bars"), list):
+            entry["bars"] = entry["bars"][-90:]
+        idx_out[k] = entry
+        if paths_wanted and v.get("path"):
+            pts = [[int(m), _r2(x)] for m, x in v["path"][::3]]
+            if pts and len(v["path"]) > 1 and v["path"][-1] != pts[-1]:
+                pts.append([int(v["path"][-1][0]), _r2(v["path"][-1][1])])
+            paths_out[k] = pts
+    slim_sectors = [{"name": s["name"], "pct": s["pct"], "up": s["up"], "down": s["down"], "n": s["n"]}
+                    for s in sectors_of(stocks)]
+    payload = {"time": STATE["time"], "age": age, "age_state": age_state,
+               "market": M.market_status(), "errors": STATE["errors"],
+               "indices": idx_out, "stocks": rows, "sectors": slim_sectors,
+               "sector_names": sector_names, "reads": reads, "sources": sources,
+               "smart": True,
+               "bull_n": sum(1 for r in rows if r[6] == 1), "bear_n": sum(1 for r in rows if r[6] == -1)}
+    if paths_wanted:
+        payload["paths"] = paths_out
+    return payload
+
+
+def snapshot(paths=True, brief=False, smart=False):
     """The terminal tape.
 
     brief=True is the hot-poll payload: quotes, sector breadth and top movers
     only -- no historical chart paths, no universe-wide classifications and no
-    full bull/bear ranking lists. Smart Money keeps using the full payload.
+    full bull/bear ranking lists. smart=True is Smart Money's routine refresh:
+    tuple rows, top-20 reads only, and downsampled paths for the top tiles only
+    when paths=True (the periodic resync); symbol chart detail stays lazy.
     """
     with LOCK:
         stocks = list(STATE["stocks"].values())
         idx = dict(STATE["indices"])
+    if smart:
+        return _smart_snapshot(stocks, idx, bool(paths))
     sectors = sectors_of(stocks)
+    age, age_state = _freshness(STATE["time"])
     if brief:
         ranked = sorted(stocks, key=lambda r: r.get("rank", 999))
         bull = [r["sym"] for r in ranked if r.get("side") == "bull" and r.get("sym")][:30]
         bear = [r["sym"] for r in ranked if r.get("side") == "bear" and r.get("sym")][:30]
         stocks = [{k: r[k] for k in BRIEF_STOCK_KEYS if k in r} for r in stocks]
         idx = {k: {kk: vv for kk, vv in v.items() if kk != "path"} for k, v in idx.items()}
-        return {"time": STATE["time"], "market": M.market_status(), "errors": STATE["errors"],
+        return {"time": STATE["time"], "age": age, "age_state": age_state,
+                "market": M.market_status(), "errors": STATE["errors"],
                 "indices": idx, "stocks": stocks, "sectors": sectors, "brief": True,
                 "bull": bull, "bear": bear}
     if not paths:
         stocks = [{k: v for k, v in r.items() if k != "path"} for r in stocks]
     else:
         stocks = [r if (r.get("side") in {"bull", "bear"} and r.get("rank", 999) <= 20) else {k: v for k, v in r.items() if k != "path"} for r in stocks]
-    return {"time": STATE["time"], "market": M.market_status(), "errors": STATE["errors"], "indices": idx, "stocks": stocks,
+    return {"time": STATE["time"], "age": age, "age_state": age_state,
+            "market": M.market_status(), "errors": STATE["errors"], "indices": idx, "stocks": stocks,
             "sectors": sectors, "bull": [r["sym"] for r in sorted(stocks, key=lambda r: r.get("rank", 999)) if r.get("side") == "bull"],
             "bear": [r["sym"] for r in sorted(stocks, key=lambda r: r.get("rank", 999)) if r.get("side") == "bear"]}
 
@@ -500,13 +594,7 @@ def pulse(path_points=60):
             continue
         path = [[int(m), round(float(v), 3)] for m, v in (r.get("path") or [])[-path_points:]]
         indices[k] = {"ltp": r.get("ltp"), "pct": r.get("pct"), "path": path, "delay": r.get("delay")}
-    age = None
-    try:
-        age = max(0, int((datetime.now(timezone.utc) - datetime.fromisoformat(stamp)).total_seconds()))
-    except (TypeError, ValueError):
-        pass
-    # honest freshness state next to the raw age: fresh <= 60s, delayed <= 10min, else stale
-    age_state = "fresh" if age <= 60 else ("delayed" if age <= 600 else "stale")
+    age, age_state = _freshness(stamp)
     return {"time": stamp, "age": age, "age_state": age_state, "market": M.market_status(),
             "indices": indices, "sectors": sectors_of(stocks)}
 

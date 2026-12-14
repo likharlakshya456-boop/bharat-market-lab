@@ -11,9 +11,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/palette.css">
 <link rel="stylesheet" href="/motion.css">
+<noscript><style>.rv{opacity:1!important;transform:none!important}.wm{opacity:1!important;transform:none!important}</style></noscript>
 <style>
 /* landing layout only — every colour comes from /palette.css */
 #hero-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.85}
+.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45;pointer-events:none}
 .hero .wrap{position:relative;z-index:1}
 html{scroll-behavior:smooth}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
@@ -136,7 +138,7 @@ h2 em{font-style:normal;color:var(--green)}
 /* cards */
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;transition:transform .2s ease,box-shadow .2s ease}
-.card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .card .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--indigo-100);color:var(--indigo);font:700 15px var(--mono);border:1px solid var(--indigo-200)}
 .card .ico.green{background:var(--green-100);color:var(--green-ink);border-color:var(--green-200)}
 .card h3{font-size:16.5px;margin:14px 0 6px;letter-spacing:-.3px}
@@ -225,7 +227,7 @@ h2 em{font-style:normal;color:var(--green)}
 /* gallery */
 .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
 .gcard{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#EFF3EE,#fff);cursor:zoom-in;transition:transform .2s,box-shadow .2s;margin:0}
-.gcard:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.gcard:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .gcard img{width:100%;aspect-ratio:16/10.6;object-fit:cover;object-position:top;background:#EFF3EE}
 .cta-card{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:26px;background:linear-gradient(135deg,#07231A,#0B3B2A 55%,#10503A);color:#fff;text-decoration:none;cursor:pointer;min-height:100%}
 .cta-card .cta-k{font:800 10px var(--mono);letter-spacing:1px;text-transform:uppercase;color:#8FD9AE}
@@ -333,6 +335,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   .srcrow{justify-content:center}
   .srcrow span{border-left:0;padding-left:0;white-space:nowrap}
   #hero-canvas{opacity:.30}
+  .hero-video{display:none}
   .hero .wrap>div:first-child{position:relative;z-index:1;padding:18px;border:1px solid rgba(220,228,218,.9);border-radius:16px;background:linear-gradient(180deg,rgba(247,248,244,.90),rgba(247,248,244,.80));box-shadow:0 18px 40px -28px rgba(8,37,26,.38)}
   .grid3,.gal,.fit-grid,.sd-grid{grid-template-columns:1fr}
   .stats{grid-template-columns:1fr 1fr}
@@ -374,7 +377,6 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       <a class="txt" href="/features.html">Features</a>
       <a class="txt" href="/tour.html">Tour</a>
       <a class="txt" href="/automation.html">Automation</a>
-      <a class="txt" href="/pricing.html">Pricing</a>
       <a class="txt" href="/about.html">About</a>
       <a class="txt" href="/contact.html">Contact</a>
     </nav>
@@ -387,7 +389,6 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     <a href="/features.html">Features</a>
     <a href="/tour.html">Tour</a>
     <a href="/automation.html">Automation</a>
-    <a href="/pricing.html">Pricing</a>
     <a href="/about.html">About</a>
     <a href="/contact.html">Contact</a>
   </nav>
@@ -397,6 +398,11 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
 
   <!-- HERO -->
   <section class="hero">
+    <!-- decorative generated contour loop (ops/make_hero_loop.py); fetched only
+         on capable desktop connections — see the gating script below. The
+         canvas underneath is the permanent fallback, so the hero never
+         depends on the video. -->
+    <video id="hero-video" class="hero-video" autoplay muted loop playsinline aria-hidden="true" tabindex="-1" disablepictureinpicture preload="metadata" data-src="/hero-loop.webm" data-poster="/hero-loop-poster.jpg"></video>
     <canvas id="hero-canvas" aria-hidden="true"></canvas>
     <div class="wrap">
       <div>
@@ -404,10 +410,10 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
         <h1 id="hero-h1">See the Indian market <em>clearly.</em> <span class="thin">Then decide calmly.</span></h1>
         <p class="lede">One terminal for Nifty, Bank Nifty and Sensex, sector breadth, smart-money structure, option chain, global cues and a paper-trading lab. Built India-first, from public data, on your own machine.</p>
         <div class="cta">
-          <a class="btn primary" href="/terminal.html">Open the live terminal <span class="arrow">→</span></a>
-          <a class="btn ghost" href="#pulse">See the market pulse</a>
+          <a class="btn primary" href="/terminal.html">Open the free terminal <span class="arrow">→</span></a>
+          <a class="btn ghost" href="/tour.html">Guided tour</a>
         </div>
-        <div class="note"><b>₹</b> Educational software · not investment advice</div>
+        <div class="note"><b>₹</b> Paper-only · educational software · no real orders · not investment advice</div>
         <div class="srcrow">
           <span>Upstox · NSE · Yahoo</span>
           <span>Public data, labelled</span>
@@ -603,12 +609,12 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           <figcaption class="cap"><b>Command centre</b><span>Home</span></figcaption>
         </figure>
         <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/intraday.jpg">
-          <img src="/shots/intraday.jpg" alt="Intraday lab" loading="eager" decoding="async">
+          <img src="/shots/intraday.jpg" alt="Intraday lab" loading="lazy" decoding="async">
           <span class="zoom">OPEN</span>
           <figcaption class="cap"><b>Intraday Lab</b><span>5-min structure</span></figcaption>
         </figure>
         <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/option.jpg">
-          <img src="/shots/option.jpg" alt="Option lab" loading="eager" decoding="async">
+          <img src="/shots/option.jpg" alt="Option lab" loading="lazy" decoding="async">
           <span class="zoom">OPEN</span>
           <figcaption class="cap"><b>Option Lab</b><span>PCR · Max Pain</span></figcaption>
         </figure>
@@ -783,7 +789,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       <div>
         <div class="brandline"><span class="mark">₹</span><b>BHARAT MARKET LAB</b></div>
         <p class="disc">Educational software, not investment advice. Patterns, backtests and paper trades are not recommendations. Market data comes from public sources and may be delayed. Every number is computed on this machine; you are responsible for your own decisions.</p>
-        <p class="fresh"><span id="syncBadge">Data sources: Upstox · NSE · Yahoo · Last sync: connecting…</span><span id="uptimeBadge">Session uptime 00:00</span><span>Updated 14 Dec 2026</span></p>
+        <p class="fresh"><span id="syncBadge">Data sources: Upstox · NSE · Yahoo · Last sync: connecting…</span><span id="uptimeBadge">Session uptime 00:00</span><span>Paper-only · MANUAL_ONLY</span></p>
       </div>
       <div>
         <h4>Product</h4>
@@ -791,7 +797,6 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           <li><a href="/features.html">Features</a></li>
           <li><a href="/tour.html">Screenshot tour</a></li>
           <li><a href="/automation.html">Daily automation</a></li>
-          <li><a href="/pricing.html">Pricing</a></li>
           <li><a href="/terminal.html">Open terminal</a></li>
         </ul>
       </div>
@@ -930,11 +935,15 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       prevLtp[k] = +r.ltp;
     });
 
-    var label = market === "open" ? "OPEN" : !Object.keys(idx).length ? "WARMING UP" : market === "pre-open" ? "PRE-OPEN" : market === "closed" ? "CLOSED" : "NO FEED";
-    st.className = "state " + (market === "open" && Object.keys(idx).length ? "open" : !Object.keys(idx).length ? "pre-open" : market === "pre-open" ? "pre-open" : "");
+    var ageState = (d && d.age_state) || (d && d.age != null ? (d.age <= 60 ? "fresh" : d.age <= 600 ? "delayed" : "stale") : null);
+    var label = !Object.keys(idx).length ? "WARMING UP" : market === "open" ? (ageState === "stale" ? "OPEN · STALE DATA" : "OPEN") : market === "pre-open" ? "PRE-OPEN" : market === "closed" ? "CLOSED" : "NO FEED";
+    st.className = "state " + (market === "open" && Object.keys(idx).length && ageState !== "stale" ? "open" : !Object.keys(idx).length ? "pre-open" : market === "pre-open" || ageState === "stale" ? "pre-open" : "");
     st.innerHTML = "<i></i>" + label;
     if(d && d.age != null){
-      age.textContent = (d.age <= 2 ? "just now" : d.age + "s ago") + (market === "open" ? " · live" : " · last print");
+      var ago = d.age <= 2 ? "just now" : d.age + "s ago";
+      age.textContent = market === "open"
+        ? (ageState === "fresh" ? "updated " + ago + " · live" : ageState === "delayed" ? "delayed · updated " + ago : "stale · last data " + ago + " — not live")
+        : "last print · updated " + ago;
     } else {
       age.textContent = "waiting for the first cycle";
     }
@@ -942,9 +951,9 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     var kicker = $("kicker"), kt = $("kicker-txt");
     if(kicker && kt){
       var isOpen = market === "open" && Object.keys(idx).length;
-      kicker.classList.toggle("live", isOpen);
+      kicker.classList.toggle("live", isOpen && ageState !== "delayed" && ageState !== "stale");
       kt.textContent = !Object.keys(idx).length ? "Feed warming up · no numbers yet" :
-        isOpen ? "Market open · live numbers" :
+        isOpen ? (ageState === "delayed" ? "Market open · data delayed" : ageState === "stale" ? "Market open · feed stale — last data shown" : "Market open · live numbers") :
         market === "pre-open" ? "Pre-open · last print shown" : "Market closed · last print shown";
     }
 
@@ -1103,7 +1112,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           '<p>The paper book is unreachable right now. No number is shown rather than a guessed one.</p>';
       });
   }
-  loadBook(); setInterval(loadBook, 60000);
+  loadBook(); setInterval(function(){ if(!document.hidden) loadBook(); }, 60000);
 
   /* footer session uptime */
   var sessionStart = Date.now();
@@ -1170,6 +1179,30 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     dlg.addEventListener("click", function(e){ if(e.target === dlg) close(); });
     document.addEventListener("keydown", function(e){ if(e.key === "Escape" && dlg.open) close(); });
   }
+
+  /* hero video: decorative enhancement only. Fetched solely when motion is
+     allowed, data is not being saved, the connection is not slow, and the
+     viewport is wide enough that a moving backdrop earns its bytes. The
+     canvas fallback stays underneath either way. */
+  (function(){
+    var hv = $("hero-video");
+    if(!hv) return;
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var conn = navigator.connection || {};
+    var slow = conn.saveData || /2g|3g/.test(conn.effectiveType || "");
+    if(reduced || slow || window.innerWidth <= 640){
+      hv.remove();   // never fetched; the canvas/poster-less hero is complete without it
+      return;
+    }
+    hv.poster = hv.getAttribute("data-poster");
+    hv.src = hv.getAttribute("data-src");
+    hv.addEventListener("error", function(){ hv.remove(); }, { once: true });
+    var p = hv.play();
+    if(p && p.catch) p.catch(function(){ hv.removeAttribute("autoplay"); });
+    document.addEventListener("visibilitychange", function(){
+      if(document.hidden) hv.pause(); else { var q = hv.play(); if(q && q.catch) q.catch(function(){}); }
+    });
+  })();
 
   var y = $("year"); if(y) y.textContent = new Date().getFullYear();
 })();

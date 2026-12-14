@@ -99,6 +99,77 @@ class PulseTests(unittest.TestCase):
                 for k, v in saved.items():
                     F.STATE[k] = v
 
+    def test_smart_snapshot_is_compact_and_sized(self):
+        """Smart Money's routine refresh must fit 250 KB raw / 100 KB gzipped,
+        carry tuple rows (no per-stock history), and keep reads only for the
+        top-20 tiles. Chart detail stays lazy on /api/sm/chart."""
+        import gzip
+        saved = {k: F.STATE[k] for k in ("stocks", "indices", "time", "errors")}
+        try:
+            with F.LOCK:
+                F.STATE["indices"] = {"NIFTY": {"ltp": 25900.0, "pct": 0.5, "from_open": 0.1,
+                                                "delay": 0, "expiry": "2026-12-15",
+                                                "bars": [[i, i, i, i] for i in range(240)],
+                                                "read": {"struct": {"dir": "bull", "type": "BOS"}},
+                                                "path": [[i, i * 0.1] for i in range(2400)]}}
+                F.STATE["stocks"] = {
+                    f"S{i}": {"sym": f"S{i}", "sector": "BANK" if i % 2 else "IT",
+                              "ltp": 100.0 + i, "pct": float((i % 9) - 4),
+                              "from_open": float((i % 7) - 3), "disp": float((i % 5) - 2),
+                              "side": "bull" if i % 2 else "bear", "rank": i,
+                              "trail": None, "liq": ["PDH"] if i % 11 == 0 else [],
+                              "src": "upstox",
+                              "bars": [[j, j, j, j, j] for j in range(240)],
+                              "read": {"struct": {"dir": "bull", "type": "BOS", "time": "09:20"},
+                                       "ob": {"dist_pct": -1.2}, "fvg": {"dist_pct": 0.4},
+                                       "ev": [[10, "BOS up"], [20, "sweep"]]},
+                              "path": [[j, j * 0.1] for j in range(240)]}
+                    for i in range(2400)}
+            snap = F.snapshot(paths=False, smart=True)
+            raw = json.dumps(snap, separators=(",", ":")).encode()
+            self.assertLess(len(raw), 250_000, f"smart payload {len(raw)} bytes exceeds budget")
+            self.assertLess(len(gzip.compress(raw, 6)), 100_000)
+            self.assertTrue(snap["smart"])
+            self.assertEqual(snap["age_state"], "fresh")
+            row = snap["stocks"][0]
+            self.assertIsInstance(row, list)
+            self.assertEqual(len(row), len(F.SMART_ROW_FIELDS))
+            self.assertEqual(snap["sector_names"][row[1]], "IT")  # S0 -> IT branch above
+            self.assertNotIn("paths", snap)
+            self.assertTrue(snap["reads"])
+            for slim in snap["reads"].values():
+                self.assertNotIn("bars", slim)
+            with_paths = F.snapshot(paths=True, smart=True)
+            self.assertIn("NIFTY", with_paths["paths"])
+            self.assertNotIn("S2399", with_paths["paths"])  # only top tiles carry history
+            self.assertLessEqual(len(with_paths["paths"]["NIFTY"]), 801)  # downsampled by 3
+        finally:
+            with F.LOCK:
+                for k, v in saved.items():
+                    F.STATE[k] = v
+
+    def test_snapshot_carries_freshness_labels(self):
+        snap = F.snapshot(paths=False)
+        self.assertIn(snap["age_state"], {"fresh", "delayed", "stale"})
+        brief = F.snapshot(paths=False, brief=True)
+        self.assertEqual(brief["age_state"], snap["age_state"])
+
+    def test_stale_and_delayed_transitions(self):
+        from datetime import timedelta
+        saved = F.STATE["time"]
+        try:
+            with F.LOCK:
+                F.STATE["time"] = (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat(timespec="seconds")
+            self.assertEqual(F.snapshot(paths=False, smart=True)["age_state"], "delayed")
+            with F.LOCK:
+                F.STATE["time"] = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat(timespec="seconds")
+            snap = F.snapshot(paths=False, smart=True)
+            self.assertEqual(snap["age_state"], "stale")
+            self.assertGreater(snap["age"], 600)
+        finally:
+            with F.LOCK:
+                F.STATE["time"] = saved
+
     def test_age_is_server_measured(self):
         self.assertIsInstance(self.real["age"], int)
         self.assertGreaterEqual(self.real["age"], 0)

@@ -60,7 +60,7 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
       <div class="pulse-card" data-index="BANKNIFTY"><div class="k">BANK NIFTY</div><div class="v">Loading…</div></div>
       <div class="pulse-card" data-index="SENSEX"><div class="k">SENSEX</div><div class="v">Loading…</div></div>
     </div>
-    <div class="session"><div class="state" id="market-state"><i></i><span>CONNECTING</span></div><div class="clock" id="ist-clock">--:--:-- IST</div><small id="market-date">Indian market time</small></div>
+    <div class="session"><div class="state" id="market-state" role="status" aria-live="polite"><i></i><span>CONNECTING</span></div><div class="clock" id="ist-clock">--:--:-- IST</div><small id="market-date">Indian market time</small></div>
   </div>
   <div class="command-bottom">
     <a class="navbtn" href="#global-host">Global Markets</a><a class="navbtn" href="#news-host">News Pulse</a><a class="navbtn" href="#smart-host">Smart Money</a><a class="navbtn" href="#intraday-host">Intraday Lab</a><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="#lab-host">Swing Lab</a><a class="navbtn" href="#health-host">Source Health</a>
@@ -237,7 +237,17 @@ function paintMarket(data) {
   const state = document.getElementById("market-state");
   const market = data.market || "closed";
   state.className = `state ${market}`;
-  state.querySelector("span").textContent = market === "open" ? "MARKET OPEN" : market === "pre-open" ? "PRE-OPEN" : "MARKET CLOSED";
+  let label = market === "open" ? "MARKET OPEN" : market === "pre-open" ? "PRE-OPEN" : "MARKET CLOSED";
+  // freshness in words, never colour alone: the brief payload carries a
+  // server-measured age_state, and the stamp is formatted in IST explicitly.
+  if (market === "open" && data.age_state === "delayed") label += ` · DELAYED ${data.age ?? "—"}s`;
+  else if (market === "open" && data.age_state === "stale") label += " · STALE — last data shown";
+  else if (market !== "open" && data.time) {
+    const t = new Date(data.time);
+    if (!isNaN(t)) label += " · last print " + new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false}).format(t) + " IST";
+  }
+  state.querySelector("span").textContent = label;
+  state.title = data.time ? `Data as of ${new Intl.DateTimeFormat("en-IN", {timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false}).format(new Date(data.time))} IST` : "";
   document.querySelectorAll(".pulse-card").forEach(card => {
     const row = data.indices?.[card.dataset.index];
     if (!row) return;

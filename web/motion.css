@@ -13,19 +13,23 @@ html.bml-motion body { animation: bml-page-in .55s cubic-bezier(.22,.8,.3,1) bot
 
 /* scroll reveal (landing + any page using motion.js) — kept short so copy
    is readable immediately on a fast scroll, even on mobile */
-.rv { opacity: 0; transform: translateY(18px); transition: opacity .42s ease, transform .42s cubic-bezier(.22,.8,.3,1); transition-delay: var(--rvd, 0s); }
-.rv.in { opacity: 1; transform: none; }
-.sec-head.rv { transition-duration: .3s; }
+/* hidden only when JS is actually running (html.bml-motion is added by
+   motion.js): with JS disabled or failed, every section is simply visible */
+.rv { transition: opacity .42s ease, transform .42s cubic-bezier(.22,.8,.3,1); transition-delay: var(--rvd, 0s); }
+html.bml-motion .rv { opacity: 0; transform: translateY(18px); }
+html.bml-motion .rv.in { opacity: 1; transform: none; }
+html.bml-motion .sec-head.rv { transition-duration: .3s; }
 @media (max-width: 640px) {
-  .rv { transform: translateY(10px); transition-duration: .28s; transition-delay: 0s; }
+  html.bml-motion .rv { transform: translateY(10px); }
+  .rv { transition-duration: .28s; transition-delay: 0s; }
 }
 
 /* animated card lift + gradient border sweep on hover */
-.lift { transition: transform .35s cubic-bezier(.22,.8,.3,1), box-shadow .35s ease; will-change: transform; }
-.lift:hover { transform: translateY(-5px); }
+.lift { transition: transform .25s cubic-bezier(.22,.8,.3,1), box-shadow .25s ease; will-change: transform; }
+.lift:hover { transform: translateY(-2px); }
 
 /* headline word stagger */
-.wm { display: inline-block; opacity: 0; transform: translateY(.5em) rotate(2deg); animation: bml-rise-in .45s cubic-bezier(.22,.8,.3,1) forwards; animation-delay: var(--wd, 0s); }
+.wm { display: inline-block; opacity: 0; transform: translateY(.35em); animation: bml-rise-in .4s cubic-bezier(.22,.8,.3,1) forwards; animation-delay: var(--wd, 0s); }
 
 /* marquee strip */
 .marquee { overflow: hidden; }

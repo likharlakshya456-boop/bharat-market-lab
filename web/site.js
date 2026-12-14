@@ -10,7 +10,6 @@
     ["features", "/features.html", "Features"],
     ["tour", "/tour.html", "Tour"],
     ["automation", "/automation.html", "Automation"],
-    ["pricing", "/pricing.html", "Pricing"],
     ["about", "/about.html", "About"],
     ["contact", "/contact.html", "Contact"]
   ];
@@ -63,7 +62,6 @@
               '<li><a href="/features.html">Features</a></li>' +
               '<li><a href="/tour.html">Screenshot tour</a></li>' +
               '<li><a href="/automation.html">Daily automation</a></li>' +
-              '<li><a href="/pricing.html">Pricing</a></li>' +
               '<li><a href="/terminal.html">Open terminal</a></li>' +
             "</ul></div>" +
             "<div><h4>Project</h4><ul>" +

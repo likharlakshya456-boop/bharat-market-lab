@@ -163,10 +163,53 @@ class SitePageTests(unittest.TestCase):
         self.assertIn('aria-expanded="false"', text)
         self.assertIn('aria-controls="mobileNav"', text)
         self.assertIn('id="mobileNav"', text)
-        for label in ("Home", "Features", "Tour", "Automation", "Pricing", "About", "Contact"):
+        for label in ("Home", "Features", "Tour", "Automation", "About", "Contact"):
             self.assertIn(f">{label}<", text)
+        # payments are deferred: no pricing entry point in the marketing chrome
+        self.assertNotIn("/pricing.html", text)
+        self.assertNotIn("/pricing.html", (self.WEB / "site.js").read_text())
         # at <=400px the compact Terminal CTA must stay in the sticky header
         self.assertIn('.top.btn.sm{display:inline-flex', text.replace(" ", ""))
+
+    def test_smart_money_polls_compact_with_honest_states(self):
+        text = (self.WEB / "smart.html").read_text()
+        # routine refresh is the compact smart feed, never the old 4s full snapshot
+        self.assertIn("/api/sm/live?smart=1&paths=0", text)
+        self.assertIn("/api/sm/live?smart=1&paths=1", text)
+        self.assertNotIn("setInterval(load, 4000)", text)
+        self.assertNotIn('fetch(full ? "/api/sm/live"', text)
+        # visibility-aware, single-flight, bounded backoff
+        self.assertIn("SM_BACKOFF_MAX_MS = 120000", text)
+        self.assertIn("SM_POLL_OPEN_MS = 12000", text)
+        self.assertIn("document.hidden", text)
+        self.assertIn("AbortController", text)
+        self.assertIn("normalizeSmart", text)
+        # freshness is stated in words, with a retry path and an empty state
+        for word in ("LIVE", "DELAYED", "STALE", "MARKET", "UNAVAILABLE"):
+            self.assertIn(word, text)
+        self.assertIn('id="sm-retry"', text)
+        self.assertIn('id="sm-empty"', text)
+        self.assertIn("/health.html", text)
+        # keyboard access to tiles/cards and a chart text summary
+        self.assertIn('role="button"', text)
+        self.assertIn('id="msum"', text)
+
+    def test_hero_video_is_optional_and_gated(self):
+        text = (self.WEB / "landing.html").read_text()
+        self.assertIn('id="hero-video"', text)
+        self.assertIn("muted", text)
+        self.assertIn("playsinline", text)
+        self.assertIn('aria-hidden="true" tabindex="-1"', text)
+        # fetched only through JS gating: reduced motion / save-data / small screens skip it
+        self.assertIn('data-src="/hero-loop.webm"', text)
+        self.assertIn("prefers-reduced-motion", text)
+        self.assertIn("saveData", text)
+        self.assertIn('id="hero-canvas"', text)  # canvas fallback always present
+        # no-JS visitors must still see every reveal section
+        self.assertIn("<noscript>", text)
+        self.assertIn(".rv{opacity:1!important", text)
+        gen = (Path(__file__).resolve().parent.parent / "ops" / "make_hero_loop.py").read_text()
+        self.assertIn("libvpx-vp9", gen)
 
     def test_landing_sector_preview_walkthrough_and_fit_sections(self):
         text = (self.WEB / "landing.html").read_text()
@@ -185,7 +228,8 @@ class SitePageTests(unittest.TestCase):
         # sync / uptime badges in the footer
         self.assertIn('id="syncBadge"', text)
         self.assertIn('id="uptimeBadge"', text)
-        self.assertIn("Updated 14 Dec 2026", text)
+        # no hardcoded "updated" date: the footer shows the live sync state instead
+        self.assertIn("Paper-only · MANUAL_ONLY", text)
 
     def test_landing_tour_grid_is_filled_and_dialog_has_headroom(self):
         text = (self.WEB / "landing.html").read_text()
