@@ -67,7 +67,7 @@ class PulseTests(unittest.TestCase):
         # the landing drawer previews a sector from these, so they must be
         # today's real movers from the same STATE, trimmed to three each
         self.assertEqual(secs["BANK"]["gainers"],
-                         [{"sym": "ICICIBANK", "pct": 2.0}, {"sym": "HDFCBANK", "pct": 1.0}, {"sym": "SBIN", "pct": -1.0}])
+                         [{"sym": "ICICIBANK", "pct": 2.0}, {"sym": "HDFCBANK", "pct": 1.0}])
         self.assertEqual(secs["BANK"]["losers"][0], {"sym": "SBIN", "pct": -1.0})
         self.assertLessEqual(len(secs["IT"]["gainers"]), 3)
 

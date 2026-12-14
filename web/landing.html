@@ -314,6 +314,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   .top .pill{margin-left:auto}
   .menu-btn{display:inline-flex}
   .hero .wrap{grid-template-columns:1fr;gap:40px}
+  .hero .wrap>div:first-child{position:relative;z-index:1;padding:18px;border:1px solid rgba(220,228,218,.9);border-radius:16px;background:linear-gradient(180deg,rgba(247,248,244,.90),rgba(247,248,244,.80));box-shadow:0 18px 40px -28px rgba(8,37,26,.38)}
   .grid3{grid-template-columns:1fr 1fr}
   .stats{grid-template-columns:1fr 1fr}
   .gal{grid-template-columns:1fr 1fr}
@@ -329,6 +330,8 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   .pill{display:none}
   .top .btn.sm{margin-left:auto}
   .mobile-nav{padding:10px 16px 14px}
+  .srcrow{justify-content:center}
+  .srcrow span{border-left:0;padding-left:0;white-space:nowrap}
   #hero-canvas{opacity:.30}
   .hero .wrap>div:first-child{position:relative;z-index:1;padding:18px;border:1px solid rgba(220,228,218,.9);border-radius:16px;background:linear-gradient(180deg,rgba(247,248,244,.90),rgba(247,248,244,.80));box-shadow:0 18px 40px -28px rgba(8,37,26,.38)}
   .grid3,.gal,.fit-grid,.sd-grid{grid-template-columns:1fr}
@@ -353,6 +356,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   .top .btn.sm{display:inline-flex;padding:7px 9px;font-size:12px;white-space:nowrap}
   .menu-btn{padding:7px 9px}
   .menu-btn .menu-label{display:none}
+  .mobile-nav{grid-template-columns:1fr;gap:6px}
   .hero .wrap>div:first-child{padding:14px}
 }
 </style>
@@ -593,42 +597,42 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       </div>
 
       <div class="gal" id="gal">
-        <figure class="gcard rv lift" data-full="/shots/home.jpg">
+        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/home.jpg">
           <img src="/shots/home.jpg" alt="Home dashboard" loading="eager" fetchpriority="high" decoding="async">
           <span class="zoom">OPEN</span>
           <figcaption class="cap"><b>Command centre</b><span>Home</span></figcaption>
         </figure>
-        <figure class="gcard rv lift" data-full="/shots/intraday.jpg">
+        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/intraday.jpg">
           <img src="/shots/intraday.jpg" alt="Intraday lab" loading="eager" decoding="async">
           <span class="zoom">OPEN</span>
           <figcaption class="cap"><b>Intraday Lab</b><span>5-min structure</span></figcaption>
         </figure>
-        <figure class="gcard rv lift" data-full="/shots/option.jpg">
+        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/option.jpg">
           <img src="/shots/option.jpg" alt="Option lab" loading="eager" decoding="async">
           <span class="zoom">OPEN</span>
           <figcaption class="cap"><b>Option Lab</b><span>PCR · Max Pain</span></figcaption>
         </figure>
-        <figure class="gcard rv lift" data-full="/shots/sector.jpg">
+        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/sector.jpg">
           <img src="/shots/sector.jpg" alt="Sector map" loading="lazy" decoding="async">
           <span class="zoom">OPEN</span>
           <figcaption class="cap"><b>Sector Map</b><span>Rotation</span></figcaption>
         </figure>
-        <figure class="gcard rv lift" data-full="/shots/global.jpg">
+        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/global.jpg">
           <img src="/shots/global.jpg" alt="Global markets" loading="lazy" decoding="async">
           <span class="zoom">OPEN</span>
           <figcaption class="cap"><b>Global Markets</b><span>Impact score</span></figcaption>
         </figure>
-        <figure class="gcard rv lift" data-full="/shots/smart.jpg">
+        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/smart.jpg">
           <img src="/shots/smart.jpg" alt="Smart money" loading="lazy" decoding="async">
           <span class="zoom">OPEN</span>
           <figcaption class="cap"><b>Smart Money</b><span>Order blocks</span></figcaption>
         </figure>
-        <figure class="gcard rv lift" data-full="/shots/lab.jpg">
+        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/lab.jpg">
           <img src="/shots/lab.jpg" alt="Swing lab" loading="lazy" decoding="async">
           <span class="zoom">OPEN</span>
           <figcaption class="cap"><b>Swing Lab</b><span>Signals · backtest</span></figcaption>
         </figure>
-        <figure class="gcard rv lift" data-full="/shots/control.jpg">
+        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/control.jpg">
           <img src="/shots/control.jpg" alt="Control centre" loading="lazy" decoding="async">
           <span class="zoom">OPEN</span>
           <figcaption class="cap"><b>Control Centre</b><span>Risk · settings</span></figcaption>
@@ -1146,6 +1150,16 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     gal.addEventListener("click", function(e){
       var card = e.target.closest(".gcard");
       if(!card || !card.getAttribute("data-full")) return; // CTA card navigates normally
+      img.src = card.getAttribute("data-full");
+      var a = card.querySelector("img");
+      img.alt = a ? a.alt : "Screenshot";
+      if(dlg.showModal) dlg.showModal(); else dlg.setAttribute("open","");
+    });
+    gal.addEventListener("keydown", function(e){
+      if(e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      var card = e.target.closest(".gcard");
+      if(!card || !card.getAttribute("data-full")) return;
       img.src = card.getAttribute("data-full");
       var a = card.querySelector("img");
       img.alt = a ? a.alt : "Screenshot";

@@ -254,6 +254,24 @@ class SitePageTests(unittest.TestCase):
         self.assertIn("ctrlChecklistGate", text)
         self.assertIn("Max risk ≤ 1% of equity", text)
 
+    def test_landing_gcards_are_keyboard_accessible(self):
+        text = (self.WEB / "landing.html").read_text()
+        # every screenshot card is focusable and opens the lightbox on Enter/Space
+        self.assertIn('role="button" tabindex="0"', text)
+        self.assertIn("gal.addEventListener(\"keydown\"", text)
+
+    def test_landing_tablet_hero_has_frosted_scrim(self):
+        text = (self.WEB / "landing.html").read_text()
+        self.assertIn("padding:18px;border:1px solid rgba(220,228,218,.9)", text)
+
+    def test_landing_mobile_srcrow_drops_dangling_pipe(self):
+        text = (self.WEB / "landing.html").read_text()
+        self.assertIn(".srcrow span{border-left:0;padding-left:0;white-space:nowrap}", text)
+
+    def test_landing_mobile_nav_single_column(self):
+        text = (self.WEB / "landing.html").read_text()
+        self.assertIn(".mobile-nav{grid-template-columns:1fr;gap:6px}", text)
+
     def test_tablet_header_actions_stay_flush_right(self):
         text = (self.WEB / "landing.html").read_text()
         # with the desktop nav hidden the first visible action must take the

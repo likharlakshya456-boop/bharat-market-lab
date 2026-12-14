@@ -444,9 +444,9 @@ def sectors_of(stocks):
             "up": sum(r["pct"] > 0 for r in v),
             "down": sum(r["pct"] < 0 for r in v),
             "n": len(v),
-            "gainers": slim(sorted(priced, key=lambda r: (-float(r["pct"]), str(r.get("sym", ""))))[:3]),
-            "losers": slim(sorted(priced, key=lambda r: (float(r["pct"]), str(r.get("sym", ""))))[:3]),
         })
+        out[-1]["gainers"] = slim(sorted([r for r in priced if r["pct"] > 0], key=lambda r: (-float(r["pct"]), str(r.get("sym", ""))))[:3])
+        out[-1]["losers"] = slim(sorted([r for r in priced if r["pct"] < 0], key=lambda r: (float(r["pct"]), str(r.get("sym", ""))))[:3])
     return sorted(out, key=lambda s: -s["pct"])
 
 
