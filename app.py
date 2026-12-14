@@ -3,7 +3,10 @@ Sector Map (sectors, the stocks inside, one stock up close) below, on one page.
 Run ./run.sh, then open http://localhost:8810.
 
 Two data engines run side by side: sm/ (the Smart Money tape) and sx/ (the Sector Map)."""
+import gzip
+import hmac
 import json
+import os
 import threading
 import time
 from datetime import datetime, timezone, timedelta
@@ -89,12 +92,20 @@ def current_user(handler):
     return row, token
 
 
-def send_json(handler, obj, code=200, cookie=None):
-    body = json.dumps(obj, default=str).encode()
+def send_json(handler, obj, code=200, cookie=None, cache="no-store"):
+    # compact separators keep large market payloads smaller with identical JSON
+    body = json.dumps(obj, default=str, separators=(",", ":")).encode()
+    accept = (getattr(handler, "headers", {}) or {}).get("Accept-Encoding", "") or ""
+    compressed = len(body) > 1024 and "gzip" in accept.lower()
+    if compressed:
+        body = gzip.compress(body, 6)
     try:
         handler.send_response(code)
         handler.send_header("Content-Type", "application/json")
-        handler.send_header("Cache-Control", "no-store")
+        handler.send_header("Cache-Control", cache)
+        if compressed:
+            handler.send_header("Content-Encoding", "gzip")
+            handler.send_header("Vary", "Accept-Encoding")
         handler.send_header("Content-Length", str(len(body)))
         if cookie:
             handler.send_header("Set-Cookie", cookie)
@@ -110,6 +121,85 @@ def session_cookie(token, max_age=30*86400, clear=False):
     if clear:
         return f"{SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"
     return f"{SESSION_COOKIE}={token}; Path=/; Max-Age={max_age}; HttpOnly; SameSite=Lax"
+
+
+# one checkout dedupe table for the process (double-click / retried create-order)
+_ORDER_DEDUPE = PAY.OrderDeduper()
+
+# ---------- SEO / canonical origin (environment-driven) ----------
+
+def public_origin():
+    """Production origin from PUBLIC_ORIGIN (e.g. https://indianmarketlive.com). Empty if unset."""
+    AL._load_env()
+    origin = (os.environ.get("PUBLIC_ORIGIN") or "").strip().rstrip("/")
+    return origin if origin.startswith(("https://", "http://")) else ""
+
+
+def seo_indexable():
+    """Indexable only when explicitly enabled AND a real https origin is configured.
+
+    Temporary tunnels and local runs therefore stay noindex by default.
+    """
+    AL._load_env()
+    return os.environ.get("SEO_INDEXABLE", "0") == "1" and public_origin().startswith("https://")
+
+
+def robots_header():
+    return None if seo_indexable() else "noindex, nofollow, noarchive"
+
+
+def file_freshness(path, stale_after_s=86400):
+    """Honest 'as of' metadata for cached research results (never implies live)."""
+    stat = path.stat()
+    age = max(0.0, time.time() - stat.st_mtime)
+    return {
+        "as_of": datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat(timespec="seconds"),
+        "age_days": round(age / 86400, 1),
+        "stale": age > stale_after_s,
+    }
+
+
+# ---------- alert administration (privacy) ----------
+
+ALERT_TOKEN_HEADER = "X-Alert-Token"
+
+
+def alert_access(handler, user_row):
+    """Who may administer alerts: a signed-in user, or the operator token.
+
+    Fails closed: with no session and no ALERTS_ADMIN_TOKEN configured,
+    nobody can read private alert details or change alert settings.
+    """
+    if user_row:
+        return True
+    expected = AL.admin_token()
+    got = (handler.headers.get(ALERT_TOKEN_HEADER) or "").strip()
+    return bool(expected and got and hmac.compare_digest(expected, got))
+
+
+def alert_status_payload(authorized):
+    """Public-safe alert status. Never the recipient, SMTP config or raw errors."""
+    return {
+        "enabled": bool(ALERT_WATCH["enabled"]),
+        "market": M.market_status(),
+        "delivery": "ready" if AL.delivery_ready() else "unavailable",
+        "recipient_configured": bool(AL.recipient()),
+        "sent_today": len(ALERT_WATCH["sent_today"]),
+        "last_check": ALERT_WATCH["last_check"],
+        "last_sent": ALERT_WATCH["last_sent"],
+        "last_error": bool(ALERT_WATCH["last_error"]),
+        "authorized": bool(authorized),
+    }
+
+
+def alert_send_result(res):
+    """Strip private details from an alert send result before it leaves the server."""
+    out = {"ok": bool(res.get("ok"))}
+    if res.get("via"):
+        out["via"] = res["via"]
+    if not out["ok"]:
+        out["error"] = AL.redact(res.get("error") or "email delivery failed")
+    return out
 
 
 # ---------- sectors ----------
@@ -640,7 +730,7 @@ def entry_ready_watcher(log=print, interval=120):
                         _save_alert_state()
                         log(f"entry-ready email: {len(fresh)} new setup(s) via {res.get('via')}")
                     else:
-                        ALERT_WATCH["last_error"] = res.get("error", "send failed")
+                        ALERT_WATCH["last_error"] = AL.redact(res.get("error") or "send failed")
                         log(f"entry-ready email failed: {ALERT_WATCH['last_error']}")
         except Exception as e:
             ALERT_WATCH["last_error"] = str(e)[:200]
@@ -665,10 +755,18 @@ class Handler(SimpleHTTPRequestHandler):
         # Local app: never let a browser serve a stale page after an update.
         if not self.path.startswith("/api/"):
             self.send_header("Cache-Control", "no-cache, must-revalidate")
+            # Temporary tunnels and local runs stay out of search engines;
+            # indexing requires SEO_INDEXABLE=1 plus a real https PUBLIC_ORIGIN.
+            robots = robots_header()
+            if robots:
+                self.send_header("X-Robots-Tag", robots)
+            origin = public_origin()
+            if origin:
+                self.send_header("Link", f'<{origin}{self.path.split("?")[0]}>; rel="canonical"')
         super().end_headers()
 
-    def send_json(self, obj, code=200, cookie=None):
-        return send_json(self, obj, code=code, cookie=cookie)
+    def send_json(self, obj, code=200, cookie=None, cache="no-store"):
+        return send_json(self, obj, code=code, cookie=cookie, cache=cache)
 
     def do_GET(self):
         u = urlparse(self.path)
@@ -676,9 +774,12 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             # Smart Money
             if u.path == "/api/sm/live":
-                return self.send_json(F.snapshot(paths=q.get("paths", "1") == "1"))
+                # public market data only -> short shared cache is safe
+                return self.send_json(F.snapshot(paths=q.get("paths", "1") == "1",
+                                                 brief=q.get("brief", "0") == "1"),
+                                      cache="public, max-age=2")
             if u.path == "/api/pulse":
-                return self.send_json(F.pulse())
+                return self.send_json(F.pulse(), cache="public, max-age=2")
             if u.path == "/api/sm/chart":
                 return self.send_json(F.chart(q.get("sym", "NIFTY").upper(), q.get("tf", "5m")))
             if u.path == "/api/sm/quote":
@@ -689,6 +790,16 @@ class Handler(SimpleHTTPRequestHandler):
             # Health of every feed
             if u.path == "/api/health":
                 return self.send_json(HM.snapshot(force=q.get("refresh") == "1"))
+            # Readiness probe for deployment monitors: 200 = serving fresh data,
+            # 503 = degraded, with the honest reason in the body.
+            if u.path == "/api/ready":
+                p = F.pulse()
+                age = p.get("age")
+                ok = age is not None and (p.get("market") != "open" or age < 300)
+                return self.send_json({"ok": bool(ok), "market": p.get("market"),
+                                       "feed_age_s": age, "age_state": p.get("age_state"),
+                                       "sectors": len(p.get("sectors") or [])},
+                                      200 if ok else 503)
             # Research note under the stock chart
             if u.path == "/api/research":
                 sym = q.get("sym", "").upper()
@@ -758,13 +869,15 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/strategy/sweep-choch":
                 return self.send_json(sweep_choch_payload())
             if u.path == "/api/alerts/status":
-                return self.send_json({**ALERT_WATCH, "to": AL.recipient(), "smtp": AL.configured(),
-                                       "market": M.market_status()})
+                row, _ = current_user(self)
+                return self.send_json(alert_status_payload(alert_access(self, row)))
             if u.path == "/api/backtest/sweep-choch":
                 try:
-                    return self.send_json(json.loads(BACKTEST_FILE.read_text()))
-                except Exception as e:
-                    return self.send_json({"error": f"backtest not built yet: {e}"}, 404)
+                    data = json.loads(BACKTEST_FILE.read_text())
+                    data.update(file_freshness(BACKTEST_FILE))
+                    return self.send_json(data)
+                except Exception:
+                    return self.send_json({"error": "backtest not built yet"}, 404)
             if u.path == "/api/engines/pipeline":
                 intel = E1.scan()
                 return self.send_json({
@@ -812,7 +925,7 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as e:
             import traceback
             traceback.print_exc()
-            return self.send_json({"error": str(e)}, 500)
+            return self.send_json({"error": "Internal server error"}, 500)
         if u.path in ("/", ""):
             # the website's front door; the terminal itself lives at /terminal.html
             self.path = "/landing.html"
@@ -860,6 +973,9 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.send_json({"ok": False, "error": "Unknown plan."}, 400)
                 if not PAY.configured():
                     return self.send_json({"ok": False, "error": "Payments are not configured on this server yet.", "configured": False}, 503)
+                cached = _ORDER_DEDUPE.get(row["id"], plan["id"])
+                if cached:
+                    return self.send_json({**cached, "idempotent_replay": True})
                 try:
                     order = PAY.create_order(amount_paise=plan["amount_paise"], currency="INR",
                                              receipt=f"bml_{row['id'][:8]}_{int(time.time())}",
@@ -867,8 +983,10 @@ class Handler(SimpleHTTPRequestHandler):
                     AC.record_payment(AC.db(), user_id=row["id"], plan=plan["id"], amount_inr=plan["price_inr"],
                                       currency="INR", status="created", provider="razorpay",
                                       order_id=order.get("id", ""), note="order created")
-                    return self.send_json({"ok": True, "order": order, "key_id": PAY.KEY_ID(), "plan": plan,
-                                           "user": {"name": row["name"], "email": row["email"]}})
+                    payload = {"ok": True, "order": order, "key_id": PAY.KEY_ID(), "plan": plan,
+                               "user": {"name": row["name"], "email": row["email"]}}
+                    _ORDER_DEDUPE.put(row["id"], plan["id"], payload)
+                    return self.send_json(payload)
                 except Exception as e:
                     return self.send_json({"ok": False, "error": str(e)}, 400)
             if u.path == "/api/payments/verify":
@@ -921,14 +1039,29 @@ class Handler(SimpleHTTPRequestHandler):
                 risk = float(body.get("risk", 1.0))
                 return self.send_json(P.run_agent_scan(capital=cap, risk_pct=risk, auto_execute=True))
             if u.path == "/api/alerts/email":
-                sym = body.get("sym", "")
-                subj = body.get("subject", f"5m RSI 90+ Alert: {sym}")
-                msg = body.get("body", "")
-                return self.send_json(AL.send(subj, msg))
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                row, _ = current_user(self)
+                if not alert_access(self, row):
+                    return self.send_json({"ok": False, "error": "Admin access required to send alerts."}, 403)
+                sym = str(body.get("sym", ""))[:20]
+                subj = str(body.get("subject") or f"5m RSI 90+ Alert: {sym}")[:160]
+                msg = str(body.get("body", ""))[:4000]
+                return self.send_json(alert_send_result(AL.send(subj, msg)))
             if u.path == "/api/alerts/toggle":
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                row, _ = current_user(self)
+                if not alert_access(self, row):
+                    return self.send_json({"ok": False, "error": "Admin access required to change alerts."}, 403)
                 ALERT_WATCH["enabled"] = bool(body.get("enabled", not ALERT_WATCH["enabled"]))
                 return self.send_json({"ok": True, "enabled": ALERT_WATCH["enabled"]})
             if u.path == "/api/alerts/entry-ready":
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                row, _ = current_user(self)
+                if not alert_access(self, row):
+                    return self.send_json({"ok": False, "error": "Admin access required to send alerts."}, 403)
                 payload = sweep_choch_payload()
                 body_text, syms = entry_ready_email_body(payload)
                 if body.get("dry_run"):
@@ -936,18 +1069,19 @@ class Handler(SimpleHTTPRequestHandler):
                                            "symbols": syms, "body": body_text})
                 stamp = M.now_ist().strftime("%d %b %H:%M IST")
                 subj = f"Bharat Market Lab: {len(syms)} entry-ready CHoCH setup(s) - {stamp}"
-                res = AL.send(subj, body_text)
+                raw = AL.send(subj, body_text)
+                res = alert_send_result(raw)
                 res.update({"count": len(syms), "symbols": syms})
-                if res.get("ok") and syms:
+                if raw.get("ok") and syms:
                     ALERT_WATCH["sent_today"] = sorted(set(ALERT_WATCH["sent_today"]) | set(syms))
-                    ALERT_WATCH["last_sent"] = f"{stamp} · {len(syms)} setup(s) via {res.get('via')}"
+                    ALERT_WATCH["last_sent"] = f"{stamp} · {len(syms)} setup(s) via {raw.get('via')}"
                     _save_alert_state()
                 return self.send_json(res)
             return self.send_json({"error": "Not found"}, 404)
         except Exception as e:
             import traceback
             traceback.print_exc()
-            return self.send_json({"error": str(e)}, 500)
+            return self.send_json({"error": "Internal server error"}, 500)
 
 
 def boot():

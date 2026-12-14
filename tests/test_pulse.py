@@ -5,6 +5,7 @@ sector breadth, a trimmed sparkline path and a server-measured age. If it ever
 drifts from the dashboard, the landing page and the terminal would disagree —
 which is the one thing a data-honest site cannot do.
 """
+import json
 import sys
 import unittest
 from datetime import datetime, timezone
@@ -70,6 +71,33 @@ class PulseTests(unittest.TestCase):
                          [{"sym": "ICICIBANK", "pct": 2.0}, {"sym": "HDFCBANK", "pct": 1.0}])
         self.assertEqual(secs["BANK"]["losers"][0], {"sym": "SBIN", "pct": -1.0})
         self.assertLessEqual(len(secs["IT"]["gainers"]), 3)
+
+    def test_brief_snapshot_fits_the_hot_poll_budget(self):
+        """The terminal's 12s poll must stay under 250 KB uncompressed."""
+        saved = {k: F.STATE[k] for k in ("stocks", "indices", "time", "errors")}
+        try:
+            with F.LOCK:
+                F.STATE["indices"] = {"NIFTY": {"ltp": 25900.0, "pct": 0.5,
+                                               "path": [[i, i * 0.1] for i in range(2400)]}}
+                F.STATE["stocks"] = {
+                    f"S{i}": {"sym": f"S{i}", "sector": "BANK", "ltp": 100.0 + i,
+                              "pct": float((i % 9) - 4), "chg_pct": float((i % 7) - 3),
+                              "value_cr": float(i), "side": "bull" if i % 2 else "bear",
+                              "rank": i, "path": [[j, j * 0.1] for j in range(240)],
+                              "mcap": 123456789, "above50": True, "vol_ratio": 1.23,
+                              "near_high": False}
+                    for i in range(2400)}
+            brief = F.snapshot(paths=False, brief=True)
+            size = len(json.dumps(brief, default=str).encode())
+            self.assertLess(size, 250_000, f"brief payload {size} bytes exceeds the 250 KB budget")
+            self.assertTrue(brief["brief"])
+            self.assertTrue(all("path" not in s for s in brief["stocks"]))
+            self.assertNotIn("path", brief["indices"]["NIFTY"])
+            self.assertLessEqual(len(brief["bull"]), 30)
+        finally:
+            with F.LOCK:
+                for k, v in saved.items():
+                    F.STATE[k] = v
 
     def test_age_is_server_measured(self):
         self.assertIsInstance(self.real["age"], int)

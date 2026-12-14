@@ -450,15 +450,33 @@ def sectors_of(stocks):
     return sorted(out, key=lambda s: -s["pct"])
 
 
-def snapshot(paths=True):
+BRIEF_STOCK_KEYS = ("sym", "sector", "ltp", "pct", "chg_pct", "value_cr")
+
+
+def snapshot(paths=True, brief=False):
+    """The terminal tape.
+
+    brief=True is the hot-poll payload: quotes, sector breadth and top movers
+    only -- no historical chart paths, no universe-wide classifications and no
+    full bull/bear ranking lists. Smart Money keeps using the full payload.
+    """
     with LOCK:
         stocks = list(STATE["stocks"].values())
         idx = dict(STATE["indices"])
+    sectors = sectors_of(stocks)
+    if brief:
+        ranked = sorted(stocks, key=lambda r: r.get("rank", 999))
+        bull = [r["sym"] for r in ranked if r.get("side") == "bull" and r.get("sym")][:30]
+        bear = [r["sym"] for r in ranked if r.get("side") == "bear" and r.get("sym")][:30]
+        stocks = [{k: r[k] for k in BRIEF_STOCK_KEYS if k in r} for r in stocks]
+        idx = {k: {kk: vv for kk, vv in v.items() if kk != "path"} for k, v in idx.items()}
+        return {"time": STATE["time"], "market": M.market_status(), "errors": STATE["errors"],
+                "indices": idx, "stocks": stocks, "sectors": sectors, "brief": True,
+                "bull": bull, "bear": bear}
     if not paths:
         stocks = [{k: v for k, v in r.items() if k != "path"} for r in stocks]
     else:
         stocks = [r if (r.get("side") in {"bull", "bear"} and r.get("rank", 999) <= 20) else {k: v for k, v in r.items() if k != "path"} for r in stocks]
-    sectors = sectors_of(stocks)
     return {"time": STATE["time"], "market": M.market_status(), "errors": STATE["errors"], "indices": idx, "stocks": stocks,
             "sectors": sectors, "bull": [r["sym"] for r in sorted(stocks, key=lambda r: r.get("rank", 999)) if r.get("side") == "bull"],
             "bear": [r["sym"] for r in sorted(stocks, key=lambda r: r.get("rank", 999)) if r.get("side") == "bear"]}
@@ -487,7 +505,10 @@ def pulse(path_points=60):
         age = max(0, int((datetime.now(timezone.utc) - datetime.fromisoformat(stamp)).total_seconds()))
     except (TypeError, ValueError):
         pass
-    return {"time": stamp, "age": age, "market": M.market_status(), "indices": indices, "sectors": sectors_of(stocks)}
+    # honest freshness state next to the raw age: fresh <= 60s, delayed <= 10min, else stale
+    age_state = "fresh" if age <= 60 else ("delayed" if age <= 600 else "stale")
+    return {"time": stamp, "age": age, "age_state": age_state, "market": M.market_status(),
+            "indices": indices, "sectors": sectors_of(stocks)}
 
 
 def quote(sym):

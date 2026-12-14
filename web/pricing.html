@@ -98,7 +98,7 @@
             <li>Email/alert workflow setup support</li>
             <li>Supports the project’s development</li>
           </ul>
-          <div class="act"><button class="btn primary" id="buyPro" type="button">Get Pro — ₹999</button></div>
+          <div class="act"><button class="btn primary" id="buyPro" type="button" disabled aria-disabled="true" title="Loading payment status…">Get Pro — ₹999</button></div>
           <div class="note">Secure checkout by Razorpay. You’ll sign in with Google first.</div>
         </article>
 
@@ -112,7 +112,7 @@
             <li>Early access to new labs</li>
             <li>Supports the project’s development</li>
           </ul>
-          <div class="act"><button class="btn ghost" id="buyYear" type="button">Get Pro Yearly — ₹7,999</button></div>
+          <div class="act"><button class="btn ghost" id="buyYear" type="button" disabled aria-disabled="true" title="Loading payment status…">Get Pro Yearly — ₹7,999</button></div>
           <div class="note">Billed once a year. Cancel anytime by not renewing.</div>
         </article>
       </div>
@@ -165,6 +165,17 @@
     status.textContent = msg;
     status.className = 'status-line' + (cls ? ' ' + cls : '');
   }
+  function setBuyEnabled(on){
+    ['buyPro','buyYear'].forEach(function(id){
+      var b = document.getElementById(id);
+      if(!b) return;
+      b.disabled = !on;
+      b.setAttribute('aria-disabled', String(!on));
+      b.style.opacity = on ? '1' : '.55';
+      b.style.cursor = on ? 'pointer' : 'not-allowed';
+      b.title = on ? '' : 'Payments are temporarily unavailable - use Contact for manual activation.';
+    });
+  }
   function esc(s){ return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 
   function renderUser(){
@@ -214,7 +225,8 @@
       var d = r.data || {};
       paymentConfigured = !!(d.payment && d.payment.configured);
       initGoogle();
-      if(!paymentConfigured) setStatus('Payments not configured on this server yet (safe mode). You can still sign in; use Contact for manual activation.', 'warn');
+      setBuyEnabled(paymentConfigured);
+      if(!paymentConfigured) setStatus('Payments are temporarily unavailable (safe mode). You can still sign in; use Contact for manual activation.', 'warn');
       else if(!user) setStatus('Sign in to buy a plan.', '');
       else setStatus('Signed in. You can buy a plan.', 'ok');
     }).catch(function(){ setStatus('Could not load account config.', 'err'); initGoogle(); });
@@ -252,6 +264,7 @@
   });
 
   function buy(plan){
+    if(!paymentConfigured){ setStatus('Payments are temporarily unavailable. Use Contact for manual activation.', 'warn'); return; }
     if(!user){ setStatus('Sign in with Google first, then buy.', 'warn'); window.scrollTo({top: document.querySelector('.account-box').offsetTop - 90, behavior:'smooth'}); return; }
     setStatus('Creating secure order…', '');
     api('/api/payments/create-order', {method:'POST', body: JSON.stringify({plan: plan})}).then(function(r){

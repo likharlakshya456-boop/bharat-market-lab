@@ -151,7 +151,12 @@ def status():
             )
     except urllib.error.HTTPError as e:
         body = e.read().decode(errors="ignore")[:200]
-        out["error"] = f"HTTP {e.code}: {body}"
+        if e.code == 401:
+            # explicit re-authentication state; never echo the provider body
+            out["auth_error"] = True
+            out["error"] = "Dhan authentication failed (401). Refresh DHAN_ACCESS_TOKEN in .env."
+        else:
+            out["error"] = f"HTTP {e.code}: {body}"
         return out
     except Exception as e:
         out["error"] = str(e)
@@ -184,7 +189,9 @@ def account(force=False):
     numbers match the broker statement exactly. Never places or modifies an order.
     """
     now = time.time()
-    if not force and _ACCT_CACHE["data"] and now - _ACCT_CACHE["at"] < _ACCT_TTL:
+    # a failing auth is cached much longer: retrying a 401 every 10s is pointless
+    ttl = 300 if (_ACCT_CACHE["data"] or {}).get("auth_error") else _ACCT_TTL
+    if not force and _ACCT_CACHE["data"] and now - _ACCT_CACHE["at"] < ttl:
         return dict(_ACCT_CACHE["data"])
 
     cid, tok = _creds()
@@ -260,6 +267,9 @@ def account(force=False):
 
     if errors:
         out["errors"] = errors
+        if any("401" in msg or "Unauthorized" in msg for msg in errors.values()):
+            out["auth_error"] = True
+            out["error"] = "Dhan authentication failed (401). Refresh DHAN_ACCESS_TOKEN in .env."
     realised = out.get("realised") or 0.0
     unrealised = sum(p["unrealised"] for p in out["positions"])
     out["summary"] = {

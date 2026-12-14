@@ -11,6 +11,8 @@ import hashlib
 import hmac
 import json
 import os
+import threading
+import time
 from urllib.request import Request, urlopen
 
 KEY_ID = lambda: (os.environ.get("RAZORPAY_KEY_ID") or "").strip()
@@ -79,3 +81,29 @@ def verify_webhook(body_bytes, signature):
         return False
     expected = hmac.new(secret.encode(), body_bytes, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, (signature or "").strip())
+
+
+class OrderDeduper:
+    """Replays a recent create-order result instead of creating duplicates.
+
+    A double-clicked or retried checkout must not open two gateway orders for
+    the same user and plan. Scoped to this server process, which is the only
+    process serving the app; entries expire after `ttl` seconds.
+    """
+
+    def __init__(self, ttl=120):
+        self.ttl = ttl
+        self._lock = threading.Lock()
+        self._recent = {}
+
+    def get(self, user_id, plan_id):
+        with self._lock:
+            rec = self._recent.get((user_id, plan_id))
+            if rec and time.time() - rec[0] < self.ttl:
+                return rec[1]
+            self._recent.pop((user_id, plan_id), None)
+            return None
+
+    def put(self, user_id, plan_id, payload):
+        with self._lock:
+            self._recent[(user_id, plan_id)] = (time.time(), payload)

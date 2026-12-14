@@ -1,6 +1,7 @@
 import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -57,6 +58,16 @@ class PaymentConfigTests(unittest.TestCase):
             for k, v in old.items():
                 if v is not None:
                     os.environ[k] = v
+
+    def test_order_dedupe_replays_and_expires(self):
+        dd = PAY.OrderDeduper(ttl=0.05)
+        self.assertIsNone(dd.get("u1", "pro"))
+        dd.put("u1", "pro", {"ok": True, "order": {"id": "order_1"}})
+        self.assertEqual(dd.get("u1", "pro")["order"]["id"], "order_1")
+        self.assertIsNone(dd.get("u1", "pro_year"))   # different plan
+        self.assertIsNone(dd.get("u2", "pro"))        # different user
+        time.sleep(0.08)
+        self.assertIsNone(dd.get("u1", "pro"))        # expired
 
     def test_signature_verification(self):
         old = {k: os.environ.get(k) for k in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET")}

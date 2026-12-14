@@ -249,9 +249,12 @@ function paintMarket(data) {
   renderVolumeLeaders();
 }
 
+let _pulseBusy = false, _pulseTimer = null, _pulseDelay = 12000;
 async function updatePulse() {
+  if (_pulseBusy || document.hidden) return;   // never duplicate or poll a hidden tab
+  _pulseBusy = true;
   try {
-    const data = await (await fetch("/api/sm/live?paths=0", {cache:"no-store"})).json();
+    const data = await (await fetch("/api/sm/live?paths=0&brief=1", {cache:"no-store"})).json();
     if (!data.indices || !Object.keys(data.indices).length) {
       // after the close the live payload is empty; the quote route still has the last print
       const syms = ["NIFTY", "BANKNIFTY", "SENSEX"];
@@ -267,9 +270,21 @@ async function updatePulse() {
       });
     }
     paintMarket(data);
+    _pulseDelay = 12000;
   }
-  catch (_) { document.getElementById("market-state").querySelector("span").textContent = "DATA RETRYING"; }
+  catch (_) {
+    document.getElementById("market-state").querySelector("span").textContent = "DATA RETRYING";
+    _pulseDelay = Math.min(_pulseDelay * 2, 120000);   // back off on errors
+  }
+  finally {
+    _pulseBusy = false;
+    clearTimeout(_pulseTimer);
+    if (!document.hidden) _pulseTimer = setTimeout(updatePulse, _pulseDelay);
+  }
 }
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) { clearTimeout(_pulseTimer); updatePulse(); }
+});
 
 function calculateRisk() {
   const capital = Math.max(0, +document.getElementById("capital").value || 0);
@@ -294,7 +309,7 @@ document.getElementById("risk-close").onclick = () => riskPanel.classList.remove
 riskPanel.onclick = event => { if (event.target === riskPanel) riskPanel.classList.remove("on"); };
 document.addEventListener("keydown", event => { if (event.key === "Escape") riskPanel.classList.remove("on"); });
 document.querySelectorAll(".risk-body input").forEach(input => input.addEventListener("input", calculateRisk));
-updateClock(); setInterval(updateClock, 1000); updatePulse(); setInterval(updatePulse, 12000);
+updateClock(); setInterval(updateClock, 1000); updatePulse();
 
 async function mount(hostId, url) {
   const html = await (await fetch(url, {cache: "no-store"})).text();
@@ -428,6 +443,7 @@ async function loadBacktest() {
     el.innerHTML = `<b style="color:#12211A;">Backtest</b> · ${d.trades} trades · ${d.win_pct}% win · avg `
       + `<b style="color:${neg ? '#DC2645' : '#0B8A4B'};">${d.avg_r}R</b> · PF ${d.profit_factor ?? '∞'} · max DD ${d.max_dd_r}R`
       + ` <span style="color:#5C6B62;">(5m · Nifty 100 · ${d.period_from}→${d.period_to} · costs ${d.avg_cost_r}R/trade)</span>`
+      + (d.as_of ? ` <span style="color:${d.stale ? '#D97706' : '#5C6B62'};">· as of ${String(d.as_of).slice(0,10)} (${d.age_days}d old${d.stale ? ', stale' : ''})</span>` : '')
       + (f ? ` <span style="color:#D97706;">· backtest slice |move|≥1%: ${f.trades} trades, ${f.avg_r}R avg</span>` : '')
       + `<div style="color:${neg ? '#D97706' : '#5C6B62'};margin-top:2px;">${neg
         ? 'After Indian costs the raw edge is negative — treat these setups as discretionary, not a system.'
@@ -436,33 +452,48 @@ async function loadBacktest() {
 }
 loadBacktest();
 
+let _alertsAuthorized = false;
+function _alertHeaders(extra) {
+  const h = Object.assign({}, extra || {});
+  const tok = sessionStorage.getItem('bml_alert_token');
+  if (tok) h['X-Alert-Token'] = tok;
+  return h;
+}
 async function loadAlertStatus() {
   const btn = document.getElementById('sc-auto-btn');
   const el = document.getElementById('sc-backtest');
   if (!btn) return;
   try {
-    const d = await (await fetch('/api/alerts/status')).json();
-    btn.textContent = d.enabled ? 'Auto: ON' : 'Auto: OFF';
-    btn.style.background = d.enabled ? '#065f46' : '#C3CFC2';
-    btn.title = `To ${d.to} · market ${d.market} · sent today: ${(d.sent_today || []).length}`
+    const d = await (await fetch('/api/alerts/status', {headers: _alertHeaders()})).json();
+    _alertsAuthorized = !!d.authorized;
+    btn.textContent = !d.authorized ? 'Auto: locked' : (d.enabled ? 'Auto: ON' : 'Auto: OFF');
+    btn.style.background = !d.authorized ? '#8A9690' : (d.enabled ? '#065f46' : '#C3CFC2');
+    btn.title = `market ${d.market} · delivery ${d.delivery} · sent today: ${d.sent_today}`
       + (d.last_sent ? ` · last: ${d.last_sent}` : '')
-      + (d.last_error ? ` · error: ${d.last_error}` : '');
-    if (el && !el.dataset.alertline) {
-      el.dataset.alertline = '1';
+      + (d.last_error ? ' · last delivery failed' : '')
+      + (d.authorized ? '' : ' · admin access required');
+    let line = el ? el.querySelector('.sc-auto-line') : null;
+    if (el && !line) {
+      line = document.createElement('div'); line.className = 'sc-auto-line';
+      line.style.cssText = 'color:#5C6B62;margin-top:2px;';
+      el.appendChild(line);
     }
-    const line = el ? (el.querySelector('.sc-auto-line') || (() => {
-      const s = document.createElement('div'); s.className = 'sc-auto-line';
-      s.style.cssText = 'color:#5C6B62;margin-top:2px;';
-      el.appendChild(s); return s;
-    })()) : null;
-    if (line) line.textContent = `Auto-email ${d.enabled ? 'on' : 'off'} → ${d.to} · market ${d.market}`
-      + ` · sent today: ${(d.sent_today || []).length}` + (d.last_error ? ` · ${d.last_error}` : '');
+    if (line) line.textContent = !d.authorized
+      ? `Auto-email locked · market ${d.market} · admin access required`
+      : `Auto-email ${d.enabled ? 'on' : 'off'} · market ${d.market} · sent today: ${d.sent_today}`
+        + (d.last_error ? ' · last delivery failed' : '');
   } catch (e) {}
 }
 
 async function toggleAutoAlerts() {
+  if (!_alertsAuthorized) {
+    const tok = prompt('Admin token for alerts (ALERTS_ADMIN_TOKEN):');
+    if (!tok) return;
+    sessionStorage.setItem('bml_alert_token', tok.trim());
+  }
   try {
-    const d = await (await fetch('/api/alerts/toggle', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'})).json();
+    const d = await (await fetch('/api/alerts/toggle', {method: 'POST', headers: _alertHeaders({'Content-Type': 'application/json'}), body: '{}'})).json();
+    if (!d.ok) { sessionStorage.removeItem('bml_alert_token'); alert(d.error || 'Admin access required.'); }
     await loadAlertStatus();
   } catch (e) {}
 }
@@ -475,8 +506,8 @@ async function emailEntryReady() {
   if (btn) { btn.disabled = true; btn.textContent = '✉ Sending…'; }
   if (st) st.textContent = '';
   try {
-    const d = await (await fetch('/api/alerts/entry-ready', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'})).json();
-    if (st) st.textContent = d.ok ? `Sent ${d.count} setup(s) via ${d.via} → ${d.to}` : `Failed: ${d.error || 'unknown'}`;
+    const d = await (await fetch('/api/alerts/entry-ready', {method: 'POST', headers: _alertHeaders({'Content-Type': 'application/json'}), body: '{}'})).json();
+    if (st) st.textContent = d.ok ? `Sent ${d.count} setup(s) via ${d.via}` : `Failed: ${d.error || 'unknown'}`;
     if (st) st.style.color = d.ok ? '#0B8A4B' : '#DC2645';
   } catch (e) {
     if (st) { st.textContent = 'Send failed: ' + e.message; st.style.color = '#DC2645'; }
@@ -502,9 +533,9 @@ function checkRsi90Alerts(hot) {
       if ('Notification' in window && Notification.permission === 'granted') {
         new Notification(`🔥 5m RSI 90+ Alert: ${s.sym}`, { body: msg });
       }
-      fetch('/api/alerts/email', {
+      if (_alertsAuthorized) fetch('/api/alerts/email', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: _alertHeaders({'Content-Type': 'application/json'}),
         body: JSON.stringify({ sym: s.sym, subject: `🔥 5m RSI 90+ Alert: ${s.sym}`, body: msg })
       }).catch(() => {});
     }

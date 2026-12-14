@@ -254,6 +254,20 @@ class SitePageTests(unittest.TestCase):
         self.assertIn("ctrlChecklistGate", text)
         self.assertIn("Max risk ≤ 1% of equity", text)
 
+    def test_tool_fragments_have_title_and_h1(self):
+        pages = (("option", "Option Lab"), ("global", "Global Markets"), ("health", "Source Health"),
+                 ("intraday", "Intraday Lab"), ("control", "Control Centre"), ("news", "News Pulse"))
+        for name, heading in pages:
+            text = (self.WEB / f"{name}.html").read_text()
+            self.assertIn(f"<title>{heading} · Bharat Market Lab</title>", text, name)
+            self.assertIn(f">{heading}</h1>", text, name)
+
+    def test_pricing_ctas_disabled_until_payments_configured(self):
+        text = (self.WEB / "pricing.html").read_text()
+        self.assertIn('id="buyPro" type="button" disabled aria-disabled="true"', text)
+        self.assertIn('id="buyYear" type="button" disabled aria-disabled="true"', text)
+        self.assertIn("setBuyEnabled(paymentConfigured);", text)
+
     def test_landing_gcards_are_keyboard_accessible(self):
         text = (self.WEB / "landing.html").read_text()
         # every screenshot card is focusable and opens the lightbox on Enter/Space
