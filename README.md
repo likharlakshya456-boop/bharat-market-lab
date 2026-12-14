@@ -46,6 +46,16 @@ The terminal ships with a six-page marketing site, served by the same server and
 
 The contact form is full-stack but honest: messages are validated, rate-limited per IP and appended to `data/contact_messages.jsonl`; an email is also attempted only when a mail channel is configured, and the reply says which happened. No third-party form service is involved.
 
+## Always-live site
+
+On this Mac the site is kept reachable by LaunchAgents (`com.bharatmarketlab.server`, `.tunnel`, `.awake`, `.autotrader`, all `KeepAlive` + `RunAtLoad`) plus `ops/live_watchdog.py` (every minute; run by the venv Python because a launchd-spawned bash cannot read files under `~/Downloads` due to TCC): it restarts the local server if down, restarts the Cloudflare tunnel if the public URL stops answering, and writes the current public URL to `data/live-url.txt`. The tunnel currently used is a Cloudflare **quick tunnel**, so its `*.trycloudflare.com` address is random and changes whenever the tunnel restarts — the watchdog keeps the site up and always records the live address, but it cannot make the address permanent.
+
+For a permanent address (e.g. `indianmarketlive.com`):
+
+1. Register the domain (any registrar), then add it as a zone in a Cloudflare account (free plan is enough).
+2. On this Mac run `cloudflared tunnel login` and approve in the browser (creates `~/.cloudflared/cert.pem`).
+3. Create a named tunnel and route DNS to it, add an ingress rule `indianmarketlive.com -> http://localhost:8810`, and point the `com.bharatmarketlab.tunnel` LaunchAgent at `cloudflared tunnel run <name>` instead of `--url`. The watchdog then monitors the fixed domain.
+
 ## Data and privacy
 
 - The server binds to `127.0.0.1`; this is a local app, not a GitHub Pages site. No broker account, paid API key, or order execution is required.
