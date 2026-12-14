@@ -48,13 +48,36 @@ The contact form is full-stack but honest: messages are validated, rate-limited 
 
 ## Always-live site
 
-On this Mac the site is kept reachable by LaunchAgents (`com.bharatmarketlab.server`, `.tunnel`, `.awake`, `.autotrader`, all `KeepAlive` + `RunAtLoad`) plus `ops/live_watchdog.py` (every minute; run by the venv Python because a launchd-spawned bash cannot read files under `~/Downloads` due to TCC): it restarts the local server if down, restarts the Cloudflare tunnel if the public URL stops answering, and writes the current public URL to `data/live-url.txt`. The tunnel currently used is a Cloudflare **quick tunnel**, so its `*.trycloudflare.com` address is random and changes whenever the tunnel restarts — the watchdog keeps the site up and always records the live address, but it cannot make the address permanent.
+On this Mac the site is kept reachable by LaunchAgents (`com.bharatmarketlab.server`, `.tunnel`, `.awake`, `.autotrader`, all `KeepAlive` + `RunAtLoad`) plus `ops/live_watchdog.py` (every minute; run by the venv Python because a launchd-spawned bash cannot read files under `~/Downloads` due to TCC): it restarts the local server if down, restarts the Cloudflare tunnel if the public URL stops answering, and writes the current public URL to `data/live-url.txt`.
 
-For a permanent address (e.g. `indianmarketlive.com`):
+### Currently: quick tunnel (random address)
 
-1. Register the domain (any registrar), then add it as a zone in a Cloudflare account (free plan is enough).
-2. On this Mac run `cloudflared tunnel login` and approve in the browser (creates `~/.cloudflared/cert.pem`).
-3. Create a named tunnel and route DNS to it, add an ingress rule `indianmarketlive.com -> http://localhost:8810`, and point the `com.bharatmarketlab.tunnel` LaunchAgent at `cloudflared tunnel run <name>` instead of `--url`. The watchdog then monitors the fixed domain.
+The tunnel currently used is a Cloudflare **quick tunnel**, so its `*.trycloudflare.com` address is random and changes whenever the tunnel restarts — the watchdog keeps the site up and always records the live address in `data/live-url.txt`, but it cannot make the address permanent.
+
+### Permanent address (fixed domain)
+
+To get a fixed URL such as `https://indianmarketlive.com/`, do these **three one-time steps yourself** (steps 1–2 need you; step 3 is automated):
+
+1. **Register the domain** (e.g. `indianmarketlive.com`) at any registrar, then add it as a zone in a Cloudflare account (free plan is enough).
+2. **On this Mac, run `cloudflared tunnel login`** and approve in your browser. This creates `~/.cloudflared/cert.pem` so `cloudflared` can authenticate with Cloudflare.
+3. **Run the setup script:**
+   ```bash
+   bash ops/setup_named_tunnel.sh indianmarketlive.com
+   ```
+   This creates the named tunnel `bharat-market-lab`, routes DNS (`<domain> → tunnel`), and writes the domain to `data/tunnel-domain.txt`.
+
+Then **switch the tunnel LaunchAgent** to the named-tunnel mode:
+
+```bash
+launchctl bootout gui/$(id -u)/com.bharatmarketlab.tunnel
+cp ~/Library/LaunchAgents/com.bharatmarketlab.tunnel.plist ~/Library/LaunchAgents/com.bharatmarketlab.tunnel.plist.quick.bak
+cp ops/com.bharatmarketlab.tunnel.named.plist ~/Library/LaunchAgents/com.bharatmarketlab.tunnel.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.bharatmarketlab.tunnel.plist
+```
+
+From then on the watchdog health-checks `https://<your-domain>/` every 60 seconds and restarts `com.bharatmarketlab.tunnel` (now running `cloudflared tunnel run bharat-market-lab`) if it ever stops answering. The address stays fixed across restarts.
+
+To revert to the quick tunnel, restore `com.bharatmarketlab.tunnel.plist.quick.bak` and delete `data/tunnel-domain.txt`.
 
 ## Data and privacy
 

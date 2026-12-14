@@ -24,6 +24,7 @@ from pathlib import Path
 
 REPO = Path("/Users/lakshyalikhar/Downloads/bharat-market-lab-repo")
 URL_FILE = REPO / "data" / "live-url.txt"
+DOMAIN_FILE = REPO / "data" / "tunnel-domain.txt"
 LOG_FILE = REPO / "data" / "watchdog.log"
 TUNNEL_LOG = REPO / "data" / "tunnel.err.log"
 LOCK_DIR = REPO / "data" / ".watchdog.lock"
@@ -124,10 +125,34 @@ def run():
             return 1
         log("local server back up")
 
-    # 2) public tunnel -- accept either the newest URL in the tunnel log
-    #    or the recorded one. (Checking only the recorded one caused
-    #    restart churn whenever the tunnel had rotated but the file
-    #    was stale.)
+    # 2) public tunnel -- named tunnel (data/tunnel-domain.txt) takes
+    #    precedence over quick tunnel.
+    domain = ""
+    try:
+        domain = DOMAIN_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        pass
+
+    if domain:
+        target = f"https://{domain}/"
+        if http_code(target, 10) == "200":
+            return 0  # named tunnel healthy
+
+        log(f"public tunnel failing (named domain {domain}) -- "
+            f"restarting com.bharatmarketlab.tunnel")
+        kickstart("com.bharatmarketlab.tunnel")
+        # Named tunnel is fixed-address; no URL parsing needed. Poll
+        # patiently for ~3 minutes until the edge accepts it.
+        for _ in range(60):
+            time.sleep(3)
+            if http_code(target, 8) == "200":
+                log(f"LIVE {target}")
+                return 0
+        log("named tunnel did not come up within ~3 minutes")
+        return 1
+
+    # Quick-tunnel fallback: accept either the newest URL in the tunnel log
+    # or the recorded one.
     recorded = ""
     try:
         recorded = URL_FILE.read_text(encoding="utf-8").strip()
