@@ -126,7 +126,7 @@ class SitePageTests(unittest.TestCase):
     WEB = Path(__file__).resolve().parent.parent / "web"
 
     def test_pages_exist_with_chrome(self):
-        for name in ("landing", "features", "tour", "automation", "about", "contact"):
+        for name in ("landing", "features", "tour", "automation", "pricing", "about", "contact"):
             p = self.WEB / f"{name}.html"
             self.assertTrue(p.exists(), f"{name}.html missing")
             text = p.read_text()
@@ -134,7 +134,7 @@ class SitePageTests(unittest.TestCase):
             self.assertTrue("<footer" in text or 'id="site-footer"' in text, f"{name}: no footer")
 
     def test_new_pages_use_shared_site_assets(self):
-        for name in ("features", "tour", "automation", "about", "contact"):
+        for name in ("features", "tour", "automation", "pricing", "about", "contact"):
             text = (self.WEB / f"{name}.html").read_text()
             self.assertIn('id="site-header"', text, f"{name}: no header slot")
             self.assertIn("/site.js", text, f"{name}: site.js not loaded")
@@ -144,12 +144,74 @@ class SitePageTests(unittest.TestCase):
         text = (self.WEB / "landing.html").read_text()
         self.assertIn("/palette.css", text)
         palette = (self.WEB / "palette.css").read_text()
-        for token in ("--indigo: #4F46E5", "--green: #0B8A4B", "--red: #DC2645",
-                      "--amber: #D97706", "--bg: #F5F7FB"):
+        # project palette: deep market green + deep market red identity,
+        # with semantic data colours kept separate from the brand hues
+        for token in ("--forest:", "--forest-ink:", "--crimson:", "--crimson-ink:",
+                      "--green:", "--red:", "--amber:", "--bg:",
+                      "--up: var(--green)", "--down: var(--red)"):
             self.assertIn(token, palette)
+        # old names are aliases so no page can drift back to blue/saffron
+        self.assertIn("--indigo: var(--forest)", palette)
+        self.assertIn("--saffron: var(--crimson)", palette)
         # data colour must be semantic, not a second decorative theme
         for helper in (".up {", ".down {", ".flat {"):
             self.assertIn(helper, palette)
+
+    def test_landing_has_accessible_mobile_nav_and_terminal_cta(self):
+        text = (self.WEB / "landing.html").read_text()
+        self.assertIn('id="menuBtn"', text)
+        self.assertIn('aria-expanded="false"', text)
+        self.assertIn('aria-controls="mobileNav"', text)
+        self.assertIn('id="mobileNav"', text)
+        for label in ("Home", "Features", "Tour", "Automation", "Pricing", "About", "Contact"):
+            self.assertIn(f">{label}<", text)
+        # at <=400px the compact Terminal CTA must stay in the sticky header
+        self.assertIn('.top.btn.sm{display:inline-flex', text.replace(" ", ""))
+
+    def test_landing_sector_preview_walkthrough_and_fit_sections(self):
+        text = (self.WEB / "landing.html").read_text()
+        # interactive sector preview drawer (top gainers/losers from /api/pulse)
+        self.assertIn('id="sectorDrawer"', text)
+        self.assertIn('id="sdGainers"', text)
+        self.assertIn('id="sdLosers"', text)
+        self.assertIn("aria-controls=\"sectorDrawer\"", text)
+        # 3-step sample walkthrough
+        for step in ("panel-spot", "panel-check", "panel-log"):
+            self.assertIn(f'id="{step}"', text)
+        self.assertIn('role="tablist"', text)
+        # who this is for / not for
+        self.assertIn("Tip-seekers or auto-trading bots", text)
+        self.assertIn("MANUAL_ONLY by construction", text)
+        # sync / uptime badges in the footer
+        self.assertIn('id="syncBadge"', text)
+        self.assertIn('id="uptimeBadge"', text)
+        self.assertIn("Updated 14 Dec 2026", text)
+
+    def test_landing_tour_grid_is_filled_and_dialog_has_headroom(self):
+        text = (self.WEB / "landing.html").read_text()
+        # the 9th tile is the live-terminal CTA, so the 3-column row is complete
+        self.assertIn('data-cta="terminal"', text)
+        self.assertIn("Open the live terminal", text)
+        # lightbox close button sits in dialog padding, never over the screenshot
+        self.assertIn("padding:54px18px18px", text.replace(" ", ""))
+        self.assertIn("max-height:calc(86vh-72px)", text.replace(" ", ""))
+
+    def test_motion_reveal_and_lazy_images_wake_early(self):
+        js = (self.WEB / "motion.js").read_text()
+        self.assertIn('rootMargin: "200px 0px 200px 0px"', js)
+        self.assertIn('rootMargin: "600px 0px 600px 0px"', js)
+        css = (self.WEB / "motion.css").read_text()
+        self.assertIn(".sec-head.rv", css)
+
+    def test_no_page_drifts_back_to_the_old_blue_or_orange(self):
+        banned = ("#4F46E5", "#7C3AED", "#E8752D", "#3D5BD9", "#12243A", "#0E1C2E",
+                  "rgba(232,117,45", "rgba(61,91,217", "rgba(79,70,229")
+        for path in sorted(self.WEB.glob("*.html")) + sorted(self.WEB.glob("*.css")):
+            if path.name == "palette.css":
+                continue
+            text = path.read_text()
+            for bad in banned:
+                self.assertNotIn(bad, text, f"{path.name}: old brand colour {bad}")
 
     def test_shots_referenced_exist(self):
         text = (self.WEB / "tour.html").read_text()

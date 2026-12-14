@@ -1,46 +1,78 @@
 /* Bharat Market Lab — one palette for the whole website.
-   These are the terminal's own colours (web/index.html), named by meaning so a
-   page can never drift into a second, prettier set of numbers. The rule:
+   These are the terminal's own colours, named by meaning so a page can never
+   drift into a second, prettier set of numbers. The rule:
 
-     indigo  = the product / structure / navigation
-     violet  = gradient accent only, never data
-     green   = an advance, a pass, a verified state
-     red     = a decline, a failed probe  (never decoration)
-     amber   = caution, pending, pre-open
-     slate   = neutral text and rules
+     forest green = the product / structure / navigation / primary action
+     crimson red  = the Indian-market accent (eyebrows, section numbers, emphasis)
+     green        = an advance, a pass, a verified state   (data only)
+     red          = a decline, a failed probe              (data only)
+     amber        = caution, pending, pre-open
+     slate-green  = neutral text and rules
 
+   The two brand hues are deliberately darker than the two data hues, so a
+   green button never reads as "up" and a red label never reads as "down".
    Data colour is used for data. If a number has no value, it stays grey. */
 :root {
-  --bg: #F5F7FB;
+  --bg: #F7F8F4;
   --panel: #FFFFFF;
-  --panel-2: #FBFCFE;
-  --ink: #0F172A;
-  --muted: #475569;
-  --soft: #5B6B82;
-  --line: #D9E1EC;
-  --line2: #E7ECF4;
+  --panel-2: #FAFBF6;
+  --ink: #12211A;
+  --muted: #44514A;
+  --soft: #5C6B62;
+  --line: #DCE4DA;
+  --line2: #E9EEE6;
 
-  --indigo: #4F46E5;
-  --violet: #7C3AED;
-  --green: #0B8A4B;
-  --red: #DC2645;
+  /* brand — deep market green */
+  --forest: #0B5F44;
+  --forest-ink: #07402E;
+  --forest-2: #127A56;
+  --forest-3: #10503A;
+  --forest-dark: #08251A;
+  --forest-100: #E9F4EE;
+  --forest-200: #CBE5D7;
+
+  /* accent — deep market red */
+  --crimson: #A8172A;
+  --crimson-ink: #7E1020;
+  --crimson-100: #FBEDEE;
+  --crimson-200: #F1C9CE;
+
+  /* explicit aliases (new code should use these) */
+  --brand: var(--forest);
+  --brand-ink: var(--forest-ink);
+  --accent: var(--crimson);
+  --accent-ink: var(--crimson-ink);
+
+  /* compatibility names kept so every existing page picks up the new hues */
+  --indigo: var(--forest);
+  --indigo-ink: var(--forest-ink);
+  --indigo-100: var(--forest-100);
+  --indigo-200: var(--forest-200);
+  --violet: var(--forest-2);
+  --navy: var(--forest-dark);
+  --navy-2: var(--forest-3);
+  --saffron: var(--crimson);
+  --saffron-ink: var(--crimson-ink);
+  --saffron-100: var(--crimson-100);
+  --saffron-200: var(--crimson-200);
+
+  /* data — never decoration */
+  --green: #0A8A4B;
+  --red: #D93A4A;
   --amber: #D97706;
 
   /* darker inks for small text on tints (contrast, not new hues) */
-  --green-ink: #0B6B3A;
-  --red-ink: #9B1B30;
+  --green-ink: #0A6B3A;
+  --red-ink: #A12A38;
   --amber-ink: #8A4B00;
-  --indigo-ink: #3730A3;
 
   /* tints */
-  --indigo-100: #EEF0FF;
-  --indigo-200: #E0E3FF;
   --green-100: #EFFAF3;
   --green-200: #BFE7CE;
-  --red-100: #FEF3F4;
-  --red-200: #F6CBD2;
-  --amber-100: #FFF7E8;
-  --amber-200: #F3DDB4;
+  --red-100: #FFF3F4;
+  --red-200: #F6CDD2;
+  --amber-100: #FFF8EB;
+  --amber-200: #F3DFB6;
 
   /* semantic aliases used by live data */
   --up: var(--green);
@@ -51,8 +83,8 @@
   --mono: "JetBrains Mono", monospace;
   --sans: "Inter Tight", Inter, system-ui, sans-serif;
   --display: "Barlow Condensed", "Inter Tight", sans-serif;
-  --shadow: 0 20px 50px -24px rgba(15, 23, 42, .30);
-  --shadow-lg: 0 30px 70px -34px rgba(15, 23, 42, .38);
+  --shadow: 0 20px 50px -24px rgba(8, 37, 26, .28);
+  --shadow-lg: 0 30px 70px -34px rgba(8, 37, 26, .36);
 }
 
 /* value helpers — apply to a number, never to a heading */

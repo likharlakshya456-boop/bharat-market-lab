@@ -17,13 +17,22 @@
 
 <main>
   <section class="page-hero">
+    <canvas id="hero-canvas" aria-hidden="true"></canvas>
     <div class="site-wrap">
       <div class="eyebrow"><span class="n">01 /</span> Automation</div>
-      <h1 class="page">A trading day, automated. <em>On paper.</em> <span class="thin">With the whole account, and the risk kept separate.</span></h1>
+      <h1 class="page" data-stagger>A trading day, automated. <em>On paper.</em> <span class="thin">With the whole account, and the risk kept separate.</span></h1>
       <p class="lede">One local process screens the F&amp;O universe, deploys the full account as equal notional into the names that pass, manages exits every two minutes, and flattens everything at 15:15 IST. No leverage, no overnight risk, no broker order.</p>
       <div class="hero-actions">
         <a class="btn primary" href="/control.html">See the paper book <span class="arrow">→</span></a>
         <a class="btn ghost" href="#guardrails">Guardrails</a>
+      </div>
+    </div>
+  
+    <div class="ticker">
+      <div class="marquee">
+        <div class="mq-track">
+          <span><b>09:15</b> open</span><span>deploy after <b>09:20</b></span><span><b>15:15</b> flatten</span><span>no overnight positions</span><span class="warn"><i>●</i> MANUAL_ONLY</span><span><b>09:15</b> open</span><span>deploy after <b>09:20</b></span><span><b>15:15</b> flatten</span><span>no overnight positions</span><span class="warn"><i>●</i> MANUAL_ONLY</span>
+        </div>
       </div>
     </div>
   </section>
@@ -99,12 +108,12 @@
         </table>
       </div>
       <div class="grid g2" style="margin-top:18px">
-        <div class="card rv">
+        <div class="card rv lift">
           <h3>Sizing, worked</h3>
           <p>Say equity is ₹1,00,000 with nothing open and 4 names pass. Budget = ₹1,00,000 − ₹0 = ₹1,00,000 → ₹25,000 notional each. Quantity = floor(25,000 ÷ entry). The rupee risk per name is the distance to its structural stop × quantity — separate from the notional, and visible in the book.</p>
           <div class="meta">Illustrative arithmetic · not a forecast</div>
         </div>
-        <div class="card rv">
+        <div class="card rv lift">
           <h3>Why full capital, not full risk</h3>
           <p>Full-capital mode means the <em>notional</em> is fully deployed; it does not mean every rupee is at risk. Because each stop sits at a structural level, the money actually exposed is the stop distance, not the position size. That distinction is printed on the Control Centre.</p>
           <div class="meta">Notional ≠ risk</div>

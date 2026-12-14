@@ -423,12 +423,31 @@ def next_expiry(key):
 
 
 def sectors_of(stocks):
-    """Sector breadth from the live rows: mean move, advancers, decliners, count."""
+    """Sector breadth from the live rows: mean move, advancers, decliners, count.
+
+    Also carries each sector's top-three gainers/decliners (symbol + today's %)
+    so the landing page can preview a sector without downloading the full tape.
+    """
     secs = {}
     for r in stocks:
         secs.setdefault(r["sector"], []).append(r)
-    return sorted([{"name": k, "pct": round(float(np.mean([r["pct"] for r in v])), 2), "up": sum(r["pct"] > 0 for r in v),
-                    "down": sum(r["pct"] < 0 for r in v), "n": len(v)} for k, v in secs.items()], key=lambda s: -s["pct"])
+
+    def slim(rows):
+        return [{"sym": r.get("sym"), "pct": round(float(r["pct"]), 2)} for r in rows]
+
+    out = []
+    for k, v in secs.items():
+        priced = [r for r in v if r.get("pct") is not None]
+        out.append({
+            "name": k,
+            "pct": round(float(np.mean([r["pct"] for r in v])), 2),
+            "up": sum(r["pct"] > 0 for r in v),
+            "down": sum(r["pct"] < 0 for r in v),
+            "n": len(v),
+            "gainers": slim(sorted(priced, key=lambda r: (-float(r["pct"]), str(r.get("sym", ""))))[:3]),
+            "losers": slim(sorted(priced, key=lambda r: (float(r["pct"]), str(r.get("sym", ""))))[:3]),
+        })
+    return sorted(out, key=lambda s: -s["pct"])
 
 
 def snapshot(paths=True):

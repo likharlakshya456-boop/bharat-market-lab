@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing · Bharat Market Lab</title>
+<meta name="description" content="Simple pricing for Bharat Market Lab. Free terminal + paper trading. Pro supports the project. Google sign-in and Razorpay checkout.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B5F44'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='monospace' font-weight='700'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/palette.css">
+<link rel="stylesheet" href="/motion.css">
+<link rel="stylesheet" href="/site.css">
+<style>
+.price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}
+.price-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0}
+.price-card.featured{border-color:var(--indigo-200);background:linear-gradient(180deg,var(--indigo-100),#fff 38%)}
+.price-card .plan{font:800 11px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--indigo)}
+.price-card h3{font:800 30px/1 var(--sans);letter-spacing:-1px;margin:14px 0 4px}
+.price-card h3 small{font-size:14px;font-weight:700;color:var(--soft);letter-spacing:0}
+.price-card .desc{color:var(--muted);font-size:13.5px;line-height:1.6;margin:10px 0 16px}
+.price-card ul{list-style:none;margin:0;padding:0;display:grid;gap:9px;flex:1}
+.price-card li{display:flex;gap:10px;font-size:13px;color:var(--muted);line-height:1.5}
+.price-card li:before{content:"▸";color:var(--green);font:700 12px var(--mono);flex:none;margin-top:1px}
+.price-card .act{margin-top:18px}
+.price-card .btn{width:100%;justify-content:center}
+.price-card .note{margin-top:10px;font-size:11px;color:var(--soft);line-height:1.5}
+.account-box{margin-top:34px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:start}
+.account-box h3{margin:0 0 6px;font:800 22px var(--sans);letter-spacing:-.5px}
+.account-box p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
+.who{margin-top:14px;display:flex;align-items:center;gap:12px}
+.who img{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#F1F4EF;object-fit:cover}
+.who .meta b{display:block;font-size:14px}
+.who .meta span{display:block;font:600 11px var(--mono);color:var(--soft);margin-top:3px}
+.badge-plan{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 9px;font:800 10px var(--mono);letter-spacing:.6px;text-transform:uppercase;background:var(--indigo-100);color:var(--indigo-ink);border:1px solid var(--indigo-200)}
+.badge-plan.free{background:#F1F4EF;color:var(--soft);border-color:var(--line)}
+.signin-panel{border:1px solid var(--line);border-radius:13px;padding:18px;background:var(--panel-2)}
+.signin-panel h4{margin:0 0 6px;font:800 14px var(--sans)}
+.signin-panel p{margin:0 0 14px;font-size:12.5px;color:var(--muted);line-height:1.6}
+#googleBtn{min-height:44px}
+.status-line{margin-top:12px;font-size:12px;line-height:1.55;color:var(--soft);min-height:18px}
+.status-line.ok{color:var(--green-ink)}
+.status-line.err{color:var(--red-ink)}
+.status-line.warn{color:var(--amber-ink)}
+.mini{font:600 10.5px var(--mono);color:var(--soft);line-height:1.7;margin-top:14px}
+.mini b{color:var(--ink)}
+@media(max-width:900px){.price-grid{grid-template-columns:1fr}.account-box{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-page="pricing">
+<div id="site-header"></div>
+
+<main>
+  <section class="page-hero">
+    <canvas id="hero-canvas" aria-hidden="true"></canvas>
+    <div class="site-wrap">
+      <div class="eyebrow"><span class="n">06 /</span> Pricing</div>
+      <h1 class="page" data-stagger>Simple pricing. <em>Honest value.</em> <span class="thin">The terminal is free to use.</span></h1>
+      <p class="lede">The live terminal and paper trading are free. Pro supports the project and unlocks the full-capital automation controls and priority workflow. No fake "signals", no guaranteed returns — just the tool.</p>
+    </div>
+  
+    <div class="ticker">
+      <div class="marquee">
+        <div class="mq-track">
+          <span><i>●</i> free terminal</span><span>Pro <b>₹999</b>/mo</span><span>Razorpay checkout</span><span>Google sign-in</span><span class="warn"><i>●</i> no guaranteed returns</span><span><i>●</i> free terminal</span><span>Pro <b>₹999</b>/mo</span><span>Razorpay checkout</span><span>Google sign-in</span><span class="warn"><i>●</i> no guaranteed returns</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect tight">
+    <div class="site-wrap">
+      <div class="price-grid rv" id="priceGrid">
+        <article class="price-card lift">
+          <div class="plan">Free</div>
+          <h3>₹0 <small>/ forever</small></h3>
+          <p class="desc">Everything you need to read the market and practise on paper.</p>
+          <ul>
+            <li>Live terminal — all 10 pages</li>
+            <li>NIFTY / BANK NIFTY / SENSEX + 23-sector breadth</li>
+            <li>Paper trading with real quotes &amp; costs</li>
+            <li>Full trade history (stored locally on this server)</li>
+            <li>Public data, delays/failures labelled</li>
+          </ul>
+          <div class="act"><a class="btn ghost" href="/terminal.html">Open the terminal</a></div>
+          <div class="note">No card. No account required to view the terminal.</div>
+        </article>
+
+        <article class="price-card featured lift">
+          <div class="plan">Pro · recommended</div>
+          <h3>₹999 <small>/ month</small></h3>
+          <p class="desc">For serious paper-traders who want the full automation workflow.</p>
+          <ul>
+            <li>Everything in Free</li>
+            <li>Full-capital paper automation controls</li>
+            <li>Priority scan + deeper history window</li>
+            <li>Email/alert workflow setup support</li>
+            <li>Supports the project’s development</li>
+          </ul>
+          <div class="act"><button class="btn primary" id="buyPro" type="button">Get Pro — ₹999</button></div>
+          <div class="note">Secure checkout by Razorpay. You’ll sign in with Google first.</div>
+        </article>
+
+        <article class="price-card lift">
+          <div class="plan">Pro yearly</div>
+          <h3>₹7,999 <small>/ year</small></h3>
+          <p class="desc">Two months free. Best if you use the lab daily.</p>
+          <ul>
+            <li>Everything in Pro</li>
+            <li>2 months free vs monthly</li>
+            <li>Early access to new labs</li>
+            <li>Supports the project’s development</li>
+          </ul>
+          <div class="act"><button class="btn ghost" id="buyYear" type="button">Get Pro Yearly — ₹7,999</button></div>
+          <div class="note">Billed once a year. Cancel anytime by not renewing.</div>
+        </article>
+      </div>
+
+      <div class="account-box rv">
+        <div>
+          <h3>Your account</h3>
+          <p>Sign in with Google to buy a plan and keep your plan attached to your email. We only store your name, email and picture — no Google password ever touches this server.</p>
+          <div id="accountArea" class="who" style="display:none">
+            <img id="accPic" alt="" src="">
+            <div class="meta">
+              <b id="accName"></b>
+              <span id="accEmail"></span>
+              <span id="accPlan" class="badge-plan free" style="margin-top:8px;display:inline-flex">FREE</span>
+            </div>
+          </div>
+          <p class="mini" id="accNote" style="margin-top:14px"><b>Status:</b> not signed in.</p>
+          <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn ghost sm" id="logoutBtn" type="button" style="display:none">Sign out</button>
+            <a class="btn ghost sm" href="/contact.html">Need help / manual payment?</a>
+          </div>
+        </div>
+        <div class="signin-panel">
+          <h4>Sign in with Google</h4>
+          <p>One click. Used only for identity and your plan. No posting, no contacts access.</p>
+          <div id="googleBtn"></div>
+          <div id="authStatus" class="status-line">Checking sign-in…</div>
+          <p class="mini"><b>Payments:</b> Razorpay Checkout. Card/UPI/netbanking handled by Razorpay; this server only verifies the signature and activates your plan. <b>No real-trading access is sold.</b></p>
+        </div>
+      </div>
+
+      <p class="mini rv" style="margin-top:18px"><b>Important:</b> Bharat Market Lab is educational software, not investment advice and not a SEBI-registered advisory. Pro buys software access/support — it does <b>not</b> buy trade signals or guaranteed returns. Paper results are paper.</p>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="/motion.js"></script>
+<script src="/site.js"></script>
+<script>
+(function(){
+  var user = null;
+  var googleClientId = null;
+  var paymentConfigured = false;
+  var status = document.getElementById('authStatus');
+
+  function setStatus(msg, cls){
+    status.textContent = msg;
+    status.className = 'status-line' + (cls ? ' ' + cls : '');
+  }
+  function esc(s){ return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  function renderUser(){
+    var area = document.getElementById('accountArea');
+    var note = document.getElementById('accNote');
+    var out = document.getElementById('logoutBtn');
+    if(user){
+      area.style.display = 'flex';
+      document.getElementById('accName').textContent = user.name || 'Account';
+      document.getElementById('accEmail').textContent = user.email || '';
+      var pic = document.getElementById('accPic');
+      if(user.picture){ pic.src = user.picture; pic.style.display='block'; } else { pic.style.display='none'; }
+      var badge = document.getElementById('accPlan');
+      var plan = (user.plan || 'free');
+      badge.textContent = plan.toUpperCase().replace('_',' ');
+      badge.className = 'badge-plan ' + (plan === 'free' ? 'free' : '');
+      note.innerHTML = '<b>Status:</b> signed in.' + (user.plan_until ? (' Plan active until <b>'+esc(user.plan_until.slice(0,10))+'</b>.') : '');
+      out.style.display = 'inline-flex';
+    } else {
+      area.style.display = 'none';
+      note.innerHTML = '<b>Status:</b> not signed in.';
+      out.style.display = 'none';
+    }
+  }
+
+  function api(path, opts){
+    opts = opts || {};
+    opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers||{});
+    opts.credentials = 'same-origin';
+    return fetch(path, opts).then(function(r){ return r.json().then(function(d){ return {ok:r.ok, status:r.status, data:d}; }); });
+  }
+
+  function loadMe(){
+    return api('/api/auth/me').then(function(r){
+      user = (r.data && r.data.user) || null;
+      renderUser();
+      return user;
+    });
+  }
+
+  function loadConfig(){
+    return api('/api/auth/config').then(function(r){
+      var d = r.data || {};
+      googleClientId = d.google_client_id || null;
+      return api('/api/plans');
+    }).then(function(r){
+      var d = r.data || {};
+      paymentConfigured = !!(d.payment && d.payment.configured);
+      initGoogle();
+      if(!paymentConfigured) setStatus('Payments not configured on this server yet (safe mode). You can still sign in; use Contact for manual activation.', 'warn');
+      else if(!user) setStatus('Sign in to buy a plan.', '');
+      else setStatus('Signed in. You can buy a plan.', 'ok');
+    }).catch(function(){ setStatus('Could not load account config.', 'err'); initGoogle(); });
+  }
+
+  function initGoogle(){
+    var box = document.getElementById('googleBtn');
+    if(!googleClientId){
+      box.innerHTML = '<div class="status-line warn">Google sign-in not configured (set <b>GOOGLE_CLIENT_ID</b> in .env). The terminal still works without sign-in.</div>';
+      return;
+    }
+    function render(){
+      if(!window.google || !google.accounts || !google.accounts.id){ setTimeout(render, 300); return; }
+      google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: handleGoogle,
+        ux_mode: 'popup'
+      });
+      box.innerHTML = '';
+      google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', width: 320 });
+    }
+    render();
+  }
+
+  function handleGoogle(resp){
+    setStatus('Verifying Google sign-in…', '');
+    api('/api/auth/google', {method:'POST', body: JSON.stringify({credential: resp.credential})}).then(function(r){
+      if(!r.ok || !r.data.ok){ setStatus((r.data && r.data.error) || 'Sign-in failed.', 'err'); return; }
+      user = r.data.user; renderUser(); setStatus('Signed in as ' + (user.email||'') + '.', 'ok');
+    }).catch(function(){ setStatus('Sign-in failed (network).', 'err'); });
+  }
+
+  document.getElementById('logoutBtn').addEventListener('click', function(){
+    api('/api/auth/logout', {method:'POST', body:'{}'}).then(function(){ user=null; renderUser(); setStatus('Signed out.', ''); });
+  });
+
+  function buy(plan){
+    if(!user){ setStatus('Sign in with Google first, then buy.', 'warn'); window.scrollTo({top: document.querySelector('.account-box').offsetTop - 90, behavior:'smooth'}); return; }
+    setStatus('Creating secure order…', '');
+    api('/api/payments/create-order', {method:'POST', body: JSON.stringify({plan: plan})}).then(function(r){
+      var d = r.data || {};
+      if(!r.ok || !d.ok){ setStatus(d.error || 'Could not start payment.', r.status === 503 ? 'warn' : 'err'); return; }
+      if(!window.Razorpay){ setStatus('Razorpay checkout could not load. Check your connection.', 'err'); return; }
+      var opts = {
+        key: d.key_id,
+        amount: d.order.amount,
+        currency: d.order.currency,
+        name: 'Bharat Market Lab',
+        description: d.plan.name + ' plan',
+        order_id: d.order.id,
+        prefill: { name: (d.user && d.user.name) || '', email: (d.user && d.user.email) || '' },
+        theme: { color: '#0B5F44' },
+        handler: function (resp){
+          setStatus('Verifying payment…', '');
+          api('/api/payments/verify', {method:'POST', body: JSON.stringify({
+            plan: plan,
+            razorpay_order_id: resp.razorpay_order_id,
+            razorpay_payment_id: resp.razorpay_payment_id,
+            razorpay_signature: resp.razorpay_signature
+          })}).then(function(v){
+            var vd = v.data || {};
+            if(!v.ok || !vd.ok){ setStatus(vd.error || 'Payment verification failed.', 'err'); return; }
+            user = vd.user; renderUser();
+            setStatus('Payment verified. Plan is active. Thank you.', 'ok');
+          }).catch(function(){ setStatus('Payment received but verification failed to reach server. Contact me with the payment id.', 'err'); });
+        },
+        modal: { ondismiss: function(){ setStatus('Checkout closed. No charge was confirmed.', 'warn'); } }
+      };
+      var rz = new Razorpay(opts);
+      rz.on('payment.failed', function(resp){ setStatus('Payment failed: ' + ((resp.error && resp.error.description) || 'unknown'), 'err'); });
+      rz.open();
+    }).catch(function(){ setStatus('Could not start payment (network).', 'err'); });
+  }
+
+  document.getElementById('buyPro').addEventListener('click', function(){ buy('pro'); });
+  document.getElementById('buyYear').addEventListener('click', function(){ buy('pro_year'); });
+
+  loadMe().then(loadConfig);
+})();
+</script>
+</body>
+</html>

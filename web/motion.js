@@ -28,17 +28,30 @@
     }
     if (bar) { window.addEventListener("scroll", progress, { passive: true }); progress(); }
 
-    /* reveal on scroll */
+    /* reveal on scroll — generous rootMargin so fast scrolls never catch
+       a heading or card still at opacity 0 */
     var rvEls = document.querySelectorAll(".rv");
     if (("IntersectionObserver" in window) && rvEls.length) {
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
           if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
         });
-      }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+      }, { threshold: 0.08, rootMargin: "200px 0px 200px 0px" });
       rvEls.forEach(function (el) { io.observe(el); });
     } else {
       rvEls.forEach(function (el) { el.classList.add("in"); });
+    }
+
+    /* wake lazy images well before they scroll into view, so a fast flick
+       through a gallery never lands on blank frames */
+    var lazyImgs = document.querySelectorAll('img[loading="lazy"]');
+    if (("IntersectionObserver" in window) && lazyImgs.length) {
+      var iio = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { en.target.loading = "eager"; iio.unobserve(en.target); }
+        });
+      }, { rootMargin: "600px 0px 600px 0px" });
+      lazyImgs.forEach(function (img) { iio.observe(img); });
     }
 
     /* animated counters: <span data-count="2400" data-suffix="+"> */
@@ -62,6 +75,28 @@
       counters.forEach(function (el) { cio.observe(el); });
     }
 
+    /* headline word stagger for [data-stagger] */
+    if (!reduced) {
+      document.querySelectorAll("[data-stagger]").forEach(function (h) {
+        var delay = 0.1;
+        (function walk(node) {
+          Array.prototype.slice.call(node.childNodes).forEach(function (n) {
+            if (n.nodeType === 3) {
+              var frag = document.createDocumentFragment();
+              n.textContent.split(/(\s+)/).forEach(function (part) {
+                if (!part) return;
+                if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(" ")); return; }
+                var sp = document.createElement("span"); sp.className = "wm";
+                sp.style.setProperty("--wd", (delay += 0.045) + "s"); sp.textContent = part;
+                frag.appendChild(sp);
+              });
+              node.replaceChild(frag, n);
+            } else if (n.nodeType === 1 && n.tagName !== "BR") { walk(n); }
+          });
+        })(h);
+      });
+    }
+
     /* hero canvas: animated intraday line + candles drift behind the collage */
     var canvas = document.getElementById("hero-canvas");
     if (canvas && !reduced) {
@@ -76,7 +111,7 @@
         t += 0.016;
         ctx.clearRect(0, 0, W, H);
         /* grid */
-        ctx.strokeStyle = "rgba(79,70,229,.07)"; ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(11,95,68,.07)"; ctx.lineWidth = 1;
         for (var gy = 0; gy < H; gy += 44) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
         /* area fill */
         ctx.beginPath(); ctx.moveTo(0, H);
@@ -87,7 +122,7 @@
         });
         ctx.lineTo(W, H); ctx.closePath();
         var grad = ctx.createLinearGradient(0, 0, 0, H);
-        grad.addColorStop(0, "rgba(79,70,229,.16)"); grad.addColorStop(1, "rgba(11,138,75,.02)");
+        grad.addColorStop(0, "rgba(11,95,68,.16)"); grad.addColorStop(1, "rgba(10,138,75,.03)");
         ctx.fillStyle = grad; ctx.fill();
         /* line */
         ctx.beginPath();
@@ -96,14 +131,14 @@
           var y = H * (0.5 + (p - 0.45) * 0.9 + 0.05 * Math.sin(t * 1.6 + i / 5));
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         });
-        ctx.strokeStyle = "#4F46E5"; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ctx.stroke();
+        ctx.strokeStyle = "#0B5F44"; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ctx.stroke();
         /* drifting candles */
         for (var c = 0; c < 14; c++) {
           var cx = ((c * 97 + t * 22) % (W + 60)) - 30;
           var base = H * (0.62 + 0.16 * Math.sin(c * 1.7 + t * 0.4));
           var up = Math.sin(t * 2 + c) > 0;
-          ctx.strokeStyle = up ? "rgba(11,138,75,.35)" : "rgba(220,38,69,.32)";
-          ctx.fillStyle = up ? "rgba(11,138,75,.16)" : "rgba(220,38,69,.14)";
+          ctx.strokeStyle = up ? "rgba(10,138,75,.35)" : "rgba(217,58,74,.32)";
+          ctx.fillStyle = up ? "rgba(10,138,75,.16)" : "rgba(217,58,74,.14)";
           ctx.lineWidth = 1.4;
           ctx.beginPath(); ctx.moveTo(cx, base - 14); ctx.lineTo(cx, base + 14); ctx.stroke();
           ctx.fillRect(cx - 4, base - 8, 8, 16);

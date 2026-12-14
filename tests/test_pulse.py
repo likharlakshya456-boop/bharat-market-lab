@@ -64,6 +64,12 @@ class PulseTests(unittest.TestCase):
         self.assertEqual(secs["IT"]["pct"], -3.0)
         # sorted by move, descending: BANK leads IT
         self.assertEqual([s["name"] for s in self.real["sectors"]], ["BANK", "IT"])
+        # the landing drawer previews a sector from these, so they must be
+        # today's real movers from the same STATE, trimmed to three each
+        self.assertEqual(secs["BANK"]["gainers"],
+                         [{"sym": "ICICIBANK", "pct": 2.0}, {"sym": "HDFCBANK", "pct": 1.0}, {"sym": "SBIN", "pct": -1.0}])
+        self.assertEqual(secs["BANK"]["losers"][0], {"sym": "SBIN", "pct": -1.0})
+        self.assertLessEqual(len(secs["IT"]["gainers"]), 3)
 
     def test_age_is_server_measured(self):
         self.assertIsInstance(self.real["age"], int)
@@ -71,9 +77,10 @@ class PulseTests(unittest.TestCase):
         self.assertLess(self.real["age"], 60)
 
     def test_payload_stays_small(self):
-        # the landing page polls this; it must never grow into a full snapshot
+        # the landing page polls this; it must never grow into a full snapshot.
+        # The budget includes the per-sector top-3 preview rows.
         import json
-        self.assertLess(len(json.dumps(self.real)), 8000)
+        self.assertLess(len(json.dumps(self.real)), 12000)
 
 
 class TickConsistencyTests(unittest.TestCase):

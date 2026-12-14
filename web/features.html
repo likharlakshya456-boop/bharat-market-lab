@@ -17,13 +17,22 @@
 
 <main>
   <section class="page-hero">
+    <canvas id="hero-canvas" aria-hidden="true"></canvas>
     <div class="site-wrap">
       <div class="eyebrow"><span class="n">01 /</span> The product</div>
-      <h1 class="page">Ten pages. <em>One question each.</em> <span class="thin">No clutter between you and the call.</span></h1>
+      <h1 class="page" data-stagger>Ten pages. <em>One question each.</em> <span class="thin">No clutter between you and the call.</span></h1>
       <p class="lede">Each page answers exactly one question about the Indian market, from public data, computed on this machine. Pick the question you have today and the page that answers it.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="/">Open the terminal <span class="arrow">→</span></a>
+        <a class="btn primary" href="/terminal.html">Open the terminal <span class="arrow">→</span></a>
         <a class="btn ghost" href="/tour.html">See them in the tour</a>
+      </div>
+    </div>
+  
+    <div class="ticker">
+      <div class="marquee">
+        <div class="mq-track">
+          <span><i>●</i> NSE · BSE · India-first</span><span><b data-count="10">10</b> terminal pages</span><span><b data-count="23">23</b> sectors watched</span><span class="warn"><i>●</i> MANUAL_ONLY</span><span><i>●</i> NSE · BSE · India-first</span><span><b data-count="10">10</b> terminal pages</span><span><b data-count="23">23</b> sectors watched</span><span class="warn"><i>●</i> MANUAL_ONLY</span>
+        </div>
       </div>
     </div>
   </section>
@@ -31,70 +40,70 @@
   <section class="sect tight">
     <div class="site-wrap">
       <div class="grid g3">
-        <article class="card rv">
+        <article class="card rv lift">
           <div class="ico">⌂</div>
           <h3>Command Centre — how is the market right now?</h3>
           <p>Nifty, Bank Nifty and Sensex with an IST clock and session state, breadth, the biggest F&amp;O moves and a market-state read — the first page of every session.</p>
           <div class="meta">Live · ≤2s watched names</div>
-          <a class="go" href="/">Open Command Centre →</a>
+          <a class="go" href="/terminal.html">Open Command Centre →</a>
         </article>
-        <article class="card rv">
+        <article class="card rv lift">
           <div class="ico">⌁</div>
           <h3>Smart Money — where did supply and demand change hands?</h3>
           <p>Order blocks, swing structure, imbalances and gap zones on 5-minute bars across the F&amp;O universe. Structural stops instead of arbitrary percentages.</p>
           <div class="meta">5-min bars · structure read</div>
           <a class="go" href="/smart.html">Open Smart Money →</a>
         </article>
-        <article class="card rv">
+        <article class="card rv lift">
           <div class="ico">◷</div>
           <h3>Intraday Lab — is there a setup inside today's tape?</h3>
           <p>Liquidity sweeps, displacement and change of character on the last closed 5-minute bar, scored and shown with entry, stop and target levels.</p>
           <div class="meta">Causal rules · no look-ahead</div>
           <a class="go" href="/intraday.html">Open Intraday Lab →</a>
         </article>
-        <article class="card rv">
+        <article class="card rv lift">
           <div class="ico">◎</div>
           <h3>Option Lab — where is the option market positioned?</h3>
           <p>Chain with PCR, Max Pain, open-interest concentration and a strike ladder, expiry-aware for the Indian weekly cycle — translated into plain language.</p>
           <div class="meta">PCR · Max Pain · OI</div>
           <a class="go" href="/option.html">Open Option Lab →</a>
         </article>
-        <article class="card rv">
+        <article class="card rv lift">
           <div class="ico">▦</div>
           <h3>Sector Map — is this move broad, or a few names?</h3>
           <p>All sectors ranked against Nifty across Today, Week, Month and Quarter, with constituents, breadth and whether leadership is widening or narrowing.</p>
           <div class="meta">Relative strength · breadth</div>
           <a class="go" href="/sector.html">Open Sector Map →</a>
         </article>
-        <article class="card rv">
+        <article class="card rv lift">
           <div class="ico">◍</div>
           <h3>Global Markets — what is the world doing to India tonight?</h3>
           <p>US futures, Asian and European indices, Brent, gold, VIX, the dollar and US yields, scored into one risk-on / risk-off read for NSE at the open.</p>
           <div class="meta">25 instruments · impact score</div>
           <a class="go" href="/global.html">Open Global Markets →</a>
         </article>
-        <article class="card rv">
+        <article class="card rv lift">
           <div class="ico">◈</div>
           <h3>Swing Lab — which rule actually survived history?</h3>
           <p>23 rule-based strategies tested on up to five years of NSE daily data, with signals, stops, targets and the survivorship-bias warning attached to every result.</p>
           <div class="meta">Backtests · explicit caveats</div>
           <a class="go" href="/lab.html">Open Swing Lab →</a>
         </article>
-        <article class="card rv">
+        <article class="card rv lift">
           <div class="ico">₹</div>
           <h3>Paper Trading — what would this decision have done?</h3>
           <p>Position sizing from your own stop distance, paper fills against real quotes with costs, a full trade history and a full-capital mode with risk kept separate.</p>
           <div class="meta">Paper engine · MANUAL_ONLY</div>
           <a class="go" href="/control.html">Open Control Centre →</a>
         </article>
-        <article class="card rv">
+        <article class="card rv lift">
           <div class="ico">◫</div>
           <h3>News Pulse — is the headline noise or a driver?</h3>
           <p>Headlines scored positive / negative and tagged with the stocks, sectors and macro drivers they hit, so a story is read in the context of the tape, not alone.</p>
           <div class="meta">Sentiment · entity tags</div>
           <a class="go" href="/news.html">Open News Pulse →</a>
         </article>
-        <article class="card rv">
+        <article class="card rv lift">
           <div class="ico">✓</div>
           <h3>Source Health — can I trust this screen right now?</h3>
           <p>Every feed the terminal depends on, probed live: what answered, how old the answer is, and what failed. No green light that lies.</p>
@@ -153,7 +162,7 @@
           <h2>Start with the tape. <em>Then earn the right to a view.</em></h2>
           <p>Command Centre first, then structure, options, sectors, global — and only then the lab. That is the order the pages are built in.</p>
           <div class="hero-actions">
-            <a class="btn primary" href="/">Open the terminal <span class="arrow">→</span></a>
+            <a class="btn primary" href="/terminal.html">Open the terminal <span class="arrow">→</span></a>
             <a class="btn ghost" href="/tour.html">Tour the screens</a>
           </div>
         </div>

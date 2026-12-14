@@ -17,13 +17,22 @@
 
 <main>
   <section class="page-hero">
+    <canvas id="hero-canvas" aria-hidden="true"></canvas>
     <div class="site-wrap">
       <div class="eyebrow"><span class="n">01 /</span> About</div>
-      <h1 class="page">Built to be trusted, <em>not to be believed.</em></h1>
+      <h1 class="page" data-stagger>Built to be trusted, <em>not to be believed.</em></h1>
       <p class="lede">Bharat Market Lab started as a question: can an India-first market terminal be honest about what it does not know? Every design choice below follows from that one question.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="/">Open the terminal <span class="arrow">→</span></a>
+        <a class="btn primary" href="/terminal.html">Open the terminal <span class="arrow">→</span></a>
         <a class="btn ghost" href="#limits">Read the limitations first</a>
+      </div>
+    </div>
+  
+    <div class="ticker">
+      <div class="marquee">
+        <div class="mq-track">
+          <span><i>●</i> one machine, one server</span><span><b>0</b> credentials exposed</span><span>public data, labelled</span><span class="warn"><i>●</i> educational, not advice</span><span><i>●</i> one machine, one server</span><span><b>0</b> credentials exposed</span><span>public data, labelled</span><span class="warn"><i>●</i> educational, not advice</span>
+        </div>
       </div>
     </div>
   </section>
@@ -46,32 +55,32 @@
         <h2 class="sect-t">Markets software is easy to fake. <em>So this one is auditable.</em></h2>
       </div>
       <div class="grid g3">
-        <div class="card rv">
+        <div class="card rv lift">
           <div class="ico">◎</div>
           <h3>One question per page</h3>
           <p>Ten pages, each answering one question about the Indian market. No dashboard that tries to say everything and ends up saying nothing.</p>
         </div>
-        <div class="card rv">
+        <div class="card rv lift">
           <div class="ico">◔</div>
           <h3>Show freshness, not confidence</h3>
           <p>Every dataset reports its own age and source. If a feed is down, the page says "down". It never fills the gap with a plausible-looking number.</p>
         </div>
-        <div class="card rv">
+        <div class="card rv lift">
           <div class="ico">₹</div>
           <h3>Separate notional from risk</h3>
           <p>Full-capital paper mode deploys the whole account as notional; the money actually at risk is the stop distance. The book prints both.</p>
         </div>
-        <div class="card rv">
+        <div class="card rv lift">
           <div class="ico">⌁</div>
           <h3>Structure over indicators</h3>
           <p>Order blocks, swings, imbalances and gaps — the places where supply and demand changed hands — instead of one more oscillator.</p>
         </div>
-        <div class="card rv">
+        <div class="card rv lift">
           <div class="ico">◫</div>
           <h3>Caveats travel with results</h3>
           <p>Survivorship bias, delayed quotes, small samples and paper-only P&amp;L are printed next to the numbers they qualify.</p>
         </div>
-        <div class="card rv">
+        <div class="card rv lift">
           <div class="ico">✓</div>
           <h3>Local-first and private</h3>
           <p>Calculations run on this machine. No broker credential is stored in the browser, and no trade is ever sent anywhere.</p>
@@ -107,17 +116,17 @@
         <p>A small Python server and static pages. That is deliberate: everything can be read, audited and run on one machine.</p>
       </div>
       <div class="grid g3">
-        <div class="card rv">
+        <div class="card rv lift">
           <h3>Backend</h3>
           <p>Python 3.10+, <span class="mono">ThreadingHTTPServer</span>, pandas and numpy. Paper engine, deep screen, auto-trader and feed loops are plain modules with unit tests.</p>
           <div class="meta">89 unit tests · stdlib server</div>
         </div>
-        <div class="card rv">
+        <div class="card rv lift">
           <h3>Frontend</h3>
           <p>Static HTML/CSS/JS in a light theme, with a shared motion system that honours <span class="mono">prefers-reduced-motion</span>. Charts render in the browser.</p>
           <div class="meta">No framework · no build step</div>
         </div>
-        <div class="card rv">
+        <div class="card rv lift">
           <h3>Data</h3>
           <p>Upstox quotes, Yahoo Finance, NSE public files, Google News RSS — and optionally Dhan for live ticks. Every failure is surfaced on Source Health.</p>
           <div class="meta">Public sources · read-only</div>
@@ -133,12 +142,12 @@
         <h2 class="sect-t">What is honestly <em>not done yet.</em></h2>
       </div>
       <div class="grid g2">
-        <div class="card rv">
+        <div class="card rv lift">
           <h3>Always-on hosting</h3>
           <p>The app currently runs on a personal Mac with a public tunnel. A free Oracle VM deployment is prepared and documented; the tunnel address changes on restart until a permanent domain is added.</p>
           <div class="meta">Prepared · not live yet</div>
         </div>
-        <div class="card rv">
+        <div class="card rv lift">
           <h3>Permanent domain</h3>
           <p>A named Cloudflare tunnel script is ready for <span class="mono">indianmarketlive.com</span>. The domain is not purchased yet, so the honest status is: pending.</p>
           <div class="meta">Script ready · domain pending</div>
@@ -153,7 +162,7 @@
         <div>
           <h2>If it can't be verified, <em>it isn't claimed.</em></h2>
           <p>That is the whole product thesis. Open the terminal and check a number against your own broker screen — the data honesty is the feature.</p>
-          <div class="hero-actions"><a class="btn primary" href="/">Open the terminal <span class="arrow">→</span></a><a class="btn ghost" href="/contact.html">Talk to the builder</a></div>
+          <div class="hero-actions"><a class="btn primary" href="/terminal.html">Open the terminal <span class="arrow">→</span></a><a class="btn ghost" href="/contact.html">Talk to the builder</a></div>
         </div>
         <div class="code" aria-hidden="true">
           <div class="ln"># the rule</div>

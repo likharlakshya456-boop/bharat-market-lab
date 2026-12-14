@@ -6,6 +6,7 @@ Two data engines run side by side: sm/ (the Smart Money tape) and sx/ (the Secto
 import json
 import threading
 import time
+from datetime import datetime, timezone, timedelta
 import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -33,6 +34,8 @@ from lab import research as RS
 from lab.strategies import STRATEGIES
 import paper as P
 import contact as CONTACT
+import account as AC
+import pay as PAY
 from engines import intelligence as E1, quant as E2, execution as E3, learning as E4
 from engines import sweep_choch as SC
 from engines import options_engine as OE
@@ -53,6 +56,60 @@ def cached(key, secs, fn):
 
 def r2(x):
     return None if x is None or (isinstance(x, float) and np.isnan(x)) else round(float(x), 2)
+
+
+# ---------- auth / session helpers ----------
+
+SESSION_COOKIE = "bml_session"
+
+def _cookie(header, name=SESSION_COOKIE):
+    for part in (header or "").split(";"):
+        part = part.strip()
+        if part.startswith(name + "="):
+            return part[len(name) + 1:]
+    return ""
+
+def _same_origin(handler):
+    # Browser POSTs must come from our own origin (basic CSRF guard).
+    origin = (handler.headers.get("Origin") or "").strip()
+    host = (handler.headers.get("Host") or "").strip()
+    if not origin:
+        # allow non-browser/local tools that don't send Origin
+        return True
+    from urllib.parse import urlparse as _u
+    o = _u(origin)
+    return (o.netloc == host) and o.scheme in ("http", "https")
+
+
+def current_user(handler):
+    token = _cookie(handler.headers.get("Cookie"))
+    if not token:
+        return None, None
+    row = AC.session_user(AC.db(), token)
+    return row, token
+
+
+def send_json(handler, obj, code=200, cookie=None):
+    body = json.dumps(obj, default=str).encode()
+    try:
+        handler.send_response(code)
+        handler.send_header("Content-Type", "application/json")
+        handler.send_header("Cache-Control", "no-store")
+        handler.send_header("Content-Length", str(len(body)))
+        if cookie:
+            handler.send_header("Set-Cookie", cookie)
+        handler.end_headers()
+        handler.wfile.write(body)
+    except (BrokenPipeError, ConnectionResetError, OSError):
+        handler.close_connection = True
+
+
+def session_cookie(token, max_age=30*86400, clear=False):
+    # HttpOnly cookie; SameSite=Lax. Secure only when behind https (we detect via header at response time is hard,
+    # so keep Lax/HttpOnly; local http works, real https deployments are fine).
+    if clear:
+        return f"{SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"
+    return f"{SESSION_COOKIE}={token}; Path=/; Max-Age={max_age}; HttpOnly; SameSite=Lax"
 
 
 # ---------- sectors ----------
@@ -610,18 +667,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache, must-revalidate")
         super().end_headers()
 
-    def send_json(self, obj, code=200):
-        body = json.dumps(obj, default=str).encode()
-        try:
-            self.send_response(code)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-        except (BrokenPipeError, ConnectionResetError, OSError):
-            # client navigated away / reloaded mid-response: drop it, never crash the server
-            self.close_connection = True
+    def send_json(self, obj, code=200, cookie=None):
+        return send_json(self, obj, code=code, cookie=cookie)
 
     def do_GET(self):
         u = urlparse(self.path)
@@ -739,6 +786,14 @@ class Handler(SimpleHTTPRequestHandler):
                 except (TypeError, ValueError):
                     limit = 80
                 return self.send_json(P.get_intraday_suggestions(capital=cap, risk_pct=risk, limit=(limit or None)))
+            # Account / pricing
+            if u.path == "/api/auth/config":
+                return self.send_json({"google_client_id": AC.google_client_id(), "google_configured": AC.google_configured()})
+            if u.path == "/api/auth/me":
+                row, _ = current_user(self)
+                return self.send_json({"user": AC.public_user(row) if row else None})
+            if u.path == "/api/plans":
+                return self.send_json({"plans": list(AC.PLANS.values()), "payment": PAY.public_config()})
             # Live News
             if u.path == "/api/news/market":
                 return self.send_json({"items": N.market()})
@@ -758,6 +813,9 @@ class Handler(SimpleHTTPRequestHandler):
             import traceback
             traceback.print_exc()
             return self.send_json({"error": str(e)}, 500)
+        if u.path in ("/", ""):
+            # the website's front door; the terminal itself lives at /terminal.html
+            self.path = "/landing.html"
         return super().do_GET()
 
     def do_POST(self):
@@ -770,6 +828,82 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 body = {}
         try:
+            # auth
+            if u.path == "/api/auth/google":
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                try:
+                    profile = AC.verify_google_credential(body.get("credential"))
+                    con = AC.db()
+                    user = AC.upsert_google_user(con, profile, ip=self.client_address[0])
+                    token, _ = AC.create_session(con, user["id"], ip=self.client_address[0])
+                    return self.send_json({"ok": True, "user": AC.public_user(user)}, cookie=session_cookie(token))
+                except Exception as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 400)
+            if u.path == "/api/auth/logout":
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                row, token = current_user(self)
+                if token:
+                    AC.delete_session(AC.db(), token)
+                return self.send_json({"ok": True}, cookie=session_cookie("", clear=True))
+
+            # payments (Razorpay)
+            if u.path == "/api/payments/create-order":
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                row, _ = current_user(self)
+                if not row:
+                    return self.send_json({"ok": False, "error": "Sign in to purchase a plan."}, 401)
+                plan = AC.PLANS.get(body.get("plan"))
+                if not plan or plan["price_inr"] <= 0:
+                    return self.send_json({"ok": False, "error": "Unknown plan."}, 400)
+                if not PAY.configured():
+                    return self.send_json({"ok": False, "error": "Payments are not configured on this server yet.", "configured": False}, 503)
+                try:
+                    order = PAY.create_order(amount_paise=plan["amount_paise"], currency="INR",
+                                             receipt=f"bml_{row['id'][:8]}_{int(time.time())}",
+                                             notes={"plan": plan["id"], "user_id": row["id"], "email": row["email"]})
+                    AC.record_payment(AC.db(), user_id=row["id"], plan=plan["id"], amount_inr=plan["price_inr"],
+                                      currency="INR", status="created", provider="razorpay",
+                                      order_id=order.get("id", ""), note="order created")
+                    return self.send_json({"ok": True, "order": order, "key_id": PAY.KEY_ID(), "plan": plan,
+                                           "user": {"name": row["name"], "email": row["email"]}})
+                except Exception as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 400)
+            if u.path == "/api/payments/verify":
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                row, _ = current_user(self)
+                if not row:
+                    return self.send_json({"ok": False, "error": "Sign in required."}, 401)
+                order_id = (body.get("razorpay_order_id") or "").strip()
+                payment_id = (body.get("razorpay_payment_id") or "").strip()
+                signature = (body.get("razorpay_signature") or "").strip()
+                plan = AC.PLANS.get(body.get("plan"))
+                if not (order_id and payment_id and signature and plan):
+                    return self.send_json({"ok": False, "error": "Missing payment details."}, 400)
+                ok = False
+                try:
+                    ok = PAY.verify_payment_signature(order_id=order_id, payment_id=payment_id, signature=signature)
+                except Exception as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 400)
+                if not ok:
+                    AC.update_payment(AC.db(), order_id, status="failed", payment_id=payment_id, signature=signature, note="signature mismatch")
+                    return self.send_json({"ok": False, "error": "Payment signature verification failed."}, 400)
+                # activate plan
+                months = 12 if plan["id"] == "pro_year" else 1
+                now = datetime.now(timezone.utc)
+                month = now.month - 1 + months
+                year = now.year + month // 12
+                month = month % 12 + 1
+                day = min(now.day, calendar.monthrange(year, month)[1])
+                until = now.replace(year=year, month=month, day=day).isoformat(timespec="seconds")
+                AC.set_plan(AC.db(), row["id"], plan["id"], until=until)
+                AC.update_payment(AC.db(), order_id, status="paid", payment_id=payment_id, signature=signature, note="verified")
+                fresh = AC.get_user(AC.db(), row["id"])
+                return self.send_json({"ok": True, "user": AC.public_user(fresh), "plan_until": until})
+
             if u.path == "/api/contact":
                 send = (lambda s, m: AL.send(s, m)) if AL.configured() else None
                 return self.send_json(CONTACT.submit(body, ip=self.client_address[0], send=send))

@@ -10,6 +10,7 @@
     ["features", "/features.html", "Features"],
     ["tour", "/tour.html", "Tour"],
     ["automation", "/automation.html", "Automation"],
+    ["pricing", "/pricing.html", "Pricing"],
     ["about", "/about.html", "About"],
     ["contact", "/contact.html", "Contact"]
   ];
@@ -36,7 +37,7 @@
           '<button class="site-burger" type="button" aria-label="Menu" aria-expanded="false">☰</button>' +
           '<nav class="site-nav" aria-label="Site">' + nav + "</nav>" +
           '<span class="site-live" id="site-live" title="Live NIFTY 50 from this machine&#39;s feed"><span class="dot"></span><span id="site-live-txt">NIFTY ···</span></span>' +
-          '<a class="btn primary sm" href="/">Terminal <span class="arrow">→</span></a>' +
+          '<a class="btn primary sm" href="/terminal.html">Terminal <span class="arrow">→</span></a>' +
         "</div>" +
       "</header>"
     ));
@@ -62,7 +63,8 @@
               '<li><a href="/features.html">Features</a></li>' +
               '<li><a href="/tour.html">Screenshot tour</a></li>' +
               '<li><a href="/automation.html">Daily automation</a></li>' +
-              '<li><a href="/">Open terminal</a></li>' +
+              '<li><a href="/pricing.html">Pricing</a></li>' +
+              '<li><a href="/terminal.html">Open terminal</a></li>' +
             "</ul></div>" +
             "<div><h4>Project</h4><ul>" +
               '<li><a href="/about.html">About the work</a></li>' +
