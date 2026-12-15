@@ -24,7 +24,8 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
 .pulse-card .k{color:#44514A;font-size:9.5px;font-weight:700;letter-spacing:.7px}.pulse-card .v{font:700 14px "JetBrains Mono",monospace;margin-top:3px}.pulse-card .v span{font-size:10.5px;margin-left:5px}.pos{color:#0B8A4B}.neg{color:#DC2645}
 .session{margin-left:auto;text-align:right;white-space:nowrap}.session .state{display:flex;justify-content:flex-end;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.45px}.session .state i{width:8px;height:8px;border-radius:50%;background:#5C6B62}.session .state.open i{background:#0B8A4B;box-shadow:0 0 0 4px rgba(74,222,128,.12);animation:pulse 1.4s infinite}.session .state.pre-open i{background:#D97706}.session .clock{font:700 14px "JetBrains Mono",monospace;margin-top:5px}.session small{color:#44514A;font-size:9.5px}
 @keyframes pulse{50%{opacity:.35}}
-.command-bottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px;position:relative;z-index:1}.navbtn,.risk-open{border:1px solid #B7C6B9;background:#FFFFFF;color:#12211A;border-radius:7px;padding:6px 10px;text-decoration:none;font-size:10.5px;font-weight:700;cursor:pointer;transition:.2s}.navbtn:hover{border-color:#0B8A4B;color:#0B8A4B}.risk-open:hover{border-color:#0B8A4B;color:#fff}.risk-open{margin-left:auto;background:linear-gradient(135deg,#0B5F44,#0B5F44);border-color:#0B5F44}.source-note{color:#5C6B62;font-size:9.5px;margin-left:5px}
+.command-bottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px;position:relative;z-index:1}
+.app-foot{padding:14px 22px;color:#5C6B62;font-size:10.5px;line-height:1.5;border-top:1px solid #DCE4DA;background:#F7F8F4}.navbtn,.risk-open{border:1px solid #B7C6B9;background:#FFFFFF;color:#12211A;border-radius:7px;padding:6px 10px;text-decoration:none;font-size:10.5px;font-weight:700;cursor:pointer;transition:.2s}.navbtn:hover{border-color:#0B8A4B;color:#0B8A4B}.risk-open:hover{border-color:#0B8A4B;color:#fff}.risk-open{margin-left:auto;background:linear-gradient(135deg,#0B5F44,#0B5F44);border-color:#0B5F44}.source-note{color:#5C6B62;font-size:9.5px;margin-left:5px}
 .risk-panel{display:none;position:fixed;inset:0;background:rgba(5,10,20,.72);z-index:100;align-items:center;justify-content:center;padding:18px}.risk-panel.on{display:flex}.risk-box{width:min(520px,100%);background:#FFFFFF;border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,.28);overflow:hidden}.risk-head{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;background:#F7F8F4;color:#12211A}.risk-head h2{margin:0;font-size:17px}.risk-head button{background:transparent;color:#12211A;border:0;font-size:21px;cursor:pointer}.risk-body{padding:16px 18px 18px}.risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field label{display:block;color:#5C6B62;font-size:10px;font-weight:800;letter-spacing:.45px;text-transform:uppercase;margin-bottom:4px}.field input{width:100%;background:#FFFFFF;color:#12211A;border:1px solid #DCE4DA;border-radius:8px;padding:9px 10px;font:600 13px "JetBrains Mono",monospace;outline:none}.field input:focus{border-color:#0B5F44;box-shadow:0 0 0 3px rgba(11,95,68,.18)}
 .risk-result{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}.metric{background:#FFFFFF;border-radius:9px;padding:9px}.metric span{display:block;color:#5C6B62;font-size:9.5px;font-weight:700;text-transform:uppercase}.metric b{display:block;margin-top:4px;font:800 15px "JetBrains Mono",monospace}.risk-message{margin-top:10px;border-left:3px solid #0B5F44;background:rgba(11,95,68,.13);padding:8px 10px;border-radius:5px;font-size:11px;line-height:1.45;color:#44514A}.risk-foot{color:#5C6B62;font-size:9.5px;line-height:1.45;margin-top:10px}
 .section{display:block;scroll-margin-top:72px}
@@ -52,7 +53,7 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
 <!-- Each part keeps its own styles and code inside its own shadow root, so the two never clash
      and more parts can be added below the same way. -->
 <div id="disc"><b>Educational software · not investment advice.</b> Everything on this page is computed on your own computer from public data. Patterns and backtests are not recommendations. You are responsible for your own trades.</div>
-<section class="command" aria-label="India market command centre">
+<header class="command" aria-label="India market command centre">
   <div class="command-top">
     <div class="brand"><div class="brand-mark">₹</div><div><h1>BHARAT <span>MARKET LAB</span></h1><small>NSE · BSE · India-first research</small></div></div>
     <div class="pulse" id="pulse">
@@ -68,7 +69,8 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
     <button class="risk-open" id="risk-open">₹ Position Size Calculator</button>
     <button class="navbtn" id="cmdk-open" type="button" title="Command palette — Ctrl/⌘+K or press /">Search <span class="kbd-hint">⌘K</span></button>
   </div>
-</section>
+</header>
+<main>
 <div id="sector-param-note" role="status"></div>
 <div id="boot">Loading the dashboard…</div>
 <div class="section" id="global-host"></div>
@@ -138,7 +140,7 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
   </div>
   <div style="background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;padding:10px;margin-bottom:10px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
-      <div style="font-size:12px;font-weight:600;color:#12211A;">📊 Live Index Option Chain (PCR · Support / Resistance)</div>
+      <div style="font-size:12px;font-weight:600;color:#12211A;">📊 Index Option Chain — provider snapshot (PCR · Support / Resistance)</div>
       <div style="display:flex;gap:4px;">
         <button onclick="loadOptionChain('NIFTY')" style="background:#0B5F44;color:#fff;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">NIFTY</button>
         <button onclick="loadOptionChain('BANKNIFTY')" style="background:#E4EAE1;color:#44514A;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">BANKNIFTY</button>
@@ -176,7 +178,7 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
     </div>
     <div id="wl-list" style="font-size:12px;color:#44514A;"><span style="color:#5C6B62;">No watchlist rules. Example: NIFTY price ≥ 26000, or PCR ≥ 1.2.</span></div>
     <div id="wl-fired" style="font-size:11px;margin-top:6px;color:#0B5F44;" role="status"></div>
-    <div style="font-size:10px;color:#5C6B62;margin-top:6px;line-height:1.5;">Price rules check the same live quote feed as the pulse cards; PCR rules use the Option Chain panel above. A rule fires once when crossed, then re-arms after the value moves back across the level. Rules and fired history stay in this browser's localStorage — nothing is sent anywhere.</div>
+    <div style="font-size:10px;color:#5C6B62;margin-top:6px;line-height:1.5;">Price rules check the same quote feed as the pulse cards; PCR rules use the Option Chain panel above and only evaluate when the snapshot is fresh/delayed/closed and PCR is defined (never on a stale or zero-call-OI snapshot). A rule fires once when crossed, then re-arms after the value moves back across the level. Rules and fired history stay in this browser's localStorage — nothing is sent anywhere.</div>
   </div>
   <div style="max-height:320px;overflow-y:auto;background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;">
     <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;color:#44514A;">
@@ -198,6 +200,8 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
 <div class="section" id="lab-host"></div>
 <div class="divider"></div>
 <div class="section" id="health-host"></div>
+</main>
+<footer class="app-foot">Educational software · paper-only research · not investment advice</footer>
 <div class="cmdk-panel" id="cmdk" role="dialog" aria-modal="true" aria-label="Command palette">
   <div class="cmdk-box">
     <input id="cmdk-q" type="text" role="combobox" aria-expanded="true" aria-controls="cmdk-results" aria-label="Search symbols, sectors and labs" placeholder="Search symbol, sector or lab… (INFY, Pharma, Option)" autocomplete="off">
@@ -233,27 +237,57 @@ function updateClock() {
   document.getElementById("market-date").textContent = date;
 }
 
+function indexStatusNote(row) {
+  // Words, not colour alone: a card must say why a number is not current.
+  const st = row.status || (row.is_live ? "fresh" : null);
+  const age = row.age_sec;
+  const ago = age == null ? "" : age < 60 ? `${age}s` : age < 3600 ? `${Math.round(age / 60)}m` : age < 86400 ? `${Math.round(age / 3600)}h` : `${Math.round(age / 86400)}d`;
+  if (!st) return "";
+  if (st === "fresh") return row.is_live ? "" : "fresh · not live";
+  if (st === "closed") return "closed · official/last print";
+  if (st === "delayed") return `delayed${ago ? " · " + ago + " old" : ""}`;
+  if (st === "stale") return `stale${ago ? " · last data " + ago + " old" : ""} — not current`;
+  if (st === "unavailable") return "unavailable — no value";
+  if (st === "invalid") return "invalid provider value — not shown";
+  if (st === "unverified") return "unverified time — treat as not current";
+  return st;
+}
 function paintMarket(data) {
   const state = document.getElementById("market-state");
   const market = data.market || "closed";
+  const idx = data.indices || {};
+  const rows = Object.values(idx).filter(Boolean);
+  const bad = rows.filter(r => ["stale", "invalid", "unavailable", "unverified"].includes(r.status));
+  const delayed = rows.filter(r => r.status === "delayed");
   state.className = `state ${market}`;
   let label = market === "open" ? "MARKET OPEN" : market === "pre-open" ? "PRE-OPEN" : "MARKET CLOSED";
-  // freshness in words, never colour alone: the brief payload carries a
-  // server-measured age_state, and the stamp is formatted in IST explicitly.
-  if (market === "open" && data.age_state === "delayed") label += ` · DELAYED ${data.age ?? "—"}s`;
-  else if (market === "open" && data.age_state === "stale") label += " · STALE — last data shown";
-  else if (market !== "open" && data.time) {
+  // Freshness in words: per-index status first, then the server feed age. A
+  // healthy feed age never overrides an index the server marked stale.
+  if (market === "open") {
+    if (!rows.length) label += " · NO INDEX DATA";
+    else if (bad.length) label += ` · ${bad.length} INDEX ${bad.length === 1 ? "IS" : "ES"} STALE/UNAVAILABLE`;
+    else if (delayed.length) label += ` · ${delayed.length} DELAYED`;
+    else if (data.age_state === "delayed") label += ` · DELAYED ${data.age ?? "—"}s`;
+    else if (data.age_state === "stale") label += " · STALE — last data shown";
+  } else if (data.time) {
     const t = new Date(data.time);
     if (!isNaN(t)) label += " · last print " + new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false}).format(t) + " IST";
   }
   state.querySelector("span").textContent = label;
   state.title = data.time ? `Data as of ${new Intl.DateTimeFormat("en-IN", {timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false}).format(new Date(data.time))} IST` : "";
   document.querySelectorAll(".pulse-card").forEach(card => {
-    const row = data.indices?.[card.dataset.index];
-    if (!row) return;
-    const cls = row.pct >= 0 ? "pos" : "neg";
-    const sign = row.pct >= 0 ? "+" : "";
-    card.querySelector(".v").innerHTML = `${fmtPrice(row.ltp)} <span class="${cls}">${sign}${row.pct ?? "–"}%</span>`;
+    const row = idx[card.dataset.index];
+    const v = card.querySelector(".v");
+    if (!row || row.ltp == null) {
+      v.innerHTML = `— <span style="color:#5C6B62;font-size:9px;display:block;margin-left:0;">${row ? indexStatusNote(row) : "no value in this cycle"}</span>`;
+      return;
+    }
+    const pct = row.pct;
+    const cls = pct == null ? "" : pct >= 0 ? "pos" : "neg";
+    const pctTxt = pct == null ? "—" : (row.pct_display || (pct >= 0 ? "+" : "") + Number(pct).toFixed(2) + "%");
+    const note = indexStatusNote(row);
+    v.innerHTML = `${fmtPrice(row.ltp)} <span class="${cls}">${pctTxt}</span>` +
+      (note ? `<span style="display:block;margin-left:0;color:#5C6B62;font-size:9px;">${note}</span>` : "");
   });
   _liveStocks = data.stocks || _liveStocks;
   renderVolumeLeaders();
@@ -266,16 +300,21 @@ async function updatePulse() {
   try {
     const data = await (await fetch("/api/sm/live?paths=0&brief=1", {cache:"no-store"})).json();
     if (!data.indices || !Object.keys(data.indices).length) {
-      // after the close the live payload is empty; the quote route still has the last print
+      // After a restart the live payload can be empty; the quote route returns
+      // the server-built envelope (status, age, pct, source_time) — never
+      // recompute a percentage client-side from mismatched fields.
       const syms = ["NIFTY", "BANKNIFTY", "SENSEX"];
       const quotes = await Promise.all(syms.map(s =>
         fetch(`/api/sm/quote?sym=${s}`, {cache:"no-store"}).then(r => r.json()).catch(() => null)));
       data.indices = {};
       syms.forEach((s, i) => {
         const q = quotes[i];
-        if (q && q.ltp) {
-          const pct = q.prev ? +(((q.ltp / q.prev) - 1) * 100).toFixed(2) : null;
-          data.indices[s] = {ltp: q.ltp, pct: pct};
+        if (q && q.ltp != null) {
+          data.indices[s] = {
+            ltp: q.ltp, pct: q.pct, pct_display: q.pct_display,
+            status: q.status, age_sec: q.age_sec, source_time: q.source_time,
+            freshness_basis: q.freshness_basis, is_live: q.is_live, source: q.source
+          };
         }
       });
     }
@@ -371,14 +410,18 @@ function renderVolumeLeaders() {
   }
   const max = rows[0].value_cr || 1;
   body.innerHTML = rows.map((r, i) => {
-    const chg = (r.chg_pct != null ? r.chg_pct : (r.pct != null ? r.pct : 0));
-    const col = chg >= 0 ? '#0B8A4B' : '#DC2645';
+    // Missing change is shown as "—", never coerced to 0.00%.
+    const rawChg = r.chg_pct != null ? r.chg_pct : (r.pct != null ? r.pct : null);
+    const nChg = rawChg == null ? null : Number(rawChg);
+    const chg = nChg == null || !isFinite(nChg) ? null : (Math.abs(nChg) < 0.005 ? 0 : nChg);
+    const chgTxt = chg == null ? '—' : (chg > 0 ? '+' : chg < 0 ? '−' : '') + Math.abs(chg).toFixed(2) + '%';
+    const col = chg == null ? '#5C6B62' : (chg >= 0 ? '#0B8A4B' : '#DC2645');
     const w = Math.max(4, Math.round((r.value_cr / max) * 100));
     return `<tr style="border-bottom:1px solid #FFFFFF;">
       <td style="padding:4px;color:#5C6B62;">${i + 1}</td>
       <td style="padding:4px;font-weight:600;cursor:pointer;color:#127A56;text-decoration:underline;" onclick="if(window.openChart){openChart('${r.sym}')}else{window.open('/#/smart?sym=${r.sym}','_self')}">${r.sym}</td>
       <td style="padding:4px;">₹${money.format(r.value_cr)} cr</td>
-      <td style="padding:4px;color:${col};">${chg >= 0 ? '+' : ''}${Number(chg).toFixed(2)}%</td>
+      <td style="padding:4px;color:${col};">${chgTxt}</td>
       <td style="padding:4px;">₹${fmtPrice(r.ltp)}</td>
       <td style="padding:4px;width:90px;"><div style="height:6px;background:#DCE4DA;border-radius:3px;"><div style="height:6px;width:${w}%;background:#127A56;border-radius:3px;"></div></div></td>
     </tr>`;
@@ -386,6 +429,17 @@ function renderVolumeLeaders() {
 }
 
 let _ocSym = 'NIFTY';
+function ocAge(sec) {
+  if (sec == null || !isFinite(sec)) return 'age unknown';
+  return sec < 60 ? sec + 's ago' : sec < 3600 ? Math.round(sec / 60) + 'm ago' : sec < 86400 ? Math.round(sec / 3600) + 'h ago' : Math.round(sec / 86400) + 'd ago';
+}
+function ocLtp(v, below, intrinsic, ivBad, ivRaw) {
+  const price = v == null ? '—' : '₹' + Number(v).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  let out = price;
+  if (below) out += ` <span style="font-size:8.5px;color:#8A5A00;background:#FFF8EA;border:1px solid #F0D9A8;border-radius:3px;padding:0 3px;" title="Below intrinsic ₹${Number(intrinsic).toFixed(2)} — flagged, not adjusted">below intr.</span>`;
+  if (ivBad) out += ` <span style="font-size:8.5px;color:#8A5A00;background:#FFF8EA;border:1px solid #F0D9A8;border-radius:3px;padding:0 3px;" title="Provider IV missing/zero (raw: ${ivRaw}) — Greeks not computed">IV n/a</span>`;
+  return out;
+}
 async function loadOptionChain(sym) {
   if (sym) _ocSym = sym;
   const meta = document.getElementById('oc-meta');
@@ -394,24 +448,43 @@ async function loadOptionChain(sym) {
   try {
     const r = await fetch('/api/optionchain?sym=' + encodeURIComponent(_ocSym));
     const d = await r.json();
-    if (d.error) { meta.innerHTML = `<span style="color:#DC2645;">${d.error}</span>`; return; }
-    window._bmlPcr = d.pcr; window._bmlPcrSym = d.sym;
-    const upd = d.updated ? new Date(d.updated).toLocaleTimeString('en-IN', {hour12:false, timeZone:'Asia/Kolkata'}) : '—';
-    meta.innerHTML = `<b>${d.sym}</b> Spot: <b>${d.spot}</b> · PCR: <b style="color:${d.pcr>=1?'#0B8A4B':'#DC2645'};">${d.pcr}</b>`
-      + ` · Support: <b style="color:#0B8A4B;">${d.support}</b> · Resistance: <b style="color:#DC2645;">${d.resistance}</b>`
-      + ` · Max Pain: <b style="color:#D97706;">${d.max_pain ?? '—'}</b>`
-      + ` <span style="color:#5C6B62;">· Expiry ${d.expiry || '—'} · ${d.source || ''} ${upd} IST</span>`;
+    if (d.error) {
+      window._bmlPcr = null; window._bmlPcrSym = d.sym || _ocSym;
+      meta.innerHTML = `<span style="color:#DC2645;">${d.error}</span>`;
+      return;
+    }
+    // PCR alerts may only fire on a numeric PCR from a usable snapshot: never
+    // on null, and never on an explicitly stale/invalid chain.
+    const usable = ['fresh', 'delayed', 'closed'].includes(d.snapshot_status);
+    window._bmlPcr = (usable && d.pcr != null) ? d.pcr : null;
+    window._bmlPcrSym = d.sym;
+    window._bmlPcrStatus = d.snapshot_status;
+    const upd = d.snapshot_time_ist || d.updated;
+    const updTxt = upd ? new Date(upd).toLocaleTimeString('en-IN', {hour12:false, timeZone:'Asia/Kolkata'}) + ' IST' : 'no provider timestamp';
+    const pcrTxt = d.pcr == null ? '— (undefined: zero call OI)' : Number(d.pcr).toFixed(2) + ' · ' + (d.pcr_scope === 'provider_full_chain' ? 'full chain' : 'returned rows');
+    const pcrClr = d.pcr == null ? '#44514A' : d.pcr >= 1 ? '#0B8A4B' : '#DC2645';
+    const stWord = String(d.snapshot_status || 'unavailable').toUpperCase();
+    const warn = usable ? '' : ` <b style="color:#B3122F;">· SNAPSHOT ${stWord} — not current; no alerts fire</b>`;
+    meta.innerHTML = `<b>${d.sym}</b> Spot: <b>${Number(d.spot).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b>`
+      + ` <span style="color:#5C6B62;">(${d.spot_status || '—'})</span> · PCR: <b style="color:${pcrClr};">${pcrTxt}</b>`
+      + ` · Support: <b style="color:${d.support == null ? '#44514A' : '#0B8A4B'};">${d.support == null ? '—' : Number(d.support).toLocaleString('en-IN')}</b>`
+      + ` · Resistance: <b style="color:${d.resistance == null ? '#44514A' : '#DC2645'};">${d.resistance == null ? '—' : Number(d.resistance).toLocaleString('en-IN')}</b>`
+      + ` · Max Pain: <b style="color:#D97706;">${d.max_pain == null ? '—' : Number(d.max_pain).toLocaleString('en-IN')}</b>`
+      + ` <span style="color:#5C6B62;">· Expiry ${d.expiry || '—'} · ${d.source || ''} snapshot ${updTxt} (${ocAge(d.snapshot_age_sec)}; ${stWord})${warn}</span>`;
     body.innerHTML = (d.chain || []).map(x => `
       <tr style="border-bottom:1px solid #DCE4DA;${x.strike===d.atm?'background:#E4EAE1;':''}">
-        <td style="padding:4px;">${x.ce_oi.toLocaleString()}</td>
-        <td style="padding:4px;color:${x.ce_chg_oi>=0?'#0B8A4B':'#DC2645'};">${x.ce_chg_oi.toLocaleString()}</td>
-        <td style="padding:4px;">₹${x.ce_ltp}</td>
-        <td style="padding:4px;text-align:center;font-weight:700;color:#D97706;">${x.strike}</td>
-        <td style="padding:4px;">₹${x.pe_ltp}</td>
-        <td style="padding:4px;color:${x.pe_chg_oi>=0?'#0B8A4B':'#DC2645'};">${x.pe_chg_oi.toLocaleString()}</td>
-        <td style="padding:4px;">${x.pe_oi.toLocaleString()}</td>
+        <td style="padding:4px;">${Number(x.ce_oi).toLocaleString('en-IN')}</td>
+        <td style="padding:4px;color:${x.ce_chg_oi>=0?'#0B8A4B':'#DC2645'};">${x.ce_chg_oi>0?'+':''}${Number(x.ce_chg_oi).toLocaleString('en-IN')}</td>
+        <td style="padding:4px;">${ocLtp(x.ce_ltp, x.ce_below_intrinsic, x.ce_intrinsic, x.ce_iv_invalid, x.ce_iv_raw)}</td>
+        <td style="padding:4px;text-align:center;font-weight:700;color:#D97706;" title="Row time basis: ${x.time_basis || 'chain_snapshot'}">${x.strike}</td>
+        <td style="padding:4px;">${ocLtp(x.pe_ltp, x.pe_below_intrinsic, x.pe_intrinsic, x.pe_iv_invalid, x.pe_iv_raw)}</td>
+        <td style="padding:4px;color:${x.pe_chg_oi>=0?'#0B8A4B':'#DC2645'};">${x.pe_chg_oi>0?'+':''}${Number(x.pe_chg_oi).toLocaleString('en-IN')}</td>
+        <td style="padding:4px;">${Number(x.pe_oi).toLocaleString('en-IN')}</td>
       </tr>`).join('');
-  } catch (e) { meta.textContent = 'Failed to load Option Chain.'; }
+  } catch (e) {
+    window._bmlPcr = null;
+    meta.textContent = 'Failed to load Option Chain — no values are substituted.';
+  }
 }
 loadOptionChain('NIFTY');
 setInterval(() => loadOptionChain(), 45000);

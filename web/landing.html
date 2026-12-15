@@ -103,6 +103,8 @@ h1 .thin{display:block;font-weight:600;color:var(--muted);letter-spacing:-1.4px}
 .bnum .up{color:var(--green-ink)}
 .bnum .down{color:var(--red-ink)}
 .bnum .flat{color:var(--soft)}
+.bnum .bstat{font:600 9px var(--mono);color:var(--soft);letter-spacing:.1px;white-space:normal;line-height:1.35;margin-top:3px}
+.bnum .bstat.warn{color:var(--red-ink)}
 .brow.off .bnum b{color:var(--soft)}
 .brow.off .bname b{color:var(--soft)}
 .board-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line2);background:var(--panel-2);font:600 10px var(--mono);color:var(--soft);letter-spacing:.3px}
@@ -173,6 +175,7 @@ h2 em{font-style:normal;color:var(--green)}
 .lg.down{background:rgba(217,58,74,.26);border-color:rgba(217,58,74,.42)}
 .lg.flat{background:#F7FAF5;border-color:var(--line)}
 .heat-foot .stamp{margin-left:auto;color:var(--soft)}
+.heat-basis{margin:10px 0 0;font-size:11px;line-height:1.55;color:var(--soft)}
 .heat-off{grid-column:1/-1;border:1px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--soft);font-size:13px;line-height:1.6}
 .heat-off b{color:var(--ink)}
 .tile{font:inherit;text-align:left;width:100%;cursor:pointer}
@@ -311,6 +314,11 @@ dialog::backdrop{background:rgba(8,31,23,.68);backdrop-filter:blur(3px)}
 dialog img{display:block;width:100%;max-height:calc(86vh - 72px);object-fit:contain;background:#fff}
 dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;background:rgba(8,37,26,.8);color:#fff;font:700 13px var(--mono);padding:7px 10px;cursor:pointer;z-index:2}
 
+@media(max-width:1120px){
+  .top nav{display:none}
+  .top .pill{margin-left:auto}
+  .menu-btn{display:inline-flex}
+}
 @media(max-width:1020px){
   .top nav{display:none}
   .top .pill{margin-left:auto}
@@ -464,7 +472,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       <div class="sec-head rv">
         <div class="sec-num">01 / MARKET PULSE</div>
         <h2>Every sector, one look. <em>Colour is the data.</em></h2>
-        <p class="sub">Live breadth from the same F&amp;O universe the terminal screens. Green is advancing, red is declining, and the depth of the tint is the size of the move. Click any tile for its top gainers and decliners, then open the full Sector Map.</p>
+        <p class="sub">Calculated breadth from the same F&amp;O universe the terminal screens: an equal-weighted average of priced constituents, not an official NSE sector index. Green is advancing, red is declining, and the depth of the tint is the size of the move. Click any tile for its top gainers and decliners, then open the full Sector Map.</p>
       </div>
       <div class="heat" id="heat" aria-label="Live sector moves">
         <div class="heat-off">Loading the sector pulse from this machine…</div>
@@ -475,6 +483,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
         <span><i class="lg flat"></i>flat / no data</span>
         <span class="stamp" id="heat-stamp">connecting…</span>
       </div>
+      <p class="heat-basis" id="heat-basis">Sector % is calculated breadth: the equal-weighted average move of priced constituents in this feed — not an official NSE sector index. Sectors with no priced constituent are left blank, never drawn as 0.00%.</p>
       <section class="sector-drawer" id="sectorDrawer" aria-live="polite" hidden>
         <div class="sd-head">
           <div>
@@ -488,7 +497,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           <div><h4>Top gainers today</h4><ol id="sdGainers"></ol></div>
           <div><h4>Top decliners today</h4><ol id="sdLosers"></ol></div>
         </div>
-        <p class="sd-note">From the same live F&amp;O universe as the pulse above. <a id="sdTerminal" href="/terminal.html">Open in terminal →</a> · <a href="/sector.html">Open Sector Map →</a></p>
+        <p class="sd-note">Equal-weighted breadth of priced F&amp;O constituents from the same feed as the pulse above — not an official NSE sector index. <a id="sdTerminal" href="/terminal.html">Open in terminal →</a> · <a href="/sector.html">Open Sector Map →</a></p>
       </section>
     </div>
   </section>
@@ -905,29 +914,60 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   var ORDER = ["NIFTY","BANKNIFTY","SENSEX"];
 
   var prevLtp = {};
+  var BAD_ST = { stale: 1, invalid: 1, unavailable: 1, unverified: 1 };
+  function ageShort(sec){
+    if(sec == null || !isFinite(sec)) return "";
+    if(sec < 60) return Math.round(sec) + "s";
+    if(sec < 3600) return Math.round(sec / 60) + "m";
+    if(sec < 86400) return Math.round(sec / 3600) + "h";
+    return Math.round(sec / 86400) + "d";
+  }
+  function idxNote(r, market){
+    // Server-classified status always wins over the feed-wide age state.
+    var st = r && r.status;
+    if(!st) return null;
+    var ago = ageShort(r && r.age_sec);
+    if(st === "fresh") return (r.is_live || market !== "open") ? null : "fresh · not live";
+    if(st === "closed") return "CLOSED · official/last print";
+    if(st === "delayed") return "DELAYED" + (ago ? " · " + ago + " old" : "");
+    if(st === "stale") return "STALE" + (ago ? " · last data " + ago + " old" : "") + " — not current";
+    if(st === "unavailable") return "UNAVAILABLE — no value";
+    if(st === "invalid") return "INVALID provider value — not shown";
+    if(st === "unverified") return "UNVERIFIED time — not current";
+    return String(st).toUpperCase();
+  }
   function renderBoard(d){
     var rows = $("board-rows"), st = $("board-state"), age = $("board-age");
     var idx = (d && d.indices) || {};
     var market = (d && d.market) || "unknown";
-    var html = "";
+    var html = "", someBad = false, allBad = true, someDelayed = false, allClosed = true;
     ORDER.forEach(function(k){
       var meta = NAMES[k], r = idx[k];
-      if(!r || r.ltp == null){
+      var rBad = !r || r.ltp == null || !!BAD_ST[r.status];
+      if(r && !rBad) allBad = false;
+      if(rBad) someBad = true;
+      if(r && r.status === "delayed") someDelayed = true;
+      if(!r || r.ltp == null || r.status !== "closed") allClosed = false;
+      if(rBad){
+        var note = r ? (idxNote(r, market) || "no value in this cycle") : "warming up";
         html += '<div class="brow off"><div class="bname"><b>'+meta[0]+'</b><span>'+meta[1]+'</span></div>'+
-          '<div class="bspark flat"></div><div class="bnum"><b>—</b><span class="flat">warming up</span></div></div>';
+          '<div class="bspark flat"></div><div class="bnum"><b>—</b><span class="flat bstat'+(r && BAD_ST[r.status] ? ' warn' : '')+'">'+esc(note)+'</span></div></div>';
         return;
       }
-      var pct = r.pct, dir = pct > 0 ? "up" : (pct < 0 ? "down" : "flat");
-      var arrow = pct > 0 ? "▲" : (pct < 0 ? "▼" : "•");
-      html += '<div class="brow"><div class="bname"><b>'+meta[0]+'</b><span>'+meta[1]+'</span></div>'+
+      var pct = r.pct;
+      var dir = pct == null ? "flat" : (pct > 0 ? "up" : (pct < 0 ? "down" : "flat"));
+      var arrow = pct == null ? "" : (pct > 0 ? "▲" : (pct < 0 ? "▼" : "•"));
+      var pctStr = r.pct_display || pctText(pct);
+      var note2 = idxNote(r, market);
+      html += '<div class="brow' + (BAD_ST[r.status] ? ' off' : '') + '"><div class="bname"><b>'+meta[0]+'</b><span>'+meta[1]+'</span></div>'+
         '<div class="bspark '+dir+'">'+spark(r.path)+'</div>'+
-        '<div class="bnum"><b class="'+dir+'">'+fmt(r.ltp)+'</b><span class="'+dir+'">'+arrow+' '+
-        (pct == null ? "—" : Math.abs(pct).toFixed(2)+"%")+'</span></div></div>';
+        '<div class="bnum"><b class="'+dir+'">'+fmt(r.ltp)+'</b><span class="'+dir+'">'+arrow+' '+pctStr+'</span>'+
+        (note2 ? '<span class="bstat'+(BAD_ST[r.status] ? ' warn' : '')+'">'+esc(note2)+'</span>' : '')+'</div></div>';
     });
     rows.innerHTML = html;
     ORDER.forEach(function(k, i){
       var r = idx[k];
-      if(!r || r.ltp == null) return;
+      if(!r || r.ltp == null || BAD_ST[r.status] || !r.is_live) return;
       var cell = rows.querySelectorAll(".bnum b")[i];
       if(cell && prevLtp[k] != null && +r.ltp !== prevLtp[k] && window.bmlFlash){
         window.bmlFlash(cell, +r.ltp > prevLtp[k] ? 1 : -1);
@@ -936,33 +976,57 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     });
 
     var ageState = (d && d.age_state) || (d && d.age != null ? (d.age <= 60 ? "fresh" : d.age <= 600 ? "delayed" : "stale") : null);
-    var label = !Object.keys(idx).length ? "WARMING UP" : market === "open" ? (ageState === "stale" ? "OPEN · STALE DATA" : "OPEN") : market === "pre-open" ? "PRE-OPEN" : market === "closed" ? "CLOSED" : "NO FEED";
-    st.className = "state " + (market === "open" && Object.keys(idx).length && ageState !== "stale" ? "open" : !Object.keys(idx).length ? "pre-open" : market === "pre-open" || ageState === "stale" ? "pre-open" : "");
+    var hasKeys = Object.keys(idx).length > 0;
+    var label = !hasKeys ? "WARMING UP"
+      : market === "open" ? (allBad ? "OPEN · INDEX DATA STALE/UNAVAILABLE"
+          : someBad ? "OPEN · SOME INDEX DATA NOT CURRENT"
+          : (someDelayed || ageState === "delayed") ? "OPEN · DELAYED"
+          : ageState === "stale" ? "OPEN · STALE DATA" : "OPEN")
+      : market === "pre-open" ? "PRE-OPEN"
+      : market === "closed" ? (allClosed ? "CLOSED · OFFICIAL CLOSE" : "CLOSED")
+      : "NO FEED";
+    var labelCls = !hasKeys ? "pre-open"
+      : (market === "open" && !someBad && ageState !== "stale") ? "open"
+      : (market === "open" && (allBad || ageState === "stale")) ? "pre-open"
+      : (market === "pre-open" || (market === "open" && someBad)) ? "pre-open" : "";
+    st.className = "state " + labelCls;
     st.innerHTML = "<i></i>" + label;
+    var badRows = ORDER.filter(function(k){ var r = idx[k]; return !r || r.ltp == null || BAD_ST[r.status]; }).length;
     if(d && d.age != null){
       var ago = d.age <= 2 ? "just now" : d.age + "s ago";
-      age.textContent = market === "open"
+      var extra = badRows ? " · " + badRows + " of " + ORDER.length + " indices not current" : "";
+      age.textContent = (market === "open"
         ? (ageState === "fresh" ? "updated " + ago + " · live" : ageState === "delayed" ? "delayed · updated " + ago : "stale · last data " + ago + " — not live")
-        : "last print · updated " + ago;
+        : "last print · updated " + ago) + extra;
     } else {
       age.textContent = "waiting for the first cycle";
     }
 
     var kicker = $("kicker"), kt = $("kicker-txt");
     if(kicker && kt){
-      var isOpen = market === "open" && Object.keys(idx).length;
-      kicker.classList.toggle("live", isOpen && ageState !== "delayed" && ageState !== "stale");
-      kt.textContent = !Object.keys(idx).length ? "Feed warming up · no numbers yet" :
-        isOpen ? (ageState === "delayed" ? "Market open · data delayed" : ageState === "stale" ? "Market open · feed stale — last data shown" : "Market open · live numbers") :
+      var isOpen = market === "open" && hasKeys;
+      kicker.classList.toggle("live", isOpen && !someBad && !someDelayed && ageState !== "delayed" && ageState !== "stale");
+      kt.textContent = !hasKeys ? "Feed warming up · no numbers yet" :
+        isOpen ? (allBad ? "Market open · index data stale or unavailable"
+          : someBad ? "Market open · some index data is not current — check each row"
+          : (someDelayed || ageState === "delayed") ? "Market open · index data delayed"
+          : ageState === "stale" ? "Market open · feed stale — last data shown" : "Market open · live numbers") :
         market === "pre-open" ? "Pre-open · last print shown" : "Market closed · last print shown";
     }
 
     var n = idx.NIFTY, pill = $("pill"), pt = $("pill-txt");
     if(n && n.ltp != null && pill && pt){
       var pd = n.pct > 0 ? "up" : (n.pct < 0 ? "dn" : "");
+      var nNote = idxNote(n, market);
+      var nTag = nNote ? ' <span style="font-weight:600;font-size:9px;letter-spacing:.4px;">· '+esc(nNote)+'</span>' : "";
       pt.innerHTML = "<b>NIFTY " + fmt(n.ltp) + "</b> " +
-        (n.pct == null ? "" : '<span class="'+pd+'">'+(n.pct > 0 ? "▲" : n.pct < 0 ? "▼" : "•")+" "+Math.abs(n.pct).toFixed(2)+"%</span>");
-      pill.classList.toggle("live", market === "open");
+        (n.pct == null ? "" : '<span class="'+pd+'">'+(n.pct > 0 ? "▲" : n.pct < 0 ? "▼" : "•")+" "+Math.abs(n.pct).toFixed(2)+"%</span>") + nTag;
+      pill.classList.toggle("live", market === "open" && n.status === "fresh" && !!n.is_live);
+      pill.title = nNote || "";
+    } else if(pill && pt){
+      pill.classList.remove("live");
+      pt.textContent = "NIFTY · no current value";
+      pill.title = "No current NIFTY value in this cycle — nothing is guessed.";
     }
   }
 
@@ -981,7 +1045,15 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   }
 
   var sectorByName = {}, selectedSector = null;
-  function pctText(p){ var v = +p; return (v > 0 ? "+" : "") + v.toFixed(2) + "%"; }
+  function pctText(p){
+    if(p == null || p === "") return "—";
+    var v = +p;
+    if(!isFinite(v)) return "—";
+    v = Math.round(v * 1e6) / 1e6;
+    if(v === 0) return "0.00%";
+    if(Math.abs(v) < 0.01){ var bp = v * 100; return (bp > 0 ? "+" : "−") + Math.abs(bp).toFixed(2) + " bp"; }
+    return (v > 0 ? "+" : "−") + Math.abs(v).toFixed(2) + "%";
+  }
   function moverList(el, rows, emptyText){
     if(!rows || !rows.length){ el.innerHTML = '<li class="sd-empty">'+esc(emptyText)+'</li>'; return; }
     el.innerHTML = rows.map(function(r){
@@ -997,7 +1069,13 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     $("sdName").textContent = s.name;
     var sdT = $("sdTerminal");
     if(sdT) sdT.href = "/terminal.html?sector=" + encodeURIComponent(String(s.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
-    $("sdMeta").textContent = pctText(s.pct) + " today · " + s.up + " advancing, " + s.down + " declining of " + s.n + " names";
+    var nPriced = s.n_priced != null ? s.n_priced : s.n;
+    var nTotal = s.n_total != null ? s.n_total : s.n;
+    var nUnpriced = s.n_unpriced != null ? s.n_unpriced : Math.max(0, nTotal - nPriced);
+    $("sdMeta").textContent = (s.pct_display || pctText(s.pct)) + " today · equal-weighted breadth: " +
+      s.up + " advancing, " + s.down + " declining" + (s.unchanged ? ", " + s.unchanged + " unchanged" : "") +
+      " of " + nPriced + " priced name" + (nPriced === 1 ? "" : "s") +
+      (nUnpriced ? " · " + nUnpriced + " of " + nTotal + " unpriced and excluded" : " · " + nTotal + " constituents");
     moverList($("sdGainers"), s.gainers, "No advancing names in this pulse.");
     moverList($("sdLosers"), s.losers, "No declining names in this pulse.");
     drawer.hidden = false;
@@ -1010,41 +1088,54 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     renderDrawer();
   }
   function renderHeat(d){
-    var heat = $("heat"), secs = (d && d.sectors) || [];
+    var heat = $("heat"), all = (d && d.sectors) || [];
+    // A sector with no priced constituent has pct=null. It is skipped, never
+    // coerced to 0.00% or drawn as a flat tile.
+    var secs = all.filter(function(s){ return s && s.pct !== null && s.pct !== undefined && isFinite(Number(s.pct)); });
+    var skipped = all.length - secs.length;
     if(!secs.length){
-      heat.innerHTML = '<div class="heat-off"><b>Sector feed is offline.</b><br>No colours are drawn without data — the terminal shows the same gap.</div>';
-      $("heat-stamp").textContent = "no data";
+      heat.innerHTML = all.length
+        ? '<div class="heat-off"><b>Sector breadth unavailable.</b><br>No sector has a priced constituent in this cycle — no tile is drawn as 0.00% and no colour is guessed.</div>'
+        : '<div class="heat-off"><b>Sector feed is offline.</b><br>No colours are drawn without data — the terminal shows the same gap.</div>';
+      $("heat-stamp").textContent = all.length ? "no priced constituents" : "no data";
       sectorByName = {}; selectedSector = null; renderDrawer();
-      var wl0 = $("walkLeader"); if(wl0) wl0.textContent = "Sector feed is offline — no live leader is shown rather than a guessed one.";
+      var wl0 = $("walkLeader"); if(wl0) wl0.textContent = all.length
+        ? "Sector breadth is unavailable — no leader is shown rather than a guessed one."
+        : "Sector feed is offline — no live leader is shown rather than a guessed one.";
+      var ss0 = $("stat-sectors"); if(ss0) ss0.textContent = all.length ? "0 / " + all.length : "—";
       return;
     }
     sectorByName = {};
     secs.forEach(function(s){ sectorByName[s.name] = s; });
     if(selectedSector && !sectorByName[selectedSector]) selectedSector = null;
     heat.innerHTML = secs.map(function(s, i){
-      var p = +s.pct;
+      var p = Number(s.pct);
       var dir = p > 0.001 ? "up" : (p < -0.001 ? "down" : "flat");
       var mag = Math.min(Math.abs(p) / 2.2, 1);
       var a = (0.05 + mag * 0.17).toFixed(3);
       var bg = dir === "up" ? "rgba(11,138,75,"+a+")" : dir === "down" ? "rgba(220,38,69,"+a+")" : "#F7FAF5";
       var bd = dir === "up" ? "rgba(11,138,75,.24)" : dir === "down" ? "rgba(220,38,69,.22)" : "var(--line)";
+      var pctStr = s.pct_display || pctText(p);
+      var nPriced = s.n_priced != null ? s.n_priced : s.n;
+      var nUnpriced = s.n_unpriced != null ? s.n_unpriced : 0;
       return '<button type="button" class="tile '+dir+'" data-sector="'+esc(s.name)+'" aria-expanded="'+(s.name === selectedSector ? "true" : "false")+'" aria-controls="sectorDrawer" style="--i:'+i+';background:'+bg+';border-color:'+bd+'" '+
-        'title="'+esc(s.name)+' · '+pctText(p)+' · '+s.up+' advancing, '+s.down+' declining of '+s.n+' names">'+
-        '<b>'+esc(s.name)+'</b><i class="tp">'+pctText(p)+'</i>'+
-        '<span>'+s.up+'↑ '+s.down+'↓ <em>/'+s.n+'</em></span></button>';
+        'title="'+esc(s.name)+' · '+esc(pctStr)+' · '+s.up+' advancing, '+s.down+' declining of '+nPriced+' priced names'+(nUnpriced ? " ("+nUnpriced+" unpriced)" : "")+'">'+
+        '<b>'+esc(s.name)+'</b><i class="tp">'+esc(pctStr)+'</i>'+
+        '<span>'+s.up+'↑ '+s.down+'↓ <em>/'+nPriced+'</em></span></button>';
     }).join("");
     heat.classList.add("done");
     renderDrawer();
     var lead = secs[0], tail = secs[secs.length - 1], wl = $("walkLeader");
     if(wl && lead){
-      wl.textContent = "Right now: " + lead.name + " leads the pulse at " + pctText(lead.pct) +
-        (tail && tail.name !== lead.name ? ", while " + tail.name + " trails at " + pctText(tail.pct) + "." : ".");
+      wl.textContent = "Right now: " + lead.name + " leads the pulse at " + (lead.pct_display || pctText(lead.pct)) +
+        (tail && tail.name !== lead.name ? ", while " + tail.name + " trails at " + (tail.pct_display || pctText(tail.pct)) + "." : ".") +
+        " (equal-weighted breadth of priced F&O constituents)";
     }
-    var ss = $("stat-sectors"); if(ss) ss.textContent = secs.length;
+    var ss = $("stat-sectors"); if(ss) ss.textContent = secs.length + (skipped ? " / " + all.length : "");
     var stamp = $("heat-stamp");
-    stamp.textContent = (d && d.age != null) ?
+    stamp.textContent = ((d && d.age != null) ?
       ("updated " + (d.age <= 2 ? "just now" : d.age + "s ago") + " · " + secs.length + " sectors") :
-      (secs.length + " sectors");
+      (secs.length + " sectors")) + (skipped ? " · " + skipped + " unpriced (not drawn)" : "");
   }
 
   function heatOffline(){

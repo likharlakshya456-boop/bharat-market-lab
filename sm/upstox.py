@@ -8,9 +8,12 @@ official BSE print.
 import json
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+
+from . import breakers as B
 
 BASE = "https://service.upstox.com"
 HEADERS = {
@@ -35,18 +38,40 @@ _quote_cache = {}
 
 
 def get_json(url, timeout=15, retries=3):
+    """Upstox JSON GET guarded by the shared breaker; one outcome per call."""
+    prov = "upstox"
+    if not B.allow(prov):
+        raise B.BreakerOpen(prov, B.retry_after(prov))
     last = None
+    retry_hint = None
     for attempt in range(retries):
         headers = dict(HEADERS)
         headers["x-request-id"] = "WUPW-" + str(uuid.uuid4())
         try:
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return json.loads(resp.read().decode("utf-8"))
+                data = json.loads(resp.read().decode("utf-8"))
+            B.record(prov, True)
+            return data
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code == 429:
+                retry_hint = 120.0
+                break                       # never retry into a rate limit
+            if e.code in (401, 403):
+                retry_hint = 300.0
+                break
+            if attempt < retries - 1:
+                time.sleep(0.4 * (attempt + 1))
         except Exception as e:  # transient upstream hiccups are common
             last = e
             if attempt < retries - 1:
                 time.sleep(0.4 * (attempt + 1))
+    if last is None:
+        last = RuntimeError("empty response")
+    err = (f"HTTP {last.code}" if isinstance(last, urllib.error.HTTPError)
+           else type(last).__name__)
+    B.record(prov, False, retry_after_sec=retry_hint, error=err)
     raise last
 
 
@@ -77,7 +102,17 @@ def quote(sym_or_key, ttl=8.0):
         "open": float(ohlc.get("open") or 0),
         "high": float(ohlc.get("high") or 0),
         "low": float(ohlc.get("low") or 0),
+        # `time` is when this server received the quote, NOT an exchange tick
+        # time. The public endpoint carries no trustworthy zoned quote instant
+        # (lastTradeTime is an unzoned string, timestamp is unreliable, ohlc.ts
+        # is the day start), so source_time stays None and the contract labels
+        # freshness as fetch_time_only.
         "time": now,
+        "fetch_time": now,
+        "source_time": None,
+        "source_time_quality": "unavailable",
+        "provider_time_raw": {k: tok.get(k) for k in ("lastTradeTime", "timestamp")
+                              if tok.get(k) not in (None, "")},
     }
     if out["last"] <= 0:
         return None
@@ -191,6 +226,9 @@ def quotes(symbols, chunk=100, ttl=6.0):
                 "low": float(ohlc.get("low") or 0),
                 "volume": float(tok.get("volume") or 0),
                 "time": now,
+                "fetch_time": now,
+                "source_time": None,
+                "source_time_quality": "unavailable",
             }
             # Prime the single-symbol cache too: any consumer calling quote(key)
             # right after a batch read gets this print instead of a new request.

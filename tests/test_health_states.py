@@ -18,6 +18,7 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 
 import app as A
+from sm import breakers as B
 from sm import dhan_feed as D
 
 
@@ -120,6 +121,26 @@ class DhanStateTests(unittest.TestCase):
             second = D.account()          # within the 5-minute auth cache
         self.assertEqual(calls["n"], n_first)
         self.assertTrue(second["auth_error"])
+
+    def test_repeat_status_after_401_backs_off_without_a_second_request(self):
+        B.reset()
+        calls = {"n": 0}
+
+        def fake_urlopen(req, timeout=8):
+            calls["n"] += 1
+            raise self._err(401)
+        try:
+            with mock.patch("urllib.request.urlopen", side_effect=fake_urlopen):
+                first = D.status()
+                self.assertTrue(first.get("auth_error"))
+                self.assertEqual(calls["n"], 1)
+                second = D.status()
+            self.assertTrue(second.get("backoff"))
+            self.assertFalse(second["connected"])
+            self.assertGreater(second["retry_after_sec"], 0)
+            self.assertEqual(calls["n"], 1)          # breaker short-circuited the repeat
+        finally:
+            B.reset()
 
 
 if __name__ == "__main__":

@@ -12,9 +12,11 @@ import time
 from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
+from . import breakers as B
 from . import dhan_feed as DF
 from . import market as M
 from . import option_chain as OC
+from . import quote_contract as Q
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -24,6 +26,7 @@ DEADLINE = 14.0                 # hard ceiling for the whole snapshot
 SLOW_MS = 3000.0                # a source this slow is amber, not green
 
 _cache: dict = {"at": 0.0, "payload": None}
+_probe_meta: dict = {}          # last probe observations (data timestamps, not health)
 
 
 class Off(Exception):
@@ -45,8 +48,18 @@ def _chain() -> str:
     d = OC.fetch("NIFTY")
     if d.get("error"):
         raise RuntimeError(d["error"])
-    return (f"spot {d['spot']:,.1f} · PCR {d['pcr']} · {len(d['chain'])} strikes"
-            f" · exp {d.get('expiry')}")
+    _probe_meta["optionchain"] = {
+        "snapshot_time": d.get("snapshot_time_utc"),
+        "snapshot_age_sec": d.get("snapshot_age_sec"),
+        "snapshot_status": d.get("snapshot_status"),
+        "spot_status": d.get("spot_status"),
+        "source": d.get("source"),
+        "expiry": d.get("expiry"),
+    }
+    pcr = d.get("pcr")
+    return (f"spot {d['spot']:,.1f} · PCR {pcr if pcr is not None else '—'}"
+            f" · {len(d['chain'])} of {d.get('strike_rows_total', len(d['chain']))} strikes"
+            f" · exp {d.get('expiry')} · snapshot {d.get('snapshot_status') or 'unknown'}")
 
 
 def _news() -> str:
@@ -67,6 +80,8 @@ def _screener() -> str:
 
 def _dhan() -> str:
     st = DF.status()
+    if st.get("backoff"):
+        raise B.BreakerOpen("dhan", st.get("retry_after_sec") or B.retry_after("dhan"))
     if st.get("error"):
         raise RuntimeError(st["error"][:120])
     if not st.get("live_data"):
@@ -180,6 +195,9 @@ def _run(row: dict) -> dict:
         out.update(status=_classify(ms), ms=round(ms), detail=detail)
     except Off as e:
         out.update(status="off", ms=None, detail=str(e))
+    except B.BreakerOpen as e:
+        # No request was sent: the provider is in cooldown after failures.
+        out.update(status="backoff", ms=None, detail=str(e))
     except Exception as e:                                  # never let one probe kill the panel
         msg = str(e)
         out.update(status="down", ms=round((time.time() - t0) * 1000.0),
@@ -188,21 +206,152 @@ def _run(row: dict) -> dict:
 
 
 def _summarise(items: list) -> dict:
-    summary = {s: 0 for s in ("ok", "slow", "down", "off", "manual")}
+    summary = {s: 0 for s in ("ok", "slow", "down", "off", "manual", "backoff")}
     for it in items:
         summary[it["status"]] = summary.get(it["status"], 0) + 1
     critical_down = [i["key"] for i in items if i["critical"] and i["status"] == "down"]
+    critical_backoff = [i["key"] for i in items if i["critical"] and i["status"] == "backoff"]
     summary["total"] = len(items)
     summary["critical_down"] = critical_down
-    if "yahoo" in critical_down:          # the backbone: indices, charts, global board
+    summary["critical_backoff"] = critical_backoff
+    if "yahoo" in critical_down or "yahoo" in critical_backoff:  # the backbone
         summary["verdict"] = "OUTAGE"
-    elif critical_down:                   # one major feed down, the rest alive
+    elif critical_down or critical_backoff:                      # one major feed down
         summary["verdict"] = "PARTIAL OUTAGE"
-    elif summary["down"] or summary["slow"]:
+    elif summary["down"] or summary["slow"] or summary["backoff"]:
         summary["verdict"] = "DEGRADED"
     else:
         summary["verdict"] = "ALL SYSTEMS GO"
     return summary
+
+
+def _freshness_section(now: float) -> dict:
+    """Data freshness, kept separate from whether a source is reachable.
+
+    A source can be `ok` (answered the probe) while the data a page shows is
+    stale, or `down` while the last cached board is still within its window.
+    These rows read the actual served state without making provider calls.
+    """
+    checks = []
+    # Terminal tape + the three benchmark index envelopes (no provider call).
+    try:
+        from . import feed as F
+        p = F.pulse()
+        age = p.get("age")
+        tape_status = p.get("age_state") or "unknown"
+        checks.append({
+            "key": "terminal_tape", "label": "Terminal tape cycle",
+            "status": tape_status, "age_sec": age, "as_of": p.get("time"),
+            "basis": "server_cycle_time", "source": "feed",
+            "detail": (f"feed cycle {age}s old; market {p.get('market')}"
+                       if age is not None else "no feed cycle has completed yet"),
+        })
+        for k in F.INDEX_NAMES:
+            q = (p.get("indices") or {}).get(k)
+            if not q:
+                checks.append({
+                    "key": f"index_{k.lower()}", "label": f"{k} index",
+                    "status": "unavailable", "age_sec": None, "as_of": None,
+                    "basis": None, "source": None, "detail": "no quote in STATE yet",
+                })
+                continue
+            checks.append({
+                "key": f"index_{k.lower()}", "label": f"{k} index",
+                "status": q.get("status"), "age_sec": q.get("age_sec"),
+                "as_of": q.get("source_time") or q.get("fetch_time") or p.get("time"),
+                "basis": q.get("freshness_basis"), "source": q.get("source"),
+                "value_kind": q.get("value_kind"),
+                "detail": (f"{q.get('source') or 'unknown'} quote, "
+                           f"{q.get('freshness_basis') or 'unknown'} basis, "
+                           f"age {q.get('age_sec')}s"),
+            })
+    except Exception as e:
+        checks.append({"key": "terminal_tape", "label": "Terminal tape cycle",
+                       "status": "unavailable", "detail": type(e).__name__})
+
+    # Global board: inspect the cache only (never trigger a fetch here).
+    try:
+        from . import global_market as GM
+        raw = GM._cache.get("items")
+        if raw:
+            b = GM._board_payload(raw, GM._cache["at"], now, cached=True)
+            fr = b.get("freshness") or {}
+            mat = fr.get("material") or {}
+            mat_counts = mat.get("counts") or {}
+            # The board mixes live sessions with overnight closes. Age/status
+            # follow the weighted inputs that actually drive the impact score;
+            # a closed Asian market being 14h old must not make the board look
+            # broken, and a stale weightless row must not hide current drivers.
+            if any(mat_counts.get(s, 0) for s in ("stale", "unavailable", "invalid", "unverified")):
+                worst = "stale"
+            elif mat_counts.get("delayed", 0):
+                worst = "delayed"
+            elif mat_counts.get("closed", 0) and not mat_counts.get("fresh", 0):
+                worst = "closed"
+            elif mat_counts.get("fresh", 0):
+                worst = "fresh"
+            else:
+                worst = "unknown"
+            checks.append({
+                "key": "global_board", "label": "Global markets board",
+                "status": worst,
+                "age_sec": mat.get("oldest_age_sec"),
+                "as_of": Q.iso_utc(b.get("as_of")),
+                "basis": "per_instrument_source_time",
+                "source": "yahoo",
+                "detail": (f"{mat.get('total', 0) - mat.get('stale_or_unavailable', 0)}"
+                           f"/{mat.get('total', 0)} weighted inputs current; "
+                           f"{len(b.get('items') or [])} instruments; cached "
+                           f"{int(max(0, now - GM._cache['at']))}s ago"),
+            })
+        else:
+            checks.append({
+                "key": "global_board", "label": "Global markets board",
+                "status": "unknown", "age_sec": None, "as_of": None,
+                "basis": None, "source": "yahoo",
+                "detail": "not fetched since server start",
+            })
+    except Exception as e:
+        checks.append({"key": "global_board", "label": "Global markets board",
+                       "status": "unavailable", "detail": type(e).__name__})
+
+    # Option chain snapshot: describe what the pages are actually serving.
+    # Prefer the module's cached chain and recompute its age at read time;
+    # _probe_meta is only a fallback when no chain has been cached yet.
+    try:
+        meta = OC.cached_snapshot("NIFTY") or _probe_meta.get("optionchain")
+    except Exception:
+        meta = _probe_meta.get("optionchain")
+    if meta:
+        checks.append({
+            "key": "option_chain", "label": "NIFTY option chain snapshot",
+            "status": meta.get("snapshot_status") or "unknown",
+            "age_sec": meta.get("snapshot_age_sec"),
+            "as_of": meta.get("snapshot_time"),
+            "basis": "provider_snapshot_time", "source": meta.get("source"),
+            "detail": f"expiry {meta.get('expiry')}",
+        })
+    else:
+        checks.append({
+            "key": "option_chain", "label": "NIFTY option chain snapshot",
+            "status": "unavailable", "age_sec": None, "as_of": None,
+            "basis": None, "source": "upstox",
+            "detail": "last probe did not return a chain",
+        })
+
+    counts = {}
+    for c in checks:
+        counts[c.get("status") or "unknown"] = counts.get(c.get("status") or "unknown", 0) + 1
+    bad = sum(counts.get(s, 0) for s in ("stale", "invalid", "unavailable"))
+    return {
+        "checks": checks,
+        "counts": counts,
+        "stale_or_unavailable": bad,
+        "all_current": bad == 0 and counts.get("unknown", 0) == 0,
+        "note": ("Freshness of the data actually being served, measured separately "
+                 "from source reachability. status is the shared quote-contract "
+                 "vocabulary; closed means an official close after the session."),
+    }
 
 
 # --------------------------------------------------------------------------- snapshot
@@ -211,6 +360,13 @@ def snapshot(force: bool = False) -> dict:
     if not force and _cache["payload"] and now - _cache["at"] < TTL:
         payload = dict(_cache["payload"])
         payload["cached"] = True
+        # Recompute the cheap local views so ages/breaker states are not frozen
+        # at cache creation time (no provider calls involved).
+        try:
+            payload["data_freshness"] = _freshness_section(now)
+        except Exception:
+            pass
+        payload["providers"] = B.snapshot(now)
         return payload
 
     ex = ThreadPoolExecutor(max_workers=len(SOURCES) + 2)
@@ -238,11 +394,16 @@ def snapshot(force: bool = False) -> dict:
         "as_of": now,
         "items": items,
         "summary": _summarise(items),
+        "data_freshness": _freshness_section(now),
+        "providers": B.snapshot(now),
         "cached": False,
         "note": ("Every row is a live probe: one request or one file stat, run in parallel, "
                  "with a hard timeout. 'slow' means it answered but took over "
                  f"{int(SLOW_MS)} ms. 'off' means configured but deliberately unavailable. "
-                 "'manual' is confirmed reachable but cannot be verified server-side."),
+                 "'backoff' means the provider's circuit breaker is cooling down so no "
+                 "request was sent. 'manual' is confirmed reachable but cannot be verified "
+                 "server-side. Source reachability (items/summary) is separate from data "
+                 "freshness (data_freshness)."),
     }
     _cache["at"], _cache["payload"] = now, payload
     return payload

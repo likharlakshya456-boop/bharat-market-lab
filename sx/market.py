@@ -1,6 +1,7 @@
 """NSE clock in IST (hours, holidays) and plain HTTP helpers shared by the app."""
 import json
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
@@ -8,6 +9,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
+
+from sm import breakers as B
 
 IST = ZoneInfo("Asia/Kolkata")
 UA = {"User-Agent": "Mozilla/5.0"}
@@ -17,9 +20,23 @@ HOLI = DATA / "holidays.json"
 
 
 def get(url, timeout=20):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    """HTTP GET guarded by the shared per-provider circuit breaker."""
+    prov = B.provider_for(url)
+    if not B.allow(prov):
+        raise B.BreakerOpen(prov, B.retry_after(prov))
+    try:
+        req = urllib.request.Request(url, headers=UA)
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            body = r.read()
+    except urllib.error.HTTPError as e:
+        retry = 120.0 if e.code == 429 else (300.0 if e.code in (401, 403) else None)
+        B.record(prov, False, retry_after_sec=retry, error=f"HTTP {e.code}")
+        raise
+    except Exception as e:
+        B.record(prov, False, error=type(e).__name__)
+        raise
+    B.record(prov, True)
+    return body
 
 
 def get_json(url, timeout=20):

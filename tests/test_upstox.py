@@ -52,6 +52,44 @@ class TestUpstoxQuote(unittest.TestCase):
         self.assertEqual(UX.INDEX_KEYS["SENSEX"], "BSE_INDEX|SENSEX")
         self.assertEqual(UX.INDEX_KEYS["NIFTY"], "NSE_INDEX|Nifty 50")
 
+    def test_quote_does_not_invent_a_source_timestamp(self):
+        """Upstox's public quote gives no trustworthy zoned quote instant."""
+        UX.get_json = lambda url, timeout=15, retries=3: {"data": {"token_data": {
+            "NSE_INDEX|Nifty 50": {
+                "lastPrice": 25931.5, "closePrice": 25921.8,
+                "lastTradeTime": "2026-12-14 15:30:00",   # unzoned, unusable as an instant
+                "timestamp": 1797244200000,
+                "ohlc": {"open": 25900.0, "high": 25950.0, "low": 25880.0,
+                         "ts": 1797196200000},                # day start, not a tick time
+            }}}}
+        q = UX.quote("NIFTY")
+        self.assertIsNone(q["source_time"])
+        self.assertEqual(q["source_time_quality"], "unavailable")
+        self.assertIsInstance(q["fetch_time"], float)
+        self.assertEqual(q["provider_time_raw"]["lastTradeTime"], "2026-12-14 15:30:00")
+        self.assertEqual(q["provider_time_raw"]["timestamp"], 1797244200000)
+
+        # The shared quote envelope must say the age is receipt-based, not an
+        # exchange tick, and must never show a source_time it does not have.
+        env = F.quote("NIFTY")
+        self.assertIsNone(env["source_time"])
+        self.assertEqual(env["source_time_quality"], "unavailable")
+        self.assertEqual(env["freshness_basis"], "fetch_time_only")
+        self.assertNotIn("provider_time_raw", env)
+
+    def test_batch_quotes_also_use_fetch_time_only(self):
+        UX.get_json = lambda url, timeout=15, retries=3: {"data": {"token_data": {
+            "NSE_INDEX|Nifty Bank": {
+                "lastPrice": 64391.65, "closePrice": 64552.90,
+                "lastTradeTime": "2026-12-14 15:30:00",
+                "ohlc": {"open": 64500.0, "high": 64600.0, "low": 64300.0},
+            }}}}
+        q = F.quote("BANKNIFTY")
+        self.assertIsNone(q["source_time"])
+        self.assertEqual(q["source_time_quality"], "unavailable")
+        self.assertEqual(q["freshness_basis"], "fetch_time_only")
+        self.assertEqual(q["prev_close"], 64552.90)
+
 
 class TestSensexCalibration(unittest.TestCase):
     def test_pins_last_low_and_high(self):

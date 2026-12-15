@@ -190,17 +190,17 @@ option{background:#FFFFFF;color:#12211A}
 <header>
   <div><h1>Sector Map</h1><div class="sub">Which sectors are running, what is moving them, and the stocks inside</div></div>
   <div class="sp"></div>
-  <span class="pill" id="livep"><span class="dot"></span>Live · NSE indices</span>
+  <span class="pill" id="livep"><span class="dot"></span>Connecting…</span>
   <div class="seg" id="ranges"><button data-r="today" class="on">Today</button><button data-r="w1">1 week</button><button data-r="m1">1 month</button><button data-r="m3">3 months</button></div>
   <div class="search"><input id="q" placeholder="Find a sector or stock" autocomplete="off"><div id="results"></div></div>
   <a class="pill" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false">Smart money ↑</a>
 </header>
 <div class="crumbs" id="crumbs"></div>
-<div class="wrap">
+<main class="wrap">
   <div class="main"><div id="view"></div><div id="bottom"></div></div>
   <div class="side" id="side"></div>
-</div>
-<div class="foot">A technical screen built from NSE and Yahoo data · prices 2-3 s behind NSE for what is on screen, about a minute for the rest · not investment advice</div>
+</main>
+<footer class="foot">A technical screen built from NSE, Yahoo and Upstox public data · freshness is stated on each tick (seconds since server receipt, or provider timestamp when supplied) · not investment advice</footer>
 <div class="tipc" id="tip"></div>
 <div id="modal"><div class="box">
   <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:22px;font-weight:800" id="mname"></div><div class="muted" id="msub"></div><div style="font-size:15px;font-weight:700;margin-top:3px" id="mprice"></div></div><button class="close" style="position:static" id="mx">✕</button></div>
@@ -216,6 +216,29 @@ const cls = x => x > 0 ? "up" : x < 0 ? "down" : "";
 const rs = x => x == null ? "–" : "₹" + Number(x).toLocaleString("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const RL = {today: "Today", w1: "1 week", m1: "1 month", m3: "3 months"};
 const IST = d => new Date(d).toLocaleDateString("en-IN", {timeZone: "Asia/Kolkata", day: "numeric"});
+const BADQ = {stale: 1, invalid: 1, unavailable: 1, unverified: 1};
+function ixStat(q, short) {
+  const st = q && q.status;
+  if (!st) return q && q.live ? "live" : "";
+  const a = q.age_sec;
+  const ago = a == null || !isFinite(a) ? "" : a < 60 ? Math.round(a) + "s" : a < 3600 ? Math.round(a / 60) + "m" : a < 86400 ? Math.round(a / 3600) + "h" : Math.round(a / 86400) + "d";
+  if (st === "fresh") return q.is_live || q.live ? "live" : "fresh · not live";
+  if (st === "closed") return "closed · official/last print";
+  if (st === "delayed") return "delayed" + (ago ? " · " + ago + " old" : "");
+  if (st === "stale") return "STALE" + (ago ? " · last data " + ago + " old" : "") + " — not current";
+  if (st === "unavailable") return "unavailable";
+  if (st === "invalid") return "invalid value — not shown";
+  if (st === "unverified") return "unverified time — not current";
+  return String(st).toUpperCase();
+}
+function nowLabel() {
+  if (!DATA) return "Now";
+  const st = DATA.status;
+  if (DATA.market === "open" && st === "fresh") return "Now · live";
+  if (st === "delayed") return "Now · delayed";
+  if (st === "closed" || DATA.market === "closed" || DATA.market === "pre-open") return "Now · closed session";
+  return "Now · not live";
+}
 let ST = {view: "horizon", range: "today", sector: null, stock: null}, DATA = null, AT = null, PLAY = null, SEEN = {};
 
 // ---------- routing: #/ , #/sector/Energy , #/stock/RELIANCE ----------
@@ -291,7 +314,7 @@ function horizon(fresh) {
   const v = $("view");
   if (fresh || !$("hsvg")) {
     v.innerHTML = `<div class="vt"><b>Sector horizon · ${RL[ST.range]}</b><div>Higher = stronger · above the glowing NIFTY line = beating the market · click a sector to open it</div></div>
-      ${ST.range === "today" ? `<div class="replay"><button id="play">▶ Replay today</button><span class="muted" id="at">Now · live</span><input type="range" id="slider" min="0" max="375" value="375"></div>` : ""}
+      ${ST.range === "today" ? `<div class="replay"><button id="play">▶ Replay today</button><span class="muted" id="at">${nowLabel()}</span><input type="range" id="slider" min="0" max="375" value="375"></div>` : ""}
       <svg id="hsvg" class="fade-in" width="100%" height="100%"></svg>
       <div class="legend"><i style="background:var(--up)"></i>Up <i style="background:var(--down)"></i>Down &nbsp; Bigger bubble = bigger sector &nbsp; Light trail = where it was 30 minutes ago &nbsp; <span class="badge">RUNNING</span> = 1%+ ahead of NIFTY ${ST.range === "today" ? "today" : RL[ST.range]}</div>`;
     if (ST.range === "today") { $("slider").oninput = slide; $("play").onclick = play; }
@@ -362,14 +385,14 @@ function drawHorizon() {
   });
 }
 function nowMin() { const s = DATA.snaps; return s.length ? s.at(-1).m : 0; }
-function slide() { const v = +$("slider").value; AT = v >= nowMin() ? null : v; $("at").textContent = AT == null ? "Now · live" : "At " + hm(AT); drawHorizon(); }
+function slide() { const v = +$("slider").value; AT = v >= nowMin() ? null : v; $("at").textContent = AT == null ? nowLabel() : "At " + hm(AT); drawHorizon(); }
 function hm(m) { const t = 555 + m; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); }
 function play() {
   if (PLAY) { clearInterval(PLAY); PLAY = null; $("play").textContent = "▶ Replay today"; return; }
   if (!DATA.snaps.length) return;
   AT = DATA.snaps[0].m; $("play").textContent = "⏸ Pause";
   PLAY = setInterval(() => { AT += 5; if (AT >= nowMin()) { AT = null; clearInterval(PLAY); PLAY = null; $("play").textContent = "▶ Replay today"; }
-    $("slider").value = AT ?? 375; $("at").textContent = AT == null ? "Now · live" : "At " + hm(AT); drawHorizon(); }, 380);
+    $("slider").value = AT ?? 375; $("at").textContent = AT == null ? nowLabel() : "At " + hm(AT); drawHorizon(); }, 380);
 }
 function hSide() {
   const d = DATA, secs = d.sectors.filter(s => s.v != null).sort((a, b) => b.v - a.v), mx = Math.max(1, ...secs.map(s => Math.abs(s.v)));
@@ -383,7 +406,7 @@ function hSide() {
     + `<h3>Slipping</h3>` + (cl.filter(c => c.d < 0).sort((a, b) => a.d - b.d).slice(0, 4).map(c => `<div class="kv"><span>${esc(c.name)}</span><span class="mono">#${c.from} → #${c.to} <b class="down">▼${-c.d}</b></span></div>`).join("") || '<div class="muted">–</div>')
     + `<h3>All 20 sectors · ${RL[ST.range]} <small>above the line = beating NIFTY</small></h3>${list}`
     + `<h3>News &amp; policy radar <small>last 30 days · headlines as published</small></h3>` + d.news.map(h => newsItem(h, h.sector)).join("")
-    + `<h3>How to read the map</h3><div class="muted" style="font-size:12px">Every sector is a bubble. Its height is its move ${RL[ST.range].toLowerCase()}, and the glowing line is NIFTY 50: above it = beating the market. <span class="up">Green</span> / <span class="down">red</span> = up / down. A bigger bubble = a bigger sector (the market value of its stocks). The light trail shows where it was 30 minutes ago.</div>
+    + `<h3>How to read the map</h3><div class="muted" style="font-size:12px">Every sector is a bubble. Its height is its move ${RL[ST.range].toLowerCase()}, and the glowing line is NIFTY 50: above it = beating the market. <span class="up">Green</span> / <span class="down">red</span> = up / down. A bigger bubble = a bigger sector (the market value of its stocks). The light trail shows where it was 30 minutes ago. Sector moves here are official NSE/BSE sector-index values (Yahoo/NSE), not the equal-weighted constituent breadth calculated on the landing pulse.</div>
       <div class="muted" style="font-size:11px;margin-top:10px">Screener output · not investment advice</div>`;
 }
 function newsItem(h, sec) {
@@ -471,12 +494,14 @@ function sector(fresh) {
         <text x="${lx}" y="${sy - 1}" font-size="10" font-weight="800" fill="#12211A" text-anchor="${anc}">${esc(s.sym)}</text><text x="${lx}" y="${sy + 10}" font-size="9.5" font-weight="600" fill="${(s.pct || 0) >= 0 ? "#0B8A4B" : "#DC2645"}" text-anchor="${anc}" data-k="ss:${esc(s.sym)}" data-v="${s.pct}">${pc(s.pct)}</text></g>`;
     });
     if (extra > 0) { const ex = gx + Math.cos(out) * 52, ey = gy + Math.sin(out) * 46; nodes += `<g><circle cx="${ex}" cy="${ey}" r="10" fill="#fff" stroke="#C7CEC5"/><text x="${ex}" y="${ey + 3}" font-size="8.5" font-weight="700" fill="#44514A" text-anchor="middle">+${extra}</text></g>`; }
-    const share = gp.n ? gp.above50 / gp.n : 0, rr = 17, circ = 2 * Math.PI * rr;
+    const known50 = gp.above50_known == null ? gp.n : gp.above50_known;
+    const share = known50 ? gp.above50 / known50 : 0, rr = 17, circ = 2 * Math.PI * rr;
+    const aboveTxt = known50 === gp.n ? `${gp.above50} above 50-DMA` : `${gp.above50} of ${known50} known above 50-DMA`;
     nodes += `<g class="node grp" data-g="${esc(gp.name)}"><circle class="b" cx="${gx}" cy="${gy}" r="${rr}" fill="#fff" stroke="${gc}" stroke-width="2"/>
       <circle cx="${gx}" cy="${gy}" r="${rr + 4}" fill="none" stroke="${gc}" stroke-width="3" stroke-dasharray="${circ * 1.24 * share} ${circ * 2}" transform="rotate(-90 ${gx} ${gy})" opacity=".8"/>
       <text x="${gx}" y="${gy + 4}" font-size="11" font-weight="800" fill="${gc}" text-anchor="middle">${gp.mid > 0 ? "+" : ""}${gp.mid == null ? "–" : gp.mid.toFixed(1)}</text>
       <text x="${gx}" y="${gy + rr + 18}" font-size="11.5" font-weight="800" fill="#12211A" text-anchor="middle" letter-spacing=".6">${esc(gp.name.toUpperCase())}</text>
-      <text x="${gx}" y="${gy + rr + 31}" font-size="10" fill="#5C6B62" text-anchor="middle">${gp.n} stocks · ${gp.above50} above 50-DMA</text></g>`;
+      <text x="${gx}" y="${gy + rr + 31}" font-size="10" fill="#5C6B62" text-anchor="middle">${gp.n} stocks · ${aboveTxt}</text></g>`;
   });
   nodes += `<g class="hub"><circle cx="${cx}" cy="${cy}" r="48" fill="${hubC}" stroke="#fff" stroke-width="4"/><circle cx="${cx}" cy="${cy}" r="54" fill="none" stroke="${hubC}" stroke-opacity=".3" stroke-dasharray="3 4"/>
     <text x="${cx}" y="${cy - 6}" font-size="${d.name.length > 10 ? 14 : 19}" font-weight="800" fill="#fff" text-anchor="middle">${esc(d.name)}</text>
@@ -495,7 +520,7 @@ function sector(fresh) {
     n.onmousemove = e => { const s = all[n.dataset.sym]; showTip(`<b>${esc(s.sym)}</b> <span class="muted">${esc(s.basic || s.group)}</span><table><tr><td>Price</td><td>${rs(s.ltp)}</td></tr><tr><td>Today</td><td class="${cls(s.pct)}">${pc(s.pct)}</td></tr><tr><td>Week</td><td class="${cls(s.w1)}">${pc(s.w1)}</td></tr><tr><td>Month</td><td class="${cls(s.m1)}">${pc(s.m1)}</td></tr><tr><td>Shares traded</td><td>${s.vol_ratio != null ? s.vol_ratio.toFixed(2) + "× normal" : "–"}</td></tr><tr><td>50-day average</td><td>${s.above50 == null ? "–" : s.above50 ? "above" : "below"}</td></tr></table>`, e); };
     n.onmouseleave = hideTip;
   });
-  v.querySelectorAll(".grp").forEach(n => { n.onmousemove = e => { const gp = groups.find(g => g.name === n.dataset.g); showTip(`<b>${esc(gp.name)}</b><table><tr><td>Stocks</td><td>${gp.n}</td></tr><tr><td>Middle stock today</td><td class="${cls(gp.mid)}">${pc(gp.mid)}</td></tr><tr><td>Above 50-day average</td><td>${gp.above50} of ${gp.n}</td></tr></table><div class="muted" style="margin-top:4px">${gp.stocks.slice(0, 6).map(s => s.sym).join(", ")}${gp.n > 6 ? "…" : ""}</div>`, e); }; n.onmouseleave = hideTip; });
+  v.querySelectorAll(".grp").forEach(n => { n.onmousemove = e => { const gp = groups.find(g => g.name === n.dataset.g); showTip(`<b>${esc(gp.name)}</b><table><tr><td>Stocks</td><td>${gp.n}</td></tr><tr><td>Middle stock today</td><td class="${cls(gp.mid)}">${pc(gp.mid)}</td></tr><tr><td>Above 50-day average</td><td>${gp.above50} of ${gp.above50_known == null ? gp.n : gp.above50_known}${(gp.above50_known != null && gp.above50_known < gp.n) ? ` (${gp.n - gp.above50_known} without history)` : ""}</td></tr></table><div class="muted" style="margin-top:4px">${gp.stocks.slice(0, 6).map(s => s.sym).join(", ")}${gp.n > 6 ? "…" : ""}</div>`, e); }; n.onmouseleave = hideTip; });
   sSide(); lineChart("bottom", `${esc(d.name)} vs NIFTY 50`, `— ${esc(d.index)} — NIFTY 50 · both start at 100 · pins = news (N), results (R), policy (P)`, d.chart);
 }
 function sSide() {
@@ -509,12 +534,13 @@ function sSide() {
   const bar = (lab, a, b, note) => `<div class="kv" style="margin-top:6px"><span>${lab}</span><b>${a} of ${b}</b></div><div class="prog"><i style="width:${b ? a / b * 100 : 0}%"></i></div>${note ? `<div class="muted" style="font-size:11px;margin-top:-6px">${note}</div>` : ""}`;
   const peOk = ix.pe && nf.pe;
   $("side").innerHTML = `<div class="scard"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">${esc(d.name)}</b><span class="badge">#${d.rank} OF 20${moved ? ` · ${moved > 0 ? "▲" : "▼"}${Math.abs(moved)} SINCE THE OPEN` : ""}</span></div>
-      <div style="margin-top:4px"><span class="muted">${esc(d.index)}</span> <b class="mono" data-k="ixl" data-v="${ix.last}">${Number(ix.last || 0).toLocaleString("en-IN", {minimumFractionDigits: 2})}</b> <b class="${cls(ix.pct)}">${pc(ix.pct)}</b> <span class="muted">today${ix.live ? " · live" : ""}</span></div>
+      <div style="margin-top:4px"><span class="muted">${esc(d.index)}</span> <b class="mono" data-k="ixl" data-v="${ix.last}">${ix.last == null ? "—" : Number(ix.last).toLocaleString("en-IN", {minimumFractionDigits: 2})}</b> <b class="${cls(ix.pct)}">${pc(ix.pct)}</b> <span class="muted">today · ${esc(ixStat(ix) || "status unknown")}</span></div>
+      <div class="muted" style="font-size:10.5px;margin-top:3px">Official NSE/BSE sector index via ${esc(ix.source || "provider")} — not the equal-weighted breadth shown on the landing pulse.</div>
       <div class="box3"><div>WEEK<b class="${cls(ix.w1)}">${pc(ix.w1)}</b>NIFTY ${pc(nf.w1)}</div><div>1 MONTH<b class="${cls(ix.m1)}">${pc(ix.m1)}</b>NIFTY ${pc(nf.m1)}</div><div>3 MONTHS<b class="${cls(ix.m3)}">${pc(ix.m3)}</b>NIFTY ${pc(nf.m3)}</div></div></div>
     <h3>Index vs the stocks here <small>Today</small></h3><div class="box2"><div>${esc(d.index)} index<b class="${cls(ix.pct)}">${pc(ix.pct)}</b></div><div>The ${d.n} stocks here, middle stock<b class="${cls(d.middle)}">${pc(d.middle)}</b></div></div>
     ${d.others.length ? `<div class="muted" style="font-size:12px;margin:8px 0 4px">The index also holds ${d.others.length} stocks this map shows under other sectors:</div>` + d.others.map(o => `<div class="kv" style="cursor:pointer" onclick="go('stock','${esc(o.sym)}')"><span><b>${esc(o.sym)}</b><div class="muted" style="font-size:10.5px">${esc(o.sector)}</div></span><span class="mono">${rs(o.ltp)} <b class="${cls(o.pct)}">${pc(o.pct)}</b></span></div>`).join("") : ""}
     <h3>Rank among 20 sectors <small>1 month · last 10 weeks</small></h3>${spark || '<div class="muted">Builds once the price history has loaded.</div>'}
-    <h3>Inside the sector <small>${ins.n} stocks</small></h3>${bar("Above their 50-day average", ins.above50, ins.n, `A week ago: ${ins.above50_wk} of ${ins.n}`)}${bar("Rose this week", ins.rose_week, ins.n)}${bar("Within 5% of a 52-week high", ins.near_high, ins.n)}${bar("Trading 1.5× their normal volume today", ins.busy, ins.n)}
+    <h3>Inside the sector <small>${ins.n} stocks</small></h3>${bar("Above their 50-day average", ins.above50, ins.above50_known == null ? ins.n : ins.above50_known, `A week ago: ${ins.above50_wk} of ${ins.above50_known == null ? ins.n : ins.above50_known}${ins.above50_known != null && ins.above50_known < ins.n ? ` · ${ins.n - ins.above50_known} without 50-day history` : ""}`)}${bar("Rose this week", ins.rose_week, ins.n)}${bar("Within 5% of a 52-week high", ins.near_high, ins.n)}${bar("Trading 1.5× their normal volume today", ins.busy, ins.n)}
     ${peOk ? `<h3>Valuation <small>price ÷ earnings</small></h3><div class="kv"><span>${esc(d.index)}</span><b>${ix.pe}</b></div><div class="kv"><span>NIFTY 50</span><b>${nf.pe}</b></div><div class="muted" style="font-size:11.5px">${ix.pe > nf.pe ? "Priced above" : "Priced below"} the market by ${Math.abs((ix.pe / nf.pe - 1) * 100).toFixed(0)}%</div>` : ""}
     <h3>Moved most this week</h3>${d.movers.map(m => `<div class="kv" style="cursor:pointer" onclick="go('stock','${esc(m.sym)}')"><span><b>${esc(m.sym)}</b></span><span class="mono ${cls(m.w1)}">${pc(m.w1)}</span></div>`).join("")}
     <h3>Slowed lately</h3>${d.laggards.map(m => `<div class="kv" style="cursor:pointer" onclick="go('stock','${esc(m.sym)}')"><span><b>${esc(m.sym)}</b></span><span class="mono ${cls(m.w1)}">${pc(m.w1)}</span></div>`).join("")}
@@ -578,12 +604,43 @@ function onScreen() {
   if (ST.view === "stock") return [DATA.sym, ...DATA.peers.map(p => p.sym)];
   return [];
 }
+function tickPill(t) {
+  const st = t.status || "unavailable";
+  const market = t.market || "closed";
+  const rows = Object.values(t.sectors || {});
+  const stocks = Object.values(t.stocks || {});
+  const bad = rows.filter(x => x && BADQ[x.status]).length;
+  const badStocks = stocks.filter(x => x && BADQ[x.status]).length;
+  const delayed = rows.filter(x => x && x.status === "delayed").length
+    + stocks.filter(x => x && x.status === "delayed").length;
+  const when = t.served_at ? new Date(t.served_at) : null;
+  const tm = when && !isNaN(when) ? when.toLocaleTimeString("en-GB", {timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit"}) : "";
+  let txt, live = false;
+  if (market === "open") {
+    if (st === "fresh") { txt = "Live · NSE sector indices"; live = true; }
+    else if (st === "delayed") txt = "Delayed · NSE sector indices" + (delayed ? ` · ${delayed} delayed quote${delayed === 1 ? "" : "s"}` : "");
+    else if (st === "stale") {
+      const bits = [];
+      if (bad) bits.push(bad + " of " + rows.length + " sector values");
+      if (badStocks) bits.push(badStocks + " of " + stocks.length + " stock quotes");
+      txt = bits.length ? "Not current · " + bits.join(" and ") + " stale/unavailable" : "Stale · data not current";
+    }
+    else if (st === "closed") txt = "Closed session · last print";
+    else txt = "Sector data unavailable";
+  } else if (market === "pre-open") {
+    txt = "Pre-open · last print";
+  } else {
+    txt = st === "closed" ? "Market closed · official close" : "Market closed · last print";
+  }
+  if (tm) txt += " · checked " + tm + " IST";
+  return `<span class="dot"${live ? "" : ' style="background:#5C6B62;animation:none;box-shadow:none"'}></span>${esc(txt)}`;
+}
 async function tick() {
   if (!DATA || document.hidden) return;
   try {
     const syms = onScreen();
     const t = await (await fetch("/api/tick?syms=" + encodeURIComponent(syms.join(",")))).json();
-    $("livep").innerHTML = t.market === "open" ? `<span class="dot"></span>Live · NSE indices · ${new Date(t.time).toLocaleTimeString("en-GB", {timeZone: "Asia/Kolkata"})}` : `<span class="dot" style="background:#5C6B62;animation:none"></span>Market ${esc(t.market)}`;
+    $("livep").innerHTML = tickPill(t);
     if (ST.view === "horizon" && ST.range === "today" && AT == null && !PLAY) {
       DATA.sectors.forEach(s => { const x = t.sectors[s.name]; if (x && x.v != null) s.v = x.v; });
       if (t.nifty.v != null) DATA.nifty.v = t.nifty.v;

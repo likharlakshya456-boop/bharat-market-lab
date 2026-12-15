@@ -1,3 +1,4 @@
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/motion.css">
 <meta charset="utf-8">
 <meta name="color-scheme" content="light">
@@ -7,7 +8,7 @@
   <header class="sh-head">
     <div>
       <h2>SOURCE <span>HEALTH</span></h2>
-      <div class="sh-sub">Every feed the terminal depends on, probed live — no green light that lies</div>
+      <div class="sh-sub">Two separate questions: can we reach each source, and is the data the pages are serving actually current? No green light that lies.</div>
     </div>
     <div class="sh-head-r">
       <span id="sh-verdict" class="sh-verdict">CHECKING</span>
@@ -16,18 +17,33 @@
     </div>
   </header>
 
+  <main>
+  <h3 class="sh-sec-t">Source reachability <small>live probes · one cheap request or file stat each</small></h3>
   <div class="sh-summary" id="sh-summary"></div>
 
   <div id="sh-groups" class="sh-groups">
     <div class="sh-empty">Probing every source…</div>
   </div>
 
-  <p class="sh-foot">
-    <b>What this is:</b> one cheap request per source (or one file stat), run in parallel with a hard timeout.
-    <b>slow</b> = answered but over 3 s. <b>off</b> = configured but deliberately unavailable.
-    <b>manual</b> = reachable, but only your browser can confirm the data loaded.
+  <h3 class="sh-sec-t">Data freshness <small>status of the values actually served · no provider calls</small></h3>
+  <div class="sh-fnote" id="sh-fnote"></div>
+  <div class="sh-grid" id="sh-freshness">
+    <div class="sh-empty">Waiting for the first snapshot…</div>
+  </div>
+
+  <h3 class="sh-sec-t">Provider circuit breakers <small>cooldown after failures · separate from data age</small></h3>
+  <div class="sh-grid" id="sh-providers">
+    <div class="sh-empty">Waiting for the first snapshot…</div>
+  </div>
+  </main>
+
+  <footer class="sh-foot">
+    <b>What this is:</b> two independent views. <b>Reachability</b> = one cheap request per source (or one file stat), run in parallel with a hard timeout.
+    <b>slow</b> = answered but over 3 s. <b>backoff</b> = the provider's circuit breaker is cooling down after failures, so no request was sent.
+    <b>off</b> = configured but deliberately unavailable. <b>manual</b> = reachable, but only your browser can confirm the data loaded.
+    <b>Data freshness</b> = the age and status of the values the server is serving right now: <b>fresh</b>, <b>delayed</b>, <b>closed</b> (an official close after the session), <b>stale</b>, <b>unavailable</b>, <b>invalid</b> or <b>unverified</b>. A source can be reachable while its data is stale, or briefly unreachable while the last cached value is still within its window.
     A source that is down is shown with the pages it breaks — nothing is hidden.
-  </p>
+  </footer>
 </div>
 
 <style>
@@ -47,11 +63,14 @@
 .sh-btn:hover{background:#127A56}
 .sh-btn.busy{opacity:.55;cursor:wait}
 
-.sh-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-bottom:14px}
+.sh-sec-t{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#12211A;margin:18px 0 8px}
+.sh-sec-t:first-of-type{margin-top:0}
+.sh-sec-t small{font-weight:600;letter-spacing:0;text-transform:none;color:#5C6B62;font-size:10.5px;margin-left:6px}
+.sh-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-bottom:10px}
 .sh-stat{background:#FFFFFF;border:1px solid #DCE4DA;border-radius:9px;padding:10px 12px}
 .sh-stat b{display:block;font:800 20px "JetBrains Mono",monospace;color:#12211A;line-height:1.1}
 .sh-stat span{font-size:10px;font-weight:700;letter-spacing:.5px;color:#5C6B62;text-transform:uppercase}
-.sh-stat.ok b{color:#0B8A4B}.sh-stat.slow b{color:#D97706}.sh-stat.down b{color:#DC2645}.sh-stat.off b{color:#5C6B62}.sh-stat.manual b{color:#127A56}
+.sh-stat.ok b{color:#0B8A4B}.sh-stat.slow b{color:#D97706}.sh-stat.down b{color:#DC2645}.sh-stat.off b{color:#5C6B62}.sh-stat.manual b{color:#127A56}.sh-stat.backoff b{color:#B45309}
 
 .sh-groups{display:flex;flex-direction:column;gap:12px}
 .sh-group-t{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#5C6B62;margin-bottom:7px}
@@ -60,9 +79,11 @@
 .sh-row:hover{border-color:#C3CFC2}
 .sh-row.down{border-color:#FBE3E8}
 .sh-row.slow{border-color:#F7EBD3}
+.sh-row.backoff{border-color:#F7EBD3}
 .sh-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;margin-top:5px;background:#5C6B62}
 .sh-dot.ok{background:#0B8A4B;box-shadow:0 0 0 3px rgba(11,138,75,.12)}
 .sh-dot.slow{background:#D97706;box-shadow:0 0 0 3px rgba(217,119,6,.12)}
+.sh-dot.backoff{background:#B45309;box-shadow:0 0 0 3px rgba(180,83,9,.12)}
 .sh-dot.down{background:#DC2645;box-shadow:0 0 0 3px rgba(220,38,69,.12)}
 .sh-dot.off{background:#5C6B62}
 .sh-dot.manual{background:#127A56}
@@ -75,7 +96,18 @@
 .sh-affects{font-size:10px;color:#5C6B62;margin-top:4px}
 .sh-affects b{color:#44514A;font-weight:600}
 .sh-empty{font-size:11px;color:#5C6B62}
-.sh-foot{font-size:10.5px;color:#5C6B62;line-height:1.55;margin:16px 0 0;border-top:1px solid #DCE4DA;padding-top:12px}
+.sh-fnote{font-size:10.5px;color:#5C6B62;line-height:1.5;margin-bottom:8px}
+.fbadge{display:inline-block;font:800 9px "JetBrains Mono",monospace;letter-spacing:.4px;padding:2px 6px;border-radius:999px;border:1px solid #C3CFC2;color:#44514A;background:#FFFFFF;white-space:nowrap}
+.fbadge.fresh{color:#0B8A4B;border-color:#BEE3CD;background:#F0FAF4}
+.fbadge.delayed{color:#8A5A00;border-color:#F0D9A8;background:#FFF8EA}
+.fbadge.closed{color:#44514A;border-color:#C3CFC2;background:#EFF3EE}
+.fbadge.stale,.fbadge.invalid,.fbadge.unverified,.fbadge.unavailable{color:#B3122F;border-color:#F3C2CC;background:#FFF1F4}
+.fbadge.unknown{color:#5C6B62;border-color:#DCE4DA;background:#F7F8F4}
+.pstate{display:inline-block;font:800 9px "JetBrains Mono",monospace;letter-spacing:.4px;padding:2px 6px;border-radius:999px;border:1px solid #C3CFC2;background:#FFFFFF;color:#44514A}
+.pstate.closed{color:#0B8A4B;border-color:#BEE3CD;background:#F0FAF4}
+.pstate.open{color:#B3122F;border-color:#F3C2CC;background:#FFF1F4}
+.pstate.half_open{color:#8A5A00;border-color:#F0D9A8;background:#FFF8EA}
+.sh-foot{font-size:10.5px;color:#5C6B62;line-height:1.55;margin:18px 0 0;border-top:1px solid #DCE4DA;padding-top:12px}
 .sh-foot b{color:#44514A}
 @media(max-width:640px){.sh-grid{grid-template-columns:1fr}}
 </style>
@@ -83,14 +115,29 @@
 <script>
 (function () {
   var state = { data: null };
-  var ORDER = ["ok", "slow", "down", "off", "manual"];
-  var LABEL = { ok: "LIVE", slow: "SLOW", down: "DOWN", off: "OFF", manual: "MANUAL" };
+  var ORDER = ["ok", "slow", "backoff", "down", "off", "manual"];
+  var LABEL = { ok: "LIVE", slow: "SLOW", down: "DOWN", off: "OFF", manual: "MANUAL", backoff: "BACKOFF" };
+  var FRESH_LABEL = { fresh: "FRESH", delayed: "DELAYED", closed: "CLOSED", stale: "STALE",
+                      unavailable: "UNAVAILABLE", invalid: "INVALID", unverified: "UNVERIFIED", unknown: "UNKNOWN" };
+  var BREAKER_LABEL = { closed: "CLOSED", open: "OPEN", half_open: "HALF-OPEN" };
 
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
   function stamp(d) {
     if (!d || !d.as_of) return "…";
     var t = new Date(d.as_of * 1000);
     function p(n) { return String(n).padStart(2, "0"); }
-    return "as of " + p(t.getHours()) + ":" + p(t.getMinutes()) + ":" + p(t.getSeconds()) + " IST";
+    return "probed " + p(t.getHours()) + ":" + p(t.getMinutes()) + ":" + p(t.getSeconds()) + " IST" + (d.cached ? " · cached" : "");
+  }
+  function ageText(sec) {
+    if (sec == null || !isFinite(sec)) return "age unknown";
+    if (sec < 90) return Math.round(sec) + "s old";
+    if (sec < 5400) return Math.round(sec / 60) + "m old";
+    if (sec < 172800) return (sec / 3600).toFixed(1) + "h old";
+    return Math.round(sec / 86400) + "d old";
   }
 
   function renderSummary(s) {
@@ -113,21 +160,71 @@
     var html = "";
     groups.forEach(function (g) {
       var rows = items.filter(function (i) { return i.group === g; });
-      html += '<div class="sh-group"><div class="sh-group-t">' + g + '</div><div class="sh-grid">';
+      html += '<div class="sh-group"><div class="sh-group-t">' + esc(g) + '</div><div class="sh-grid">';
       rows.forEach(function (it) {
         var st = it.status || "down";
         html += '<div class="sh-row ' + st + '">' +
           '<span class="sh-dot ' + st + '"></span>' +
           '<div class="sh-body">' +
-            '<div class="sh-top"><span class="sh-name">' + it.label + '</span>' +
-              '<span class="sh-ms">' + (it.ms == null ? LABEL[st] : LABEL[st] + " · " + it.ms + " ms") + '</span></div>' +
-            '<div class="sh-detail">' + (it.detail || "") + '</div>' +
-            '<div class="sh-affects"><b>Affects:</b> ' + (it.affects || "—") + '</div>' +
+            '<div class="sh-top"><span class="sh-name">' + esc(it.label) + '</span>' +
+              '<span class="sh-ms">' + (it.ms == null ? (LABEL[st] || String(st).toUpperCase()) : (LABEL[st] || String(st).toUpperCase()) + " · " + it.ms + " ms") + '</span></div>' +
+            '<div class="sh-detail">' + esc(it.detail || "") + '</div>' +
+            '<div class="sh-affects"><b>Affects:</b> ' + esc(it.affects || "—") + '</div>' +
           '</div></div>';
       });
       html += '</div></div>';
     });
     host.innerHTML = html;
+  }
+
+  function renderFreshness(f) {
+    var host = document.getElementById("sh-freshness");
+    var note = document.getElementById("sh-fnote");
+    if (!f || !f.checks) {
+      host.innerHTML = '<div class="sh-empty">No freshness data in this snapshot.</div>';
+      note.textContent = "";
+      return;
+    }
+    note.textContent = (f.note || "") + (f.all_current ? " All tracked values are within their current window." : " At least one tracked value is not current — see the rows below.");
+    host.innerHTML = f.checks.map(function (c) {
+      var st = c.status || "unknown";
+      var bits = [];
+      if (c.age_sec != null) bits.push(ageText(c.age_sec));
+      if (c.source) bits.push("source " + c.source);
+      if (c.basis) bits.push("basis " + c.basis);
+      return '<div class="sh-row ' + (["stale", "invalid", "unavailable", "unverified"].indexOf(st) >= 0 ? "down" : "") + '" style="border-radius:9px">' +
+        '<span class="fbadge ' + esc(st) + '">' + (FRESH_LABEL[st] || String(st).toUpperCase()) + '</span>' +
+        '<div class="sh-body">' +
+          '<div class="sh-top"><span class="sh-name">' + esc(c.label || c.key) + '</span>' +
+            '<span class="sh-ms">' + esc(c.age_sec != null ? ageText(c.age_sec) : "age unknown") + '</span></div>' +
+          '<div class="sh-detail">' + esc(c.detail || "") + '</div>' +
+          (bits.length ? '<div class="sh-affects">' + esc(bits.join(" · ")) + '</div>' : "") +
+        '</div></div>';
+    }).join("");
+  }
+
+  function renderProviders(list) {
+    var host = document.getElementById("sh-providers");
+    if (!list || !list.length) {
+      host.innerHTML = '<div class="sh-empty">No provider calls have been recorded by a breaker yet since server start.</div>';
+      return;
+    }
+    host.innerHTML = list.map(function (p) {
+      var st = p.state || "closed";
+      var bits = [];
+      if (st === "open" && p.retry_after_sec) bits.push("retry allowed in " + Math.round(p.retry_after_sec) + "s");
+      if (st === "open") bits.push("last cooldown " + Math.round(p.cooldown_sec || 0) + "s");
+      bits.push("failures " + (p.failures || 0) + " (total " + (p.total_failures || 0) + ")");
+      bits.push("successes " + (p.total_successes || 0));
+      var err = p.last_error ? '<div class="sh-detail">Last error: ' + esc(p.last_error) + '</div>' : "";
+      return '<div class="sh-row ' + (st === "closed" ? "" : st === "open" ? "down" : "slow") + '">' +
+        '<span class="pstate ' + esc(st) + '">' + (BREAKER_LABEL[st] || String(st).toUpperCase()) + '</span>' +
+        '<div class="sh-body">' +
+          '<div class="sh-top"><span class="sh-name">' + esc(p.provider || "provider") + '</span>' +
+            '<span class="sh-ms">' + (st === "closed" ? "requests allowed" : st === "open" ? "requests paused" : "one probe allowed") + '</span></div>' +
+          '<div class="sh-detail">' + esc(bits.join(" · ")) + '</div>' + err +
+        '</div></div>';
+    }).join("");
   }
 
   async function load(force) {
@@ -145,16 +242,18 @@
       document.getElementById("sh-asof").textContent = stamp(d);
       renderSummary(d.summary || {});
       renderGroups(d.items);
+      renderFreshness(d.data_freshness);
+      renderProviders(d.providers);
     } catch (e) {
       document.getElementById("sh-asof").textContent = "offline — retrying";
-      document.getElementById("sh-groups").innerHTML = '<div class="sh-empty">Could not reach /api/health: ' + e.message + '</div>';
+      document.getElementById("sh-groups").innerHTML = '<div class="sh-empty">Could not reach /api/health: ' + esc(e.message) + '</div>';
     }
     btn.classList.remove("busy"); btn.textContent = "Refresh";
   }
 
   document.getElementById("sh-refresh").addEventListener("click", function () { load(true); });
   load(false);
-  setInterval(function () { load(false); }, 60000);
+  setInterval(function () { if (!document.hidden) load(false); }, 60000);
 })();
 </script>
 <script src="/motion.js"></script>

@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from . import market as M
+from . import quote_contract as Q
 from . import smc
 from . import upstox as UX
 
@@ -260,11 +261,20 @@ def bars5(closes, open_px=None):
     return df
 
 
+def _r2(v, dp=2):
+    """Round without ever emitting negative zero; pass None through."""
+    if v is None or isinstance(v, bool):
+        return v
+    if isinstance(v, (int, float)):
+        return Q.round_to(v, dp)
+    return v
+
+
 def path(closes, base):
     if closes is None or not base:
         return []
     m, _ = M.session_minutes(closes.index)
-    return [[int(a), round(float(b), 3)] for a, b in zip(m, (closes.values / base - 1) * 100) if 0 <= a <= 375]
+    return [[int(a), Q.round_to(float(b), 3)] for a, b in zip(m, (closes.values / base - 1) * 100) if 0 <= a <= 375]
 
 
 def calibrate_index(closes, q):
@@ -343,9 +353,9 @@ def cycle(stocks_too, structure):
                 continue
             fo = (ltp / opn - 1) * 100
             ind = STATE["industry"].get(s, "")
-            pct = round((ltp / prev - 1) * 100, 2)
-            row = {"sym": s, "name": nse["name"], "sector": sector_of(s, ind), "ltp": round(ltp, 2), "pct": pct,
-                   "chg_pct": pct, "from_open": round(fo, 2), "disp": round(fo / ((dly or {}).get("range") or 2.0), 2), "path": path(cl, opn),
+            pct = _r2(Q.pct_change(ltp, prev), 2)
+            row = {"sym": s, "name": nse["name"], "sector": sector_of(s, ind), "ltp": _r2(ltp, 2), "pct": pct,
+                   "chg_pct": pct, "from_open": _r2(fo, 2), "disp": _r2(fo / ((dly or {}).get("range") or 2.0), 2), "path": path(cl, opn),
                    "value_cr": nse.get("value_cr"), "ffmc": nse.get("ffmc", 0)}
             if u:
                 row["src"] = "upstox"
@@ -378,12 +388,16 @@ def cycle(stocks_too, structure):
     else:
         stocks = STATE["stocks"]
     idx = {}
+    session = M.market_status()
+    value_kind = "official_close" if session == "closed" else "last_trade"
     for k, y in INDICES.items():
         g = GOT.get(y)
         if not g or not g["ltp"]:
             continue
         cl = g["closes"]
-        ltp, prev, delay = g["ltp"], g.get("prev"), int(time.time() - g["time"]) if g.get("time") else None
+        ltp, prev = g["ltp"], g.get("prev")
+        src, src_time, fetch_time = "yahoo", g.get("time"), time.time()
+        source_quality = "provider_live" if g.get("time") else "unavailable"
         q = None
         try:
             q = UX.quote(k)
@@ -391,15 +405,32 @@ def cycle(stocks_too, structure):
             q = None
         if q:
             cl = calibrate_index(cl, q)
-            ltp, prev, delay = q["last"], q["prev"] or prev, 0
+            ltp, prev = q["last"], q["prev"] or prev
+            src = "upstox"
+            src_time = q.get("source_time")
+            fetch_time = q.get("fetch_time") or fetch_time
+            source_quality = q.get("source_time_quality") or "unavailable"
         base = float(q["open"]) if q and q.get("open") else (float(cl.iloc[0]) if len(cl) else ltp)
         b = bars5(cl, base)
         old = STATE["indices"].get(k, {})
         rd = _read(b, STATE["daily_idx"].get(k)) if structure or not old.get("read") else old.get("read")
-        idx[k] = {"ltp": round(ltp, 2), "pct": round((ltp / prev - 1) * 100, 2) if prev else None,
-                  "from_open": round((ltp / base - 1) * 100, 2) if base else None, "path": path(cl, base),
-                  "bars": [[round(float(x), 2) for x in r] for r in b[["open", "high", "low", "close"]].values] if b is not None else [],
-                  "read": rd, "expiry": next_expiry(k), "delay": delay}
+        pct = Q.pct_change(ltp, prev)
+        chg = Q.change(ltp, prev)
+        cls = Q.classify(src_time, fetch_time, session, value_kind, src)
+        idx[k] = {"ltp": Q.round_to(ltp, 2), "prev": Q.round_to(prev, 4) if prev else None,
+                  "change": Q.round_to(chg, 4), "pct": Q.round_to(pct, 6),
+                  "pct_bps": Q.round_to(Q.signed_bps(pct), 3),
+                  "from_open": Q.round_to((ltp / base - 1) * 100, 2) if base else None,
+                  "path": path(cl, base),
+                  "bars": [[Q.round_to(float(x), 2) for x in r] for r in b[["open", "high", "low", "close"]].values] if b is not None else [],
+                  "read": rd, "expiry": next_expiry(k),
+                  "source": src, "source_time": Q.iso_utc(src_time),
+                  "fetch_time": Q.iso_utc(fetch_time), "session": session,
+                  "value_kind": value_kind, "age_sec": cls["age_sec"],
+                  "status": cls["status"], "freshness_basis": cls["freshness_basis"],
+                  "source_time_quality": source_quality,
+                  "is_live": bool(cls["status"] == "fresh" and session == "open"),
+                  "delay": cls["age_sec"]}
     with LOCK:
         STATE.update(stocks=stocks, indices=idx, time=datetime.now(timezone.utc).isoformat(timespec="seconds"))
 
@@ -422,32 +453,55 @@ def next_expiry(key):
     return None
 
 
+SECTOR_BASIS = "constituent_average"
+SECTOR_NOTE = ("Equal-weighted average of priced constituents in this feed; "
+               "calculated breadth, not the official NSE sector index.")
+
+
 def sectors_of(stocks):
-    """Sector breadth from the live rows: mean move, advancers, decliners, count.
+    """Sector breadth from the priced rows: mean move, advancers, decliners, counts.
+
+    Uses *priced* rows consistently for the mean, breadth counts and the
+    denominator so an unpriced constituent can never dilute a move or be
+    counted as flat. Each entry declares its basis (`constituent_average`,
+    `official: false`) so the UI never presents it as an official index level.
 
     Also carries each sector's top-three gainers/decliners (symbol + today's %)
     so the landing page can preview a sector without downloading the full tape.
     """
     secs = {}
     for r in stocks:
-        secs.setdefault(r["sector"], []).append(r)
+        secs.setdefault(r.get("sector") or "OTHERS", []).append(r)
 
     def slim(rows):
-        return [{"sym": r.get("sym"), "pct": round(float(r["pct"]), 2)} for r in rows]
+        return [{"sym": r.get("sym"), "pct": _r2(r["pct"], 2)} for r in rows]
 
     out = []
     for k, v in secs.items():
-        priced = [r for r in v if r.get("pct") is not None]
-        out.append({
+        priced = [r for r in v if Q.num(r.get("pct")) is not None]
+        vals = [float(r["pct"]) for r in priced]
+        mean = _r2(float(np.mean(vals)), 2) if vals else None
+        row = {
             "name": k,
-            "pct": round(float(np.mean([r["pct"] for r in v])), 2),
-            "up": sum(r["pct"] > 0 for r in v),
-            "down": sum(r["pct"] < 0 for r in v),
-            "n": len(v),
-        })
-        out[-1]["gainers"] = slim(sorted([r for r in priced if r["pct"] > 0], key=lambda r: (-float(r["pct"]), str(r.get("sym", ""))))[:3])
-        out[-1]["losers"] = slim(sorted([r for r in priced if r["pct"] < 0], key=lambda r: (float(r["pct"]), str(r.get("sym", ""))))[:3])
-    return sorted(out, key=lambda s: -s["pct"])
+            "pct": mean,
+            "pct_display": Q.pct_display(mean),
+            "up": sum(1 for x in vals if x > 0),
+            "down": sum(1 for x in vals if x < 0),
+            "unchanged": sum(1 for x in vals if x == 0),
+            "n": len(priced),
+            "n_priced": len(priced),
+            "n_total": len(v),
+            "n_unpriced": len(v) - len(priced),
+            "basis": SECTOR_BASIS,
+            "official": False,
+            "note": SECTOR_NOTE,
+        }
+        row["gainers"] = slim(sorted([r for r in priced if r["pct"] > 0],
+                                     key=lambda r: (-float(r["pct"]), str(r.get("sym", ""))))[:3])
+        row["losers"] = slim(sorted([r for r in priced if r["pct"] < 0],
+                                    key=lambda r: (float(r["pct"]), str(r.get("sym", ""))))[:3])
+        out.append(row)
+    return sorted(out, key=lambda s: (s["pct"] is None, -(s["pct"] or 0.0), s["name"]))
 
 
 BRIEF_STOCK_KEYS = ("sym", "sector", "ltp", "pct", "chg_pct", "value_cr")
@@ -516,9 +570,11 @@ def _smart_snapshot(stocks, idx, paths_wanted):
                 if pts and r["path"][-1] != pts[-1]:
                     pts.append([int(r["path"][-1][0]), _r2(r["path"][-1][1])])
                 paths_out[r.get("sym", "")] = pts
+    session = M.market_status()
+    now = Q.now_epoch()
     idx_out = {}
     for k, v in idx.items():
-        entry = {kk: vv for kk, vv in v.items() if kk != "path"}
+        entry = _index_for_output(k, v, session, now)
         if isinstance(entry.get("bars"), list):
             entry["bars"] = entry["bars"][-90:]
         idx_out[k] = entry
@@ -527,7 +583,9 @@ def _smart_snapshot(stocks, idx, paths_wanted):
             if pts and len(v["path"]) > 1 and v["path"][-1] != pts[-1]:
                 pts.append([int(v["path"][-1][0]), _r2(v["path"][-1][1])])
             paths_out[k] = pts
-    slim_sectors = [{"name": s["name"], "pct": s["pct"], "up": s["up"], "down": s["down"], "n": s["n"]}
+    slim_sectors = [{"name": s["name"], "pct": s["pct"], "pct_display": s["pct_display"],
+                     "up": s["up"], "down": s["down"], "n": s["n"], "n_total": s["n_total"],
+                     "basis": s["basis"], "official": False}
                     for s in sectors_of(stocks)]
     payload = {"time": STATE["time"], "age": age, "age_state": age_state,
                "market": M.market_status(), "errors": STATE["errors"],
@@ -556,24 +614,90 @@ def snapshot(paths=True, brief=False, smart=False):
         return _smart_snapshot(stocks, idx, bool(paths))
     sectors = sectors_of(stocks)
     age, age_state = _freshness(STATE["time"])
+    session = M.market_status()
+    now = Q.now_epoch()
     if brief:
         ranked = sorted(stocks, key=lambda r: r.get("rank", 999))
         bull = [r["sym"] for r in ranked if r.get("side") == "bull" and r.get("sym")][:30]
         bear = [r["sym"] for r in ranked if r.get("side") == "bear" and r.get("sym")][:30]
         stocks = [{k: r[k] for k in BRIEF_STOCK_KEYS if k in r} for r in stocks]
-        idx = {k: {kk: vv for kk, vv in v.items() if kk != "path"} for k, v in idx.items()}
+        idx = {k: {kk: vv for kk, vv in _index_for_output(k, v, session, now).items()
+                   if kk != "path"} for k, v in idx.items()}
         return {"time": STATE["time"], "age": age, "age_state": age_state,
-                "market": M.market_status(), "errors": STATE["errors"],
+                "market": session, "errors": STATE["errors"],
                 "indices": idx, "stocks": stocks, "sectors": sectors, "brief": True,
                 "bull": bull, "bear": bear}
     if not paths:
         stocks = [{k: v for k, v in r.items() if k != "path"} for r in stocks]
     else:
         stocks = [r if (r.get("side") in {"bull", "bear"} and r.get("rank", 999) <= 20) else {k: v for k, v in r.items() if k != "path"} for r in stocks]
+    idx = {k: {**_index_for_output(k, v, session, now),
+               **({"path": v["path"]} if paths and v.get("path") else {})}
+           for k, v in idx.items()}
     return {"time": STATE["time"], "age": age, "age_state": age_state,
-            "market": M.market_status(), "errors": STATE["errors"], "indices": idx, "stocks": stocks,
+            "market": session, "errors": STATE["errors"], "indices": idx, "stocks": stocks,
             "sectors": sectors, "bull": [r["sym"] for r in sorted(stocks, key=lambda r: r.get("rank", 999)) if r.get("side") == "bull"],
             "bear": [r["sym"] for r in sorted(stocks, key=lambda r: r.get("rank", 999)) if r.get("side") == "bear"]}
+
+
+INDEX_NAMES = ("NIFTY", "BANKNIFTY", "SENSEX")
+
+
+def _index_envelope(r, session, vk, now=None):
+    """Freshness envelope for one stored index row, recomputed at read time."""
+    cls = Q.classify(r.get("source_time"), r.get("fetch_time"), session, vk,
+                     r.get("source"), now=now)
+    return {
+        "symbol": r.get("symbol"),
+        "instrument_type": "index",
+        "ltp": r.get("ltp"),
+        "prev_close": r.get("prev"),
+        "change": r.get("change"),
+        "pct": r.get("pct"),
+        "pct_bps": r.get("pct_bps"),
+        "pct_display": Q.pct_display(r.get("pct")),
+        "prev": r.get("prev"),
+        "source": r.get("source"),
+        "source_time": r.get("source_time"),
+        "source_time_ist": Q.iso_ist(r.get("source_time")),
+        "fetch_time": r.get("fetch_time"),
+        "fetch_time_ist": Q.iso_ist(r.get("fetch_time")),
+        "session": session,
+        "age_sec": cls["age_sec"],
+        "status": cls["status"],
+        "freshness_basis": cls["freshness_basis"],
+        "source_time_quality": r.get("source_time_quality"),
+        "value_kind": r.get("value_kind") or vk,
+        "is_live": bool(cls["status"] == "fresh" and session == "open"),
+    }
+
+
+def _index_for_output(k, raw, session, now):
+    """Stored index row -> full read-time envelope while keeping chart fields."""
+    vk = "official_close" if session == "closed" else "last_trade"
+    env = _index_envelope({**(raw or {}), "symbol": k}, session, vk, now=now)
+    out = {kk: vv for kk, vv in (raw or {}).items() if kk != "path"}
+    out.update(env)
+    out["delay"] = env.get("age_sec")
+    return out
+
+
+def index_quote(k, now=None):
+    """Canonical quote envelope for a benchmark index (NIFTY/BANKNIFTY/SENSEX).
+
+    Shared by /api/pulse, /api/tick, /api/sm/quote and the terminal's STATE so
+    every surface reports the same ltp, change, pct, source and freshness.
+    """
+    with LOCK:
+        raw = dict((STATE.get("indices") or {}).get(k) or {})
+    session = M.market_status()
+    vk = "official_close" if session == "closed" else "last_trade"
+    if not raw or raw.get("ltp") is None:
+        return Q.make_quote(k, None, None, source="unavailable", instrument_type="index",
+                            value_kind=vk, session=session, now=now)
+    env = _index_envelope(raw, session, vk, now=now)
+    env["symbol"] = k
+    return env
 
 
 def pulse(path_points=60):
@@ -582,21 +706,45 @@ def pulse(path_points=60):
     Same STATE the terminal reads, so the landing page can never show a different
     NIFTY than the dashboard. Paths are trimmed; `age` is server-measured so the
     page can say how old the numbers really are instead of implying they are live.
+    Each index carries the full quote envelope (source, source_time, fetch_time,
+    age_sec, status, is_live, freshness_basis) and each sector carries its basis.
     """
     with LOCK:
         idx = dict(STATE["indices"])
         stocks = list(STATE["stocks"].values())
         stamp = STATE["time"]
+    session = M.market_status()
+    value_kind = "official_close" if session == "closed" else "last_trade"
+    now = Q.now_epoch()
     indices = {}
-    for k in ("NIFTY", "BANKNIFTY", "SENSEX"):
+    for k in INDEX_NAMES:
         r = idx.get(k) or {}
         if r.get("ltp") is None:
             continue
-        path = [[int(m), round(float(v), 3)] for m, v in (r.get("path") or [])[-path_points:]]
-        indices[k] = {"ltp": r.get("ltp"), "pct": r.get("pct"), "path": path, "delay": r.get("delay")}
+        r = {**r, "symbol": k}
+        env = _index_envelope(r, session, value_kind, now=now)
+        env["path"] = [[int(m), Q.round_to(float(v), 3)] for m, v in (r.get("path") or [])[-path_points:]]
+        env["delay"] = env["age_sec"]
+        indices[k] = env
     age, age_state = _freshness(stamp)
-    return {"time": stamp, "age": age, "age_state": age_state, "market": M.market_status(),
-            "indices": indices, "sectors": sectors_of(stocks)}
+    return {"time": stamp, "age": age, "age_state": age_state, "market": session,
+            "indices": indices, "sectors": sectors_of(stocks),
+            "breadth_basis": SECTOR_BASIS, "official_sector_indices": False}
+
+
+def _quote_envelope(sym, ltp, prev, *, source, instrument_type, source_time, fetch_time,
+                    session, quality=None, extra=None):
+    """Build a legacy-compatible quote dict with the shared freshness envelope."""
+    vk = "official_close" if session == "closed" else "last_trade"
+    env = Q.make_quote(sym, ltp, prev, source=source, instrument_type=instrument_type,
+                       value_kind=vk, source_time=source_time, fetch_time=fetch_time,
+                       session=session, quality=quality)
+    out = {"ltp": env["ltp"], "prev": env["prev_close"], "pct": env["pct"],
+           "change": env["change"], "time": env["fetch_time"]}
+    out.update(env)
+    if extra:
+        out.update(extra)
+    return out
 
 
 def quote(sym):
@@ -605,12 +753,26 @@ def quote(sym):
     Indices come from Upstox, whose previous close is the official BSE/NSE print.
     Yahoo's index `chartPreviousClose` lags a session during the pre-open, which
     showed Nifty at -1.33% when it was really -0.50%.
+
+    Upstox's public quote endpoint gives no trustworthy exchange timestamp, so
+    those quotes carry source_time=None and freshness_basis=fetch_time_only.
+    If every provider fails the result is an honest `unavailable` envelope.
     """
+    session = M.market_status()
+    now = Q.now_epoch()
+    is_index = sym in UX.INDEX_KEYS or sym in INDICES and not sym.endswith(".NS")
     if sym in UX.INDEX_KEYS:
         try:
             q = UX.quote(sym)
             if q:
-                return {"ltp": q["last"], "time": int(q["time"]), "prev": q["prev"]}
+                ft = q.get("fetch_time") or q.get("time") or now
+                return _quote_envelope(
+                    sym, q["last"], q.get("prev"), source="upstox",
+                    instrument_type="index", source_time=q.get("source_time"),
+                    fetch_time=ft, session=session,
+                    extra={"open": q.get("open"), "high": q.get("high"),
+                           "low": q.get("low"), "source_time_quality": q.get("source_time_quality"),
+                           "time": int(ft) if ft else None})
         except Exception:
             pass
     try:
@@ -618,13 +780,33 @@ def quote(sym):
         if k:
             q = UX.quote(k, ttl=3)
             if q:
-                return {"ltp": q["last"], "time": int(q["time"]), "prev": q["prev"],
-                        "open": q["open"], "high": q["high"], "low": q["low"]}
+                ft = q.get("fetch_time") or q.get("time") or now
+                return _quote_envelope(
+                    sym, q["last"], q.get("prev"), source="upstox",
+                    instrument_type="equity", source_time=q.get("source_time"),
+                    fetch_time=ft, session=session,
+                    extra={"open": q.get("open"), "high": q.get("high"),
+                           "low": q.get("low"), "source_time_quality": q.get("source_time_quality"),
+                           "time": int(ft) if ft else None})
     except Exception:
         pass
     y = INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
-    m = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval=1m&range=1d", 8)["chart"]["result"][0]["meta"]
-    return {"ltp": m.get("regularMarketPrice"), "time": m.get("regularMarketTime"), "prev": m.get("chartPreviousClose")}
+    try:
+        meta = M.get_json(
+            f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval=1m&range=1d",
+            8)["chart"]["result"][0]["meta"]
+        st = meta.get("regularMarketTime")
+        return _quote_envelope(
+            sym, meta.get("regularMarketPrice"), meta.get("chartPreviousClose"),
+            source="yahoo", instrument_type="index" if is_index else "equity",
+            source_time=st, fetch_time=now, session=session,
+            extra={"source_time_quality": "provider_live" if st else "unavailable",
+                   "time": int(st) if st else None})
+    except Exception as e:
+        return Q.make_quote(sym, None, None, source="unavailable",
+                            instrument_type="index" if is_index else "equity",
+                            session=session,
+                            quality=["provider_error", "no_accessible_provider"])
 
 
 def candles(sym, tf="5m"):

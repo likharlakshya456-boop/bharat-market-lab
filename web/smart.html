@@ -41,6 +41,10 @@ main{padding:4px 22px 24px}
 .icard .lab b{font:700 14px "Barlow Condensed";letter-spacing:.4px;display:block;line-height:1}
 .icard .foot{position:absolute;left:0;right:0;bottom:0;height:30px;border-top:1px solid #F7F8F4;padding:3px 8px;font-size:10.5px;display:flex;justify-content:space-between;align-items:center;background:#FFFFFF}
 .icard .foot b{font-weight:600}
+.icard.stale canvas{opacity:.4}
+.icard.stale .px{opacity:.65}
+.icard .lab .istat{font:700 8.5px "JetBrains Mono",monospace;letter-spacing:.02em;color:#8A5A00}
+.icard .lab .istat.bad{color:#B3122F}
 .exp{border:1px solid var(--line);border-radius:3px;padding:1px 6px;font-size:10px}
 .tag{display:inline-block;font-size:9.5px;font-weight:700;border:1px solid currentColor;border-radius:3px;padding:0 5px;margin-top:2px;line-height:14px}
 .tag.bull{color:var(--up)}.tag.bear{color:var(--down)}.tag.choch.bull{color:#D97706}.tag.choch.bear{color:#D97706}
@@ -80,6 +84,7 @@ main{padding:4px 22px 24px}
 #tip{position:fixed;pointer-events:none;background:#FFFFFF;border:1px solid var(--line);box-shadow:0 6px 20px rgba(20,26,38,.15);padding:7px 9px;font-size:10.5px;line-height:1.55;z-index:50;display:none;min-width:200px}
 #tip b{font:700 13px "Barlow Condensed";letter-spacing:.3px}
 .note{color:var(--muted);font-size:10.5px;margin-top:8px}
+.sm-foot{padding:14px 18px;color:var(--muted);font-size:10.5px;line-height:1.5;border-top:1px solid var(--line);background:var(--panel,#F7F8F4)}
 @keyframes fu{0%{box-shadow:inset 0 0 0 2px var(--up)}100%{box-shadow:none}}@keyframes fd{0%{box-shadow:inset 0 0 0 2px var(--down)}100%{box-shadow:none}}
 .flash-up{animation:fu 1.2s}.flash-down{animation:fd 1.2s}
 /* pop-up chart */
@@ -192,6 +197,7 @@ option{background:#FFFFFF;color:#12211A}
   <div class="note">Lines: every F&amp;O stock's move since the open (green above, red below), indices dashed. Waterfall: every stock now, strongest at the top; the 20 strongest and 20 weakest connect to their tiles. Hover a line, a bar, a bead or a tile to follow one stock; hover a sector to see its stocks. Click (or press Enter on a focused tile) to open its chart. Displacement = move since the open ÷ a normal day's range. This screen refreshes every 12 s while the market is open; the status line above shows the actual last-update time (IST) and whether the data is live, delayed or stale. A technical screen, not advice.</div>
   <div id="sm-empty" hidden role="status"><b>No market data yet.</b><br>The feed may still be warming up after a restart, or a provider may be down — nothing is plotted rather than guessed.<br><button id="sm-empty-retry" type="button">Retry loading</button> · <a href="/health.html">Check source health</a></div>
 </main>
+<footer class="sm-foot">Educational software · paper-only research · not investment advice</footer>
 <div id="tip"></div>
 <div id="modal"><div class="box" id="mbox">
   <div class="mh"><div><h2 id="mname"></h2><div class="muted" id="msub"></div><div style="font-size:15px;font-weight:700;margin-top:3px" id="mprice"></div></div><button id="mx">✕</button></div>
@@ -231,17 +237,40 @@ function ladder(cv, bars, opt = {}) {
 }
 
 // ---------- index cards ----------
+const IX_BAD = {stale: 1, invalid: 1, unavailable: 1, unverified: 1};
+function ixNote(x) {
+  const st = x && x.status;
+  if (!st) return null;
+  const a = x.age_sec != null ? x.age_sec : x.delay;
+  const ago = a == null || !isFinite(a) ? "" : a < 60 ? Math.round(a) + "s" : a < 3600 ? Math.round(a / 60) + "m" : a < 86400 ? Math.round(a / 3600) + "h" : Math.round(a / 86400) + "d";
+  if (st === "fresh") return (x.is_live || D.market !== "open") ? null : "not live";
+  if (st === "closed") return "closed · last print";
+  if (st === "delayed") return "delayed" + (ago ? " " + ago + " old" : "");
+  if (st === "stale") return "STALE" + (ago ? " · " + ago + " old" : "") + " — not current";
+  if (st === "unavailable") return "unavailable — no value";
+  if (st === "invalid") return "invalid value — not shown";
+  if (st === "unverified") return "unverified time";
+  return String(st).toUpperCase();
+}
 function cards() {
   $("cards").innerHTML = ["NIFTY", "BANKNIFTY", "SENSEX"].map(k => {
-    const x = D.indices[k]; if (!x) return `<div class="icard"></div>`;
+    const x = (D.indices || {})[k];
+    if (!x || x.ltp == null || IX_BAD[x.status]) {
+      const why = x ? (ixNote(x) || "no value in this cycle") : "no data for this index";
+      return `<div class="icard stale" data-k="i:${k}" data-v="" aria-label="${NAMES[k]} index: ${esc(why)}"><canvas id="ic_${k}"></canvas>
+        <div class="lab"><b>${NAMES[k]} INDEX</b><br><span class="istat bad">${esc(why)}</span></div>
+        <div class="px" style="opacity:.65">—</div></div>`;
+    }
     const r = x.read || {}, st = r.struct, ob = r.ob, liq = r.liq || {};
     const exp = x.expiry ? new Date(x.expiry + "T00:00:00").toLocaleDateString("en-GB", {day: "2-digit", month: "short"}).toUpperCase() : "–";
-    return `<div class="icard ${x.pct < 0 ? "neg" : ""}" data-k="i:${k}" data-v="${x.ltp}" tabindex="0" role="button" aria-label="${NAMES[k]} index chart" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openChart('${k}',this)}" onclick="openChart('${k}',this)"><canvas id="ic_${k}"></canvas>
-      <div class="lab"><b>${NAMES[k]} INDEX</b><span class="${x.pct >= 0 ? "up" : "down"}">${pc(x.pct)}</span>${D.market === "open" && x.delay > 300 ? ` <span class="muted">· ${x.delay > 3600 ? Math.round(x.delay / 3600) + "h" : Math.round(x.delay / 60) + "m"} late</span>` : ""}<br>${st ? `<span class="tag ${st.dir} ${st.type === "CHoCH" ? "choch" : ""}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</span>` : ""}</div>
+    const note = ixNote(x);
+    const bad = !!IX_BAD[x.status];
+    return `<div class="icard ${x.pct < 0 ? "neg" : ""}${bad ? " stale" : ""}" data-k="i:${k}" data-v="${x.ltp}" tabindex="0" role="button" aria-label="${NAMES[k]} index chart" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openChart('${k}',this)}" onclick="openChart('${k}',this)"><canvas id="ic_${k}"></canvas>
+      <div class="lab"><b>${NAMES[k]} INDEX</b><span class="${x.pct >= 0 ? "up" : "down"}">${pc(x.pct)}</span>${note ? ` <span class="istat${bad ? " bad" : ""}">· ${esc(note)}</span>` : ""}<br>${st ? `<span class="tag ${st.dir} ${st.type === "CHoCH" ? "choch" : ""}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</span>` : ""}</div>
       <div class="px" style="position:absolute;right:0;top:22px;background:var(--ink);color:#fff;font-size:10.5px;font-weight:700;padding:1px 5px;z-index:2">${Number(x.ltp).toLocaleString("en-IN", {minimumFractionDigits: 2})} ◂</div>
       <div class="foot"><span><span class="muted">OB</span> <b>${ob ? Math.abs(ob.dist_pct) + "% " + (ob.dist_pct < 0 ? "below" : "above") : "–"}</b><br><span class="muted">LIQ</span> <b>${liq.swept && liq.swept.length ? liq.swept.join(", ") + " swept" : "not swept"}</b></span><span class="exp">${exp}</span></div></div>`;
   }).join("");
-  ["NIFTY", "BANKNIFTY", "SENSEX"].forEach(k => D.indices[k] && ladder($("ic_" + k), D.indices[k].bars, {step: 3}));
+  ["NIFTY", "BANKNIFTY", "SENSEX"].forEach(k => { const x = (D.indices || {})[k]; if (x && !IX_BAD[x.status] && x.ltp != null && x.bars) ladder($("ic_" + k), x.bars, {step: 3}); });
 }
 
 // ---------- geometry of the stage ----------

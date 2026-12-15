@@ -8,6 +8,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from . import breakers as B
+
 ROOT = Path(__file__).resolve().parent.parent
 API = "https://api.dhan.co/v2"
 LIVE_TICKS = {}
@@ -36,7 +38,14 @@ def _creds():
 
 
 def _get(path, timeout=8):
-    """Read-only Dhan REST call using the access token from .env."""
+    """Read-only Dhan REST call using the access token from .env.
+
+    Guarded by the shared breaker: an expired token (401) opens the breaker for
+    5 minutes instead of repeating a doomed request on every poll.
+    """
+    prov = "dhan"
+    if not B.allow(prov):
+        raise B.BreakerOpen(prov, B.retry_after(prov))
     cid, tok = _creds()
     if not cid or not tok:
         raise RuntimeError("DHAN_CLIENT_ID or DHAN_ACCESS_TOKEN missing")
@@ -44,8 +53,18 @@ def _get(path, timeout=8):
         API + path,
         headers={"access-token": tok, "client-id": cid, "Accept": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        retry = 300.0 if e.code in (401, 403) else (120.0 if e.code == 429 else None)
+        B.record(prov, False, retry_after_sec=retry, error=f"HTTP {e.code}")
+        raise
+    except Exception as e:
+        B.record(prov, False, error=type(e).__name__)
+        raise
+    B.record(prov, True)
+    return data
 
 
 def get_client():
@@ -158,6 +177,11 @@ def status():
         else:
             out["error"] = f"HTTP {e.code}: {body}"
         return out
+    except B.BreakerOpen as e:
+        out["backoff"] = True
+        out["retry_after_sec"] = round(e.retry_after, 1)
+        out["error"] = str(e)
+        return out
     except Exception as e:
         out["error"] = str(e)
         return out
@@ -267,9 +291,13 @@ def account(force=False):
 
     if errors:
         out["errors"] = errors
-        if any("401" in msg or "Unauthorized" in msg for msg in errors.values()):
+        if any("401" in msg or "Unauthorized" in msg or "Unauthorised" in msg
+               for msg in errors.values()):
             out["auth_error"] = True
             out["error"] = "Dhan authentication failed (401). Refresh DHAN_ACCESS_TOKEN in .env."
+        if any("backed off" in msg for msg in errors.values()):
+            out["backoff"] = True
+            out["retry_after_sec"] = round(B.retry_after("dhan"), 1)
     realised = out.get("realised") or 0.0
     unrealised = sum(p["unrealised"] for p in out["positions"])
     out["summary"] = {

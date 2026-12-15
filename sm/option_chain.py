@@ -6,6 +6,7 @@ index chains over plain JSON and needs no auth.
 """
 
 import json
+import math
 import threading
 import time
 import urllib.error
@@ -15,6 +16,12 @@ import uuid
 from datetime import datetime
 
 from sx import market as M
+from . import breakers as B
+from . import quote_contract as Q
+
+# Any LTP below intrinsic value by more than this many rupees is flagged.
+INTRINSIC_TOL = 0.01
+IV_PLAUSIBLE = (0.01, 500.0)   # percent; outside this is flagged, never replaced
 
 # sym -> (upstox underlier name, asset key fallback, lot size)
 UNDERLYINGS = {
@@ -43,18 +50,40 @@ _expiry_cache = {}
 
 
 def _get_json(url, timeout=15):
+    """Upstox chain JSON GET guarded by the shared breaker."""
+    prov = "upstox"
+    if not B.allow(prov):
+        raise B.BreakerOpen(prov, B.retry_after(prov))
     last = None
+    retry_hint = None
     for attempt in range(3):
         headers = dict(_HEADERS)
         headers["x-request-id"] = "WUPW-" + str(uuid.uuid4())
         try:
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return json.loads(resp.read().decode("utf-8"))
+                data = json.loads(resp.read().decode("utf-8"))
+            B.record(prov, True)
+            return data
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code == 429:
+                retry_hint = 120.0
+                break
+            if e.code in (401, 403):
+                retry_hint = 300.0
+                break
+            if attempt < 2:
+                time.sleep(0.4 * (attempt + 1))
         except Exception as e:  # transient upstream hiccups are common
             last = e
             if attempt < 2:
                 time.sleep(0.4 * (attempt + 1))
+    if last is None:
+        last = RuntimeError("empty response")
+    err = (f"HTTP {last.code}" if isinstance(last, urllib.error.HTTPError)
+           else type(last).__name__)
+    B.record(prov, False, retry_after_sec=retry_hint, error=err)
     raise last
 
 
@@ -104,9 +133,12 @@ def _pick_expiry(sym, expiry=None):
         for iso, raw in options:
             if expiry in (iso, raw):
                 return iso, raw
+        # Never silently substitute a different expiry for one the caller asked
+        # for; an unknown expiry is an error the caller can see and correct.
         d = _parse_expiry(expiry)
-        if d:
-            return d.isoformat(), d.strftime("%d-%m-%Y")
+        wanted = d.isoformat() if d else str(expiry)
+        raise ValueError(f"Expiry {wanted} is not listed for {sym} "
+                         f"(available: {', '.join(iso for iso, _ in options[:6])})")
     now = M.now_ist()
     today = now.date().isoformat()
     after_close = (now.hour, now.minute) >= (15, 30)
@@ -138,9 +170,34 @@ def _num(v, default=0.0):
         return default
 
 
+def _opt_num(v):
+    """Finite float or None. Missing/junk stays None (never becomes 0)."""
+    if v is None or isinstance(v, bool):
+        return None
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
 def _strike_num(v):
     f = _num(v)
     return int(f) if f == int(f) else round(f, 2)
+
+
+def _max_pain(rows):
+    """Classic max-pain strike for a set of OI rows, or None if there is no OI."""
+    live = [r for r in rows if r["ce_oi"] > 0 or r["pe_oi"] > 0]
+    if not live:
+        return None
+    pain = []
+    for r in live:
+        k = r["_strike"]
+        total = (sum(x["ce_oi"] * max(0.0, k - x["_strike"]) for x in live)
+                 + sum(x["pe_oi"] * max(0.0, x["_strike"] - k) for x in live))
+        pain.append((total, k))
+    return _strike_num(min(pain)[1])
 
 
 def fetch(sym="NIFTY", strikes_around=8, expiry=None):
@@ -187,106 +244,233 @@ def fetch(sym="NIFTY", strikes_around=8, expiry=None):
 
     extended = body.get("optionChainExtendedData") or {}
     asset = extended.get("assetLtpc") or {}
-    spot = _num(asset.get("ltp"))
-    prev = asset.get("cp")
-    if spot <= 0:
+    spot = Q.num(asset.get("ltp"))
+    prev = Q.num(asset.get("cp"))
+    spot_time = asset.get("ltt")
+    spot_source = "chain_asset"
+    if spot is None or spot <= 0:
         try:
             spot, prev = _spot_from_quote(ik)
+            prev = Q.num(prev)
+            spot_source = "quote_endpoint"
+            spot_time = None
         except Exception:
             spot = 0.0
-    if spot <= 0:
+    if not spot or spot <= 0:
         return {"error": f"No live spot price available for {sym}"}
 
     rows = []
     for raw_strike, sides in strike_map.items():
-        strike_f = _num(raw_strike)
-        if strike_f <= 0:
+        strike_f = Q.num(raw_strike)
+        if strike_f is None or strike_f <= 0:
             continue
-        ce = (sides.get("callOptionData") or {})
-        pe = (sides.get("putOptionData") or {})
+        sides = sides or {}
+        ce = sides.get("callOptionData") or {}
+        pe = sides.get("putOptionData") or {}
         ce_md = ce.get("marketData") or {}
         pe_md = pe.get("marketData") or {}
         ce_an = ce.get("analytics") or {}
         pe_an = pe.get("analytics") or {}
-        ce_oi = int(_num(ce_md.get("oi")))
-        pe_oi = int(_num(pe_md.get("oi")))
+        ce_oi = int(max(0.0, _num(ce_md.get("oi"))))
+        pe_oi = int(max(0.0, _num(pe_md.get("oi"))))
+        ce_ltp_f = _opt_num(ce_md.get("ltp"))
+        pe_ltp_f = _opt_num(pe_md.get("ltp"))
+        ce_ltp = round(ce_ltp_f, 2) if ce_ltp_f is not None and ce_ltp_f > 0 else None
+        pe_ltp = round(pe_ltp_f, 2) if pe_ltp_f is not None and pe_ltp_f > 0 else None
+        ce_iv_raw = _opt_num(ce_an.get("iv"))
+        pe_iv_raw = _opt_num(pe_an.get("iv"))
+        # A zero/negative or absurd IV is not a valid volatility: expose None
+        # plus the raw provider value and an explicit flag. Never invent a value.
+        ce_iv = (round(ce_iv_raw, 2) if ce_iv_raw is not None
+                 and IV_PLAUSIBLE[0] <= ce_iv_raw <= IV_PLAUSIBLE[1] and ce_iv_raw > 0 else None)
+        pe_iv = (round(pe_iv_raw, 2) if pe_iv_raw is not None
+                 and IV_PLAUSIBLE[0] <= pe_iv_raw <= IV_PLAUSIBLE[1] and pe_iv_raw > 0 else None)
+        ce_intrinsic = round(max(0.0, spot - strike_f), 2)
+        pe_intrinsic = round(max(0.0, strike_f - spot), 2)
         rows.append({
             "strike": _strike_num(strike_f),
             "_strike": strike_f,
             "ce_oi": ce_oi,
-            "ce_chg_oi": ce_oi - int(_num(ce_md.get("prevOi"))),
-            "ce_ltp": round(_num(ce_md.get("ltp")), 2),
-            "ce_iv": round(_num(ce_an.get("iv")), 2),
-            "ce_volume": int(_num(ce_md.get("volume"))),
-            "pe_ltp": round(_num(pe_md.get("ltp")), 2),
-            "pe_iv": round(_num(pe_an.get("iv")), 2),
-            "pe_chg_oi": pe_oi - int(_num(pe_md.get("prevOi"))),
+            "ce_chg_oi": ce_oi - int(max(0.0, _num(ce_md.get("prevOi")))),
+            "ce_ltp": ce_ltp,
+            "ce_ltp_raw": ce_md.get("ltp"),
+            "ce_intrinsic": ce_intrinsic,
+            "ce_below_intrinsic": bool(ce_ltp is not None
+                                       and ce_ltp < ce_intrinsic - INTRINSIC_TOL),
+            "ce_iv": ce_iv,
+            "ce_iv_raw": ce_an.get("iv"),
+            "ce_iv_invalid": bool(ce_iv_raw is None or ce_iv is None),
+            "ce_volume": int(max(0.0, _num(ce_md.get("volume")))),
+            "pe_ltp": pe_ltp,
+            "pe_ltp_raw": pe_md.get("ltp"),
+            "pe_intrinsic": pe_intrinsic,
+            "pe_below_intrinsic": bool(pe_ltp is not None
+                                       and pe_ltp < pe_intrinsic - INTRINSIC_TOL),
+            "pe_iv": pe_iv,
+            "pe_iv_raw": pe_an.get("iv"),
+            "pe_iv_invalid": bool(pe_iv_raw is None or pe_iv is None),
+            "pe_chg_oi": pe_oi - int(max(0.0, _num(pe_md.get("prevOi")))),
             "pe_oi": pe_oi,
-            "pe_volume": int(_num(pe_md.get("volume"))),
+            "pe_volume": int(max(0.0, _num(pe_md.get("volume")))),
         })
     rows.sort(key=lambda r: r["_strike"])
     if not rows:
         return {"error": f"Upstox returned no usable strikes for {sym}"}
 
-    total_ce_oi = int(_num(extended.get("totalCallOi"))) or sum(r["ce_oi"] for r in rows)
-    total_pe_oi = int(_num(extended.get("totalPutOi"))) or sum(r["pe_oi"] for r in rows)
-    pcr = round(total_pe_oi / total_ce_oi, 2) if total_ce_oi > 0 else 0.0
+    row_ce = sum(r["ce_oi"] for r in rows)
+    row_pe = sum(r["pe_oi"] for r in rows)
+    ext_ce = _opt_num(extended.get("totalCallOi"))
+    ext_pe = _opt_num(extended.get("totalPutOi"))
+    if ext_ce is not None and ext_pe is not None and (ext_ce > 0 or ext_pe > 0):
+        total_ce_oi, total_pe_oi = int(ext_ce), int(ext_pe)
+        totals_basis = "provider_full_chain"
+    else:
+        total_ce_oi, total_pe_oi = row_ce, row_pe
+        totals_basis = "sum_of_strike_map_rows"
+    # No call OI means PCR is undefined — never render 0.0 as a bearish reading.
+    pcr = round(total_pe_oi / total_ce_oi, 2) if total_ce_oi > 0 else None
 
     # Support/resistance from real OI, constrained to the correct side of spot
     # so a deep-ITM OI pile cannot masquerade as support above or resistance below.
     live_rows = [r for r in rows if r["ce_oi"] > 0 or r["pe_oi"] > 0]
-    oi_rows = live_rows or rows
-    below = [r for r in oi_rows if r["_strike"] <= spot] or oi_rows
-    above = [r for r in oi_rows if r["_strike"] >= spot] or oi_rows
-    support_row = max(below, key=lambda r: r["pe_oi"])
-    resist_row = max(above, key=lambda r: r["ce_oi"])
+    support = resistance = None
+    if live_rows:
+        below = [r for r in live_rows if r["_strike"] <= spot] or live_rows
+        above = [r for r in live_rows if r["_strike"] >= spot] or live_rows
+        support_row = max(below, key=lambda r: r["pe_oi"])
+        resist_row = max(above, key=lambda r: r["ce_oi"])
+        support = support_row["strike"] if support_row["pe_oi"] > 0 else None
+        resistance = resist_row["strike"] if resist_row["ce_oi"] > 0 else None
 
-    # Max pain: the strike where option writers lose the least.
-    pain = []
-    for r in oi_rows:
-        k = r["_strike"]
-        pain.append((sum(x["ce_oi"] * max(0.0, k - x["_strike"]) for x in oi_rows)
-                     + sum(x["pe_oi"] * max(0.0, x["_strike"] - k) for x in oi_rows), k))
-    max_pain = _strike_num(min(pain)[1]) if pain else None
+    # Max pain on the full provider strike map (the posted metric), plus the
+    # same calculation restricted to the returned ±N window so the UI can show
+    # both and never mix scopes silently.
+    max_pain = _max_pain(rows)
 
     atm_row = min(rows, key=lambda r: abs(r["_strike"] - spot))
     atm_idx = rows.index(atm_row)
     lo = max(0, atm_idx - int(strikes_around))
     hi = min(len(rows), atm_idx + int(strikes_around) + 1)
-    chain = []
-    for r in rows[lo:hi]:
-        row = {k: v for k, v in r.items() if not k.startswith("_")}
-        chain.append(row)
+    win_rows = rows[lo:hi]
+    ret_ce = sum(r["ce_oi"] for r in win_rows)
+    ret_pe = sum(r["pe_oi"] for r in win_rows)
+    pcr_returned = round(ret_pe / ret_ce, 2) if ret_ce > 0 else None
+    max_pain_returned = _max_pain(win_rows)
 
     updated = chain_data.get("lastUpdated") or asset.get("ltt")
+    updated_iso = None
     try:
         updated_iso = datetime.fromtimestamp(float(updated) / 1000.0, M.IST).isoformat()
     except Exception:
-        updated_iso = None
+        pass
+    fetch_ts = time.time()
+    session = M.market_status()
+    snap_cls = Q.classify(updated, fetch_ts, session, "session_snapshot", "upstox")
+    spot_cls = Q.classify(spot_time, fetch_ts, session,
+                          "official_close" if session == "closed" else "last_trade",
+                          "upstox")
 
+    chain = []
+    for r in win_rows:
+        row = {k: v for k, v in r.items() if not k.startswith("_")}
+        # The provider gives no per-contract timestamp; every row belongs to
+        # the chain snapshot above. Mark that explicitly rather than inventing.
+        row["source_time"] = None
+        row["time_basis"] = "chain_snapshot"
+        chain.append(row)
+
+    vix_raw = _opt_num((extended.get("indiaVixLtpc") or {}).get("ltp"))
+    below_intrinsic = sum(1 for r in rows if r["ce_below_intrinsic"] or r["pe_below_intrinsic"])
+    invalid_iv = sum(1 for r in rows if r["ce_iv_invalid"] or r["pe_iv_invalid"])
     result = {
         "sym": sym,
         "spot": round(spot, 2),
-        "prev_close": round(_num(prev), 2) if prev is not None else None,
-        "change": round(spot - _num(prev), 2) if prev is not None else None,
+        "prev_close": round(prev, 2) if prev is not None else None,
+        "change": Q.round_to(spot - prev, 2) if prev is not None else None,
+        "pct": Q.round_to(Q.pct_change(spot, prev), 4) if prev is not None else None,
+        "spot_source": spot_source,
+        "spot_time": Q.iso_utc(spot_time),
+        "spot_time_ist": Q.iso_ist(spot_time),
+        "spot_time_quality": "provider" if Q.parse_ts(spot_time) is not None else "unavailable",
+        "spot_age_sec": spot_cls["age_sec"],
+        "spot_status": spot_cls["status"],
+        "spot_freshness_basis": spot_cls["freshness_basis"],
         "pcr": pcr,
+        "pcr_scope": totals_basis,
+        "pcr_returned": pcr_returned,
+        "pcr_returned_scope": "returned_strikes_only",
         "total_ce_oi": total_ce_oi,
         "total_pe_oi": total_pe_oi,
-        "resistance": resist_row["strike"],
-        "support": support_row["strike"],
+        "resistance": resistance,
+        "support": support,
+        "levels_scope": "strike_map_side_constrained",
         "max_pain": max_pain,
+        "max_pain_scope": "provider_strike_map",
+        "max_pain_returned": max_pain_returned,
+        "max_pain_returned_scope": "returned_strikes_only",
+        "max_pain_note": ("max_pain uses every strike in the provider strikeMap; "
+                          "max_pain_returned uses only the displayed window. They "
+                          "can differ — check the scope before acting."),
         "atm": atm_row["strike"],
         "expiry": raw_expiry,
         "expiry_iso": iso_expiry,
+        "expiry_valid": _parse_expiry(raw_expiry) is not None,
         "lot_size": lot_size,
-        "india_vix": _num((extended.get("indiaVixLtpc") or {}).get("ltp")) or None,
+        "lot_size_valid": isinstance(lot_size, int) and lot_size > 0,
+        "lot_size_source": "static_config",
+        "india_vix": vix_raw if vix_raw is not None and vix_raw > 0 else None,
         "updated": updated_iso,
+        "snapshot_time": updated_iso,
+        "snapshot_time_ist": Q.iso_ist(updated),
+        "snapshot_time_utc": Q.iso_utc(updated),
+        "snapshot_age_sec": snap_cls["age_sec"],
+        "snapshot_status": snap_cls["status"],
+        "snapshot_freshness_basis": snap_cls["freshness_basis"],
+        "fetched_at": Q.iso_utc(fetch_ts),
         "source": "upstox",
+        "source_time_quality": "provider" if Q.parse_ts(updated) is not None else "unavailable",
+        "row_time_basis": "chain_snapshot",
+        "strike_rows_total": len(rows),
+        "window": {"lo": chain[0]["strike"], "hi": chain[-1]["strike"], "n": len(chain)},
+        "flags": {
+            "below_intrinsic_rows": below_intrinsic,
+            "invalid_or_missing_iv_rows": invalid_iv,
+            "ohlc_not_supplied": True,
+        },
         "chain": chain,
     }
     with _lock:
         _cache[key] = (time.time(), result)
     return result
+
+
+def cached_snapshot(sym="NIFTY"):
+    """Metadata for the most recent cached chain, without a provider call.
+
+    Health needs to describe the snapshot the pages are actually serving. The
+    cached result stores ages at fetch time, so recompute the status and age
+    from the provider snapshot instant against the current clock.
+    """
+    sym = (sym or "NIFTY").upper()
+    now = time.time()
+    with _lock:
+        entries = [(ts, res) for (s, _exp), (ts, res) in _cache.items() if s == sym]
+    if not entries:
+        return None
+    _ts, res = max(entries, key=lambda x: x[0])
+    cls = Q.classify(res.get("snapshot_time_utc"), res.get("fetched_at"),
+                     M.market_status(), "session_snapshot", "upstox", now=now)
+    return {
+        "snapshot_time": res.get("snapshot_time_utc"),
+        "snapshot_time_ist": res.get("snapshot_time_ist"),
+        "snapshot_status": cls["status"],
+        "snapshot_age_sec": cls["age_sec"],
+        "snapshot_freshness_basis": cls["freshness_basis"],
+        "spot_status": res.get("spot_status"),
+        "source": res.get("source"),
+        "expiry": res.get("expiry"),
+        "fetched_at": res.get("fetched_at"),
+    }
 
 
 def expiries(sym="NIFTY"):

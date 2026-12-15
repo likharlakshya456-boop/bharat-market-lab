@@ -23,7 +23,8 @@ SPARK = "https://query2.finance.yahoo.com/v7/finance/spark?symbols={}&range=1d&i
 DAYS = M.DATA / "days"
 DAYS.mkdir(exist_ok=True)
 S = {"indices": {}, "stocks": {}, "members": {}, "spark": {}, "focus": [], "focus_until": 0, "day": {"snaps": []},
-     "time": None, "errors": 0, "slow_until": 0}
+     "time": None, "errors": 0, "slow_until": 0,
+     "idx_at": None, "watch_at": None, "spark_at": None}
 LOCK = threading.Lock()
 
 
@@ -80,22 +81,37 @@ def focus(syms):
 
 
 def price(sym):
-    """Best live price for a stock: Yahoo (seconds old) if it is being watched, else NSE (a minute)."""
+    """Best live price for a stock plus where/when it came from.
+
+    Yahoo (seconds old, has a provider quote time) wins while it is being
+    watched; otherwise the NSE market-watch row (no per-row timestamp) is used
+    and fetch time is the only freshness basis.
+    """
     st = S["stocks"].get(sym) or {}
     y = S["spark"].get(sym + ".NS")
     if y and y["ltp"] and time.time() - (y.get("time") or 0) < 120:
         prev = st.get("prev") or y["prev"]
-        return {**st, "ltp": y["ltp"], "pct": round((y["ltp"] / prev - 1) * 100, 2) if prev else st.get("pct"), "live": True}
-    return st
+        return {**st, "ltp": y["ltp"],
+                "pct": round((y["ltp"] / prev - 1) * 100, 2) if prev else st.get("pct"),
+                "prev": prev, "live": True, "source": "yahoo",
+                "source_time": y.get("time"), "fetch_time": S.get("spark_at")}
+    if not st:
+        return st
+    return {**st, "source": "nse", "source_time": None, "fetch_time": S.get("watch_at")}
 
 
 def index_value(name):
     """An index's level and move, Yahoo-fresh when Yahoo carries it."""
     ix = dict(S["indices"].get(name) or {})
+    if ix:
+        ix.update(source="nse", source_time=None, fetch_time=S.get("idx_at"))
     y = U.YAHOO.get(name)
     g = S["spark"].get(y) if y else None
     if g and g["ltp"] and g["prev"]:
-        ix.update(last=round(g["ltp"], 2), pct=round((g["ltp"] / g["prev"] - 1) * 100, 2), live=True)
+        ix.update(last=round(g["ltp"], 2), pct=round((g["ltp"] / g["prev"] - 1) * 100, 2),
+                  prev=ix.get("prev") or g["prev"],
+                  live=True, source="yahoo", source_time=g.get("time"),
+                  fetch_time=S.get("spark_at"))
     return ix
 
 
@@ -128,9 +144,11 @@ def run(log=print):
             live = M.is_open()
             if time.time() - last["idx"] >= (15 if live else 300):
                 S["indices"] = all_indices() or S["indices"]
+                S["idx_at"] = time.time()
                 last["idx"] = time.time()
             if time.time() - last["watch"] >= (15 if live else 300):
                 S["stocks"] = watch("NIFTY 500") or S["stocks"]
+                S["watch_at"] = time.time()
                 last["watch"] = time.time()
             if time.time() - last["members"] >= 3600:
                 mem = {}
@@ -149,6 +167,7 @@ def run(log=print):
                 got = spark(ys)
                 with LOCK:
                     S["spark"].update(got)
+                S["spark_at"] = time.time()
                 last["fast"] = time.time()
             record()
             S["time"] = datetime.now(timezone.utc).isoformat(timespec="seconds")

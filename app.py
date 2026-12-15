@@ -20,6 +20,7 @@ import pandas as pd
 
 from sm import alerts as AL
 from sm import feed as F
+from sm import quote_contract as Q
 from sm import dhan_feed as DF
 from sm import strategy_live as SL
 from sm import global_market as GM
@@ -343,8 +344,17 @@ def horizon(rng):
         trail = None
         if rng == "today" and len(snaps) > 6:
             trail = snaps[-7]["sec"].get(sec["name"])
+        session = M.market_status()
+        vk = "official_close" if session == "closed" else "last_trade"
+        cls = Q.classify(ix.get("source_time"), ix.get("fetch_time"), session, vk,
+                         ix.get("source"))
         secs.append({"name": sec["name"], "index": sec["index"], "group": sec["group"], "v": r2(v), "size": size, "n": len(mem),
                      "rank": rk.get(sec["name"]), "rank_open": rk_open.get(sec["name"]), "trail": r2(trail), "live": bool(ix.get("live")),
+                     "pct_display": Q.pct_display(v),
+                     "source": ix.get("source"), "source_time": Q.iso_utc(ix.get("source_time")),
+                     "fetch_time": Q.iso_utc(ix.get("fetch_time")), "age_sec": cls["age_sec"],
+                     "status": cls["status"], "freshness_basis": cls["freshness_basis"],
+                     "value_kind": vk,
                      "path": [[s["m"], s["sec"].get(sec["name"])] for s in snaps] if rng == "today" else []})
     climb = [{"name": s["name"], "from": s["rank_open"], "to": s["rank"]} for s in secs if s["rank_open"] and s["rank"]]
     if rng != "today":
@@ -370,8 +380,17 @@ def horizon(rng):
         c = n.iloc[-60:]
         dates = [str(d.date()) for d in c.index]
         chart = {"dates": dates, "a": [r2(x) for x in c], "pins": pins(mk + news, dates)}
-    return {"range": rng, "nifty": {"v": r2(nifty_move(rng)), "last": L.index_value("NIFTY 50").get("last")}, "sectors": secs, "groups": U.GROUPS,
+    now = Q.now_epoch()
+    bad = sum(1 for s in secs if s["status"] in ("stale", "invalid", "unavailable", "unverified"))
+    delayed = sum(1 for s in secs if s["status"] == "delayed")
+    status = "stale" if bad else ("delayed" if delayed else (
+        "closed" if secs and all(s["status"] == "closed" for s in secs) else "fresh"))
+    return {"range": rng, "nifty": {"v": r2(nifty_move(rng)), "last": L.index_value("NIFTY 50").get("last"),
+                                    "pct_display": Q.pct_display(nifty_move(rng))},
+            "sectors": secs, "groups": U.GROUPS,
             "climb": climb, "themes": themes() if rng == "today" else [], "news": news[:14], "chart": chart,
+            "served_at": Q.iso_utc(now), "status": status, "stale_sectors": bad,
+            "breadth_basis": "official_sector_index", "official_sector_indices": True,
             "snaps": [{"m": s["m"], "nifty": s["nifty"]} for s in snaps]}
 
 
@@ -381,8 +400,17 @@ def stock_row(s, c=None):
     st = U.stats(s)
     ltp = p.get("ltp")
     vr = (p.get("volume") / st["vol60"]) if p.get("volume") and st.get("vol60") else None
+    session = M.market_status()
+    vk = "official_close" if session == "closed" else "last_trade"
+    cls = Q.classify(p.get("source_time"), p.get("fetch_time"), session, vk, p.get("source"))
+    status = cls["status"] if ltp else "unavailable"
     return {"sym": s, "name": (c.get("name") or p.get("name") or s), "group": c.get("industry") or "Other", "basic": c.get("basic"),
-            "ltp": r2(ltp), "pct": r2(p.get("pct")), "mcap": c.get("mcap") or p.get("ffmc") or 0, "live": bool(p.get("live")),
+            "ltp": r2(ltp), "pct": r2(p.get("pct")), "pct_display": Q.pct_display(p.get("pct")),
+            "mcap": c.get("mcap") or p.get("ffmc") or 0, "live": bool(p.get("live")),
+            "source": p.get("source"), "source_time": Q.iso_utc(p.get("source_time")),
+            "fetch_time": Q.iso_utc(p.get("fetch_time")), "age_sec": cls["age_sec"],
+            "status": status, "freshness_basis": cls["freshness_basis"] if ltp else "none",
+            "value_kind": vk, "is_live": bool(cls["status"] == "fresh" and session == "open" and ltp),
             "w1": r2(st.get("w1")), "m1": r2(st.get("m1")), "m3": r2(st.get("m3")),
             "above50": (ltp > st["dma50"]) if ltp and st.get("dma50") else None, "near_high": bool(ltp and st.get("high52") and ltp >= st["high52"] * .95),
             "vol_ratio": r2(vr), "high52": r2(c.get("high52") or st.get("high52")), "dma50": r2(st.get("dma50"))}
@@ -399,13 +427,20 @@ def sector_view(name, rng):
     groups = {}
     for r in rows:
         groups.setdefault(r["group"], []).append(r)
-    glist = [{"name": g, "n": len(v), "mid": r2(np.median([r["pct"] for r in v if r["pct"] is not None])), "above50": sum(r["above50"] for r in v),
+    def _above50(v):
+        # None means we have no 50-day history for that name: count it as
+        # unknown, never as "below" and never let it crash the sum.
+        return sum(1 for r in v if r.get("above50") is True), sum(1 for r in v if r.get("above50") is not None)
+
+    glist = [{"name": g, "n": len(v), "mid": r2(np.median([r["pct"] for r in v if r["pct"] is not None])),
+              "above50": _above50(v)[0], "above50_known": _above50(v)[1],
               "stocks": sorted(v, key=lambda r: -(r["mcap"] or 0))} for g, v in groups.items()]
     glist.sort(key=lambda g: -sum(r["mcap"] or 0 for r in g["stocks"]))
     if len(glist) > 6:     # small groups fold into one
         rest = [r for g in glist[5:] for r in g["stocks"]]
         glist = glist[:5] + [{"name": "Other index members", "n": len(rest), "mid": r2(np.median([r["pct"] for r in rest])),
-                              "above50": sum(r["above50"] for r in rest), "stocks": rest}]
+                              "above50": _above50(rest)[0], "above50_known": _above50(rest)[1],
+                              "stocks": rest}]
     ix = L.index_value(sec["index"])
     rk, vals = ranks_now("today")
     snaps = L.S["day"]["snaps"]
@@ -431,14 +466,26 @@ def sector_view(name, rng):
         h["since"] = since(sec["name"], h["time"])
     mid = r2(np.median([r["pct"] for r in rows if r["pct"] is not None])) if rows else None
     nifty_pe = (L.S["indices"].get("NIFTY 50") or {}).get("pe")
+    session = M.market_status()
+    vk = "official_close" if session == "closed" else "last_trade"
+    icls = Q.classify(ix.get("source_time"), ix.get("fetch_time"), session, vk, ix.get("source"))
+    row_bad = sum(1 for r in rows if r["status"] in ("stale", "invalid", "unavailable", "unverified"))
     return {"name": sec["name"], "index": sec["index"], "group": sec["group"],
-            "ix": {"last": ix.get("last"), "pct": ix.get("pct"), "w1": r2(sector_move(sec, "w1")), "m1": r2(sector_move(sec, "m1")),
-                   "m3": r2(sector_move(sec, "m3")), "pe": ix.get("pe"), "live": bool(ix.get("live"))},
+            "ix": {"last": ix.get("last"), "pct": ix.get("pct"), "pct_display": Q.pct_display(ix.get("pct")),
+                   "w1": r2(sector_move(sec, "w1")), "m1": r2(sector_move(sec, "m1")),
+                   "m3": r2(sector_move(sec, "m3")), "pe": ix.get("pe"), "live": bool(ix.get("live")),
+                   "source": ix.get("source"), "source_time": Q.iso_utc(ix.get("source_time")),
+                   "fetch_time": Q.iso_utc(ix.get("fetch_time")), "age_sec": icls["age_sec"],
+                   "status": icls["status"], "freshness_basis": icls["freshness_basis"]},
+            "served_at": Q.iso_utc(Q.now_epoch()), "stale_stocks": row_bad,
+            "breadth_basis": "official_sector_index", "official_sector_indices": True,
             "nifty": {"pct": r2(nifty_move("today")), "w1": r2(nifty_move("w1")), "m1": r2(nifty_move("m1")), "m3": r2(nifty_move("m3")), "pe": nifty_pe},
             "rank": rk.get(sec["name"]), "rank_open": rk_open, "n": len(rows), "middle": mid, "groups": glist, "others": others[:14],
             "rank_hist": rank_history(sec["name"]),
-            "inside": {"above50": sum(r["above50"] for r in rows), "above50_wk": wk_above, "rose_week": sum((r["w1"] or 0) > 0 for r in rows),
-                       "near_high": sum(r["near_high"] for r in rows), "busy": sum((r["vol_ratio"] or 0) > 1.5 for r in rows), "n": len(rows)},
+            "inside": {"above50": sum(1 for r in rows if r.get("above50") is True),
+                       "above50_known": sum(1 for r in rows if r.get("above50") is not None),
+                       "above50_wk": wk_above, "rose_week": sum((r["w1"] or 0) > 0 for r in rows),
+                       "near_high": sum(1 for r in rows if r.get("near_high")), "busy": sum((r["vol_ratio"] or 0) > 1.5 for r in rows), "n": len(rows)},
             "movers": sorted([r for r in rows if r["w1"] is not None], key=lambda r: -r["w1"])[:6],
             "laggards": sorted([r for r in rows if r["w1"] is not None], key=lambda r: r["w1"])[:4],
             "news": news[:10], "chart": rel_chart(ser, nifty_hist(), news)}
@@ -460,6 +507,11 @@ def stock_view(sym):
             row["ltp"] = r2(lq["ltp"])
             if lq.get("prev"):
                 row["pct"] = r2((lq["ltp"] / lq["prev"] - 1) * 100)
+            row["pct_display"] = Q.pct_display(row.get("pct"))
+            for k in ("source", "source_time", "fetch_time", "age_sec", "status",
+                      "freshness_basis", "value_kind", "is_live"):
+                if k in lq:
+                    row[k] = lq[k]
     except Exception:
         pass
     # Names outside the Nifty 500 watch list (HPL and other F&O-only midcaps) have no
@@ -565,10 +617,64 @@ def chart(sym, tf):
             "read": rd}
 
 
+def _sx_quote(sym, row, session, now, instrument_type="equity"):
+    """Quote envelope for one Sector Map row (Yahoo spark or NSE market-watch).
+
+    Stock rows use `ltp`; index rows built by sx.live.index_value use `last`.
+    Accept both so a sector level is never classified "unavailable" just
+    because of its key name.
+    """
+    row = row or {}
+    raw_ltp = row.get("ltp") if row.get("ltp") is not None else row.get("last")
+    ltp, prev = Q.num(raw_ltp), Q.num(row.get("prev"))
+    source = row.get("source") or ("yahoo" if row.get("live") else "nse")
+    vk = "official_close" if session == "closed" else "last_trade"
+    env = Q.make_quote(sym, ltp, prev, source=source, instrument_type=instrument_type,
+                       value_kind=vk, source_time=row.get("source_time"),
+                       fetch_time=row.get("fetch_time") or now, session=session)
+    out = {"ltp": env["ltp"], "pct": env["pct"], "prev": env["prev_close"],
+           "change": env["change"], "time": env["fetch_time"]}
+    out.update(env)
+    # If the provider printed a pct without a previous close we cannot recompute
+    # it; keep the provider's printed pct rather than inventing a change.
+    if out["pct"] is None and ltp is not None and Q.num(row.get("pct")) is not None:
+        out["pct"] = Q.round_to(Q.num(row.get("pct")), 4)
+    return out
+
+
 def tick(syms):
-    """Live prices for the symbols on screen (the page polls this every 3 seconds)."""
-    out = {s: {"ltp": r2(L.price(s).get("ltp")), "pct": r2(L.price(s).get("pct"))} for s in syms}
-    ix = {s["name"]: {"v": r2(L.index_value(s["index"]).get("pct")), "last": L.index_value(s["index"]).get("last")} for s in U.SECTORS}
+    """Live prices for the symbols on screen (the page polls this every 3 seconds).
+
+    Benchmark symbols (NIFTY/BANKNIFTY/SENSEX) resolve to the same quote envelope
+    as /api/pulse and the terminal board, so no caller can get ltp:null or a
+    different change for an index. Stock and sector rows carry source, time and
+    freshness status as well.
+    """
+    session = M.market_status()
+    now = Q.now_epoch()
+    out = {}
+    for s in syms:
+        if s in F.INDEX_NAMES:
+            q = F.index_quote(s, now=now)
+            out[s] = {"ltp": q.get("ltp"), "pct": q.get("pct"),
+                      "pct_display": q.get("pct_display"), "prev": q.get("prev_close"),
+                      "change": q.get("change"), "status": q.get("status"),
+                      "source": q.get("source"), "source_time": q.get("source_time"),
+                      "fetch_time": q.get("fetch_time"), "age_sec": q.get("age_sec"),
+                      "session": q.get("session"), "is_live": q.get("is_live"),
+                      "freshness_basis": q.get("freshness_basis"),
+                      "value_kind": q.get("value_kind")}
+        else:
+            out[s] = _sx_quote(s, L.price(s), session, now)
+    ix = {}
+    for s in U.SECTORS:
+        row = L.index_value(s["index"]) or {}
+        env = _sx_quote(s["name"], row, session, now, instrument_type="sector_calculated_quote")
+        ix[s["name"]] = {"v": env.get("pct"), "last": row.get("last"),
+                         "status": env.get("status"), "source": env.get("source"),
+                         "source_time": env.get("source_time"),
+                         "fetch_time": env.get("fetch_time"), "age_sec": env.get("age_sec"),
+                         "is_live": env.get("is_live")}
     # Prefer the same NIFTY the dashboard shows (Upstox previous close). Yahoo's
     # chartPreviousClose can lag a session, which once made this pill disagree
     # with the terminal home by almost a full percentage point.
@@ -579,7 +685,22 @@ def tick(syms):
     else:
         n = L.index_value("NIFTY 50")
         nifty = {"v": r2(n.get("pct")), "last": n.get("last")}
-    return {"stocks": out, "sectors": ix, "nifty": nifty, "time": L.S["time"], "market": M.market_status()}
+    statuses = [v.get("status") for v in out.values() if v.get("status")]
+    statuses += [v.get("status") for v in ix.values() if v.get("status")]
+    bad = [s for s in statuses if s in ("stale", "invalid", "unavailable", "unverified")]
+    if bad:
+        status = "stale"
+    elif "delayed" in statuses:
+        status = "delayed"
+    elif statuses and all(s == "closed" for s in statuses):
+        status = "closed"
+    elif statuses:
+        status = "fresh"
+    else:
+        status = "unavailable"
+    return {"stocks": out, "sectors": ix, "nifty": nifty, "time": L.S["time"], "market": session,
+            "status": status, "is_live": any(v.get("is_live") for v in out.values()),
+            "served_at": Q.iso_utc(now)}
 
 
 BACKTEST_FILE = ROOT / "data" / "backtest_choch.json"
