@@ -242,8 +242,10 @@ function indexStatusNote(row) {
   const st = row.status || (row.is_live ? "fresh" : null);
   const age = row.age_sec;
   const ago = age == null ? "" : age < 60 ? `${age}s` : age < 3600 ? `${Math.round(age / 60)}m` : age < 86400 ? `${Math.round(age / 3600)}h` : `${Math.round(age / 86400)}d`;
-  if (!st) return "";
-  if (st === "fresh") return row.is_live ? "" : "fresh · not live";
+  // A card must always carry a freshness word. A missing status is never
+  // silently presented as current data.
+  if (!st) return "status unknown — not current";
+  if (st === "fresh") return row.is_live ? `live${ago ? " · " + ago + " old" : ""}` : "fresh · not live";
   if (st === "closed") return "closed · official/last print";
   if (st === "delayed") return `delayed${ago ? " · " + ago + " old" : ""}`;
   if (st === "stale") return `stale${ago ? " · last data " + ago + " old" : ""} — not current`;

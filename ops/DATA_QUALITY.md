@@ -128,6 +128,9 @@ benchmark.
   zero; `/api/tick` returns it with `ltp=None`, status `unavailable`.
 - The board's aggregate status is the worst row status. One stale index cannot
   be hidden by calling the payload "live".
+- Terminal pulse cards always print a freshness word (`live · 12s old`,
+  `delayed · 2m old`, `stale … — not current`). A row with no status says
+  `status unknown — not current` rather than silently showing a number.
 - Landing heat sectors use the equal-weighted constituent average described
   below. `/api/horizon` and `/api/sector` use official sector indices — the
   pages state which basis they are showing and must not mix them.
