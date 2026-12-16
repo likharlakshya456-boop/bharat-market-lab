@@ -26,6 +26,8 @@ REPO = Path("/Users/lakshyalikhar/Downloads/bharat-market-lab-repo")
 URL_FILE = REPO / "data" / "live-url.txt"
 DOMAIN_FILE = REPO / "data" / "tunnel-domain.txt"
 PAGES_MARKER = REPO / "data" / "pages-proxy.enabled"
+PAGES_PENDING = REPO / "data" / "pages-origin.pending"
+PAGES_SYNCED = REPO / "data" / "pages-origin.synced"
 PAGES_PROJECT = "bharat-market-lab"
 LOG_FILE = REPO / "data" / "watchdog.log"
 TUNNEL_LOG = REPO / "data" / "tunnel.err.log"
@@ -81,7 +83,10 @@ def sync_pages_origin(origin):
     if not origin or not PAGES_MARKER.exists():
         return
     npx = shutil.which("npx") or "/opt/homebrew/bin/npx"
-    env = dict(os.environ, WRANGLER_HIDE_BANNER="true")
+    env = dict(os.environ)
+    # launchd gives a minimal PATH; npx's `#!/usr/bin/env node` needs node.
+    env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
+    env["WRANGLER_HIDE_BANNER"] = "true"
     try:
         out = subprocess.run(
             [npx, "-y", "wrangler@latest", "pages", "secret", "put",
@@ -89,9 +94,33 @@ def sync_pages_origin(origin):
             input=origin.rstrip("/") + "\n", capture_output=True, text=True,
             timeout=240, env=env,
         )
-        log(f"pages origin sync {'ok' if out.returncode == 0 else 'FAILED'}: {origin}")
+        if out.returncode == 0:
+            PAGES_SYNCED.write_text(origin, encoding="utf-8")
+            try:
+                PAGES_PENDING.unlink()
+            except OSError:
+                pass
+            log(f"pages origin sync ok: {origin}")
+        else:
+            PAGES_PENDING.write_text(origin, encoding="utf-8")
+            err = (out.stderr or out.stdout or "").strip().splitlines()[-3:]
+            log(f"pages origin sync FAILED: {origin} :: {err}")
     except Exception as exc:
         log(f"pages origin sync failed ({origin}): {exc}")
+
+
+def retry_pending_origin():
+    """Re-attempt an origin sync that failed on a previous run.
+
+    Without this, one transient wrangler/npm failure would leave the Pages
+    proxy pointing at a dead tunnel URL until the next tunnel change.
+    """
+    if not PAGES_MARKER.exists() or not PAGES_PENDING.exists():
+        return
+    pending = PAGES_PENDING.read_text(encoding="utf-8").strip()
+    synced = PAGES_SYNCED.read_text(encoding="utf-8").strip() if PAGES_SYNCED.exists() else ""
+    if pending and pending != synced:
+        sync_pages_origin(pending)
 
 
 def kickstart(label):
@@ -141,6 +170,12 @@ def main():
 
 
 def run():
+    # 0) a previous origin sync may have failed transiently -- retry it
+    try:
+        retry_pending_origin()
+    except Exception as exc:
+        log(f"pending origin retry skipped: {exc}")
+
     # 1) local server
     if http_code("http://127.0.0.1:8810/", 8) != "200":
         log("local server down -- restarting com.bharatmarketlab.server")

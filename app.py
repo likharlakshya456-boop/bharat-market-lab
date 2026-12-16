@@ -862,6 +862,11 @@ def entry_ready_watcher(log=print, interval=120):
         time.sleep(interval)
 
 
+def api_get_not_found(path):
+    """JSON body for an unknown GET /api route (never the HTML shell)."""
+    return {"error": "not found", "path": path}
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(ROOT / "web"), **k)
@@ -1089,6 +1094,10 @@ class Handler(SimpleHTTPRequestHandler):
             import traceback
             traceback.print_exc()
             return self.send_json({"error": "Internal server error"}, 500)
+        if u.path.startswith("/api"):
+            # Unknown GET API route: always JSON, never the static/HTML
+            # fallback (a JSON client must never receive the site shell).
+            return self.send_json(api_get_not_found(u.path), 404)
         if u.path in ("/favicon.ico", "/favicon.svg"):
             # brand mark for pages without an inline icon (avoids a 404 per page)
             self.path = "/favicon.svg"

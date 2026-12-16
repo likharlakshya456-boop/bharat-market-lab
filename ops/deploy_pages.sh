@@ -16,6 +16,26 @@ cp -R web/. "$PUB"/
 mkdir -p "$PUB/functions/api"
 cp "functions/api/[[path]].js" "$PUB/functions/api/[[path]].js"
 cp web/landing.html "$PUB/index.html"
+# Staging policy: this deployment stays out of search engines until a real
+# production domain with canonical metadata exists (see ops/LAUNCH_CHECKLIST.md).
+cat > "$PUB/_headers" <<'HDR'
+/*
+  X-Robots-Tag: noindex, nofollow
+HDR
+cat > "$PUB/robots.txt" <<'ROB'
+User-agent: *
+Disallow: /
+ROB
+# Without a 404.html Cloudflare Pages answers unknown paths with index.html
+# (HTTP 200), which made /.env and /.git/config look "found" to crawlers.
+cat > "$PUB/404.html" <<'NOTFOUND'
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Not found · Bharat Market Lab</title><link rel="stylesheet" href="/palette.css"></head>
+<body style="font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);max-width:640px;margin:12vh auto;padding:0 20px">
+<h1 style="font-size:22px">Not found</h1>
+<p>This page does not exist here. The market tools and the terminal are linked from the home page.</p>
+<p><a href="/">Bharat Market Lab home</a> · <a href="/tools.html">Market tools</a> · <a href="/health.html">Source health</a></p>
+</body></html>
+NOTFOUND
 
 ORIGIN=""
 if [ -f data/tunnel-domain.txt ]; then

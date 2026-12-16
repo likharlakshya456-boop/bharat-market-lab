@@ -33,4 +33,8 @@ jobs:
       - if: runner.os != 'Windows'
         shell: bash
         run: |
-          for script in install.sh run.sh start.command; do bash -n "$script" || exit 1; done
+          for script in install.sh run.sh start.command ops/deploy_pages.sh; do bash -n "$script" || exit 1; done
+      - name: Compile deployment scripts
+        run: python -m py_compile ops/smoke_public.py ops/validate_market_data.py ops/live_watchdog.py
+      - name: Browser-local and API proxy tests
+        run: node --test tests/js/bml_local.test.mjs tests/js/pages_function.test.mjs

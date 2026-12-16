@@ -203,6 +203,16 @@ publish dir from `web/` + `functions/`, swaps in the landing page as
 `API_ORIGIN` secret from `data/live-url.txt` / `data/tunnel-domain.txt`.
 Requires a one-time `npx wrangler login`.
 
+Release checks before any redeploy:
+
+    python ops/smoke_public.py --base http://localhost:8810   # deterministic shapes
+    python ops/smoke_public.py                                # public deployment
+    python ops/validate_market_data.py                        # read-only live sample
+    python -m unittest discover -s tests && node --test tests/js/*.test.mjs
+
+`sitemap.xml` is intentionally absent while the deployment is noindexed; see
+`ops/LAUNCH_CHECKLIST.md` for what must be true before a public launch.
+
 A named tunnel on a real domain remains the simpler long-term origin (fixed
 address, no secret rotation); the proxy exists because that needs a domain
 on the account. Browser-local storage stays per-origin, as before.

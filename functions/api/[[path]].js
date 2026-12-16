@@ -46,6 +46,24 @@ export async function onRequest(context) {
 
   try {
     const res = await fetch(target, init);
+    const ctype = (res.headers.get("content-type") || "").toLowerCase();
+    if (!ctype.includes("application/json")) {
+      // Never hand an HTML shell (or any non-JSON body) back to an API
+      // client as if it were data. Report the upstream truth instead.
+      const text = await res.text();
+      return new Response(
+        JSON.stringify({
+          error: "origin returned non-JSON",
+          upstream_status: res.status,
+          upstream_content_type: ctype || null,
+          snippet: text.slice(0, 160),
+        }),
+        {
+          status: 502,
+          headers: { "content-type": "application/json", "cache-control": "no-store" },
+        }
+      );
+    }
     return new Response(res.body, res);
   } catch (err) {
     return jsonError(502, "live origin unreachable");
