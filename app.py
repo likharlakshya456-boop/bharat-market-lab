@@ -46,6 +46,7 @@ import pay as PAY
 from engines import intelligence as E1, quant as E2, execution as E3, learning as E4
 from engines import sweep_choch as SC
 from engines import options_engine as OE
+from engines import best_strategy as BS
 
 ROOT = Path(__file__).resolve().parent
 import os
@@ -1059,6 +1060,14 @@ class Handler(SimpleHTTPRequestHandler):
                 ))
             if u.path == "/api/strategy/sweep-choch":
                 return self.send_json(sweep_choch_payload())
+            if u.path == "/api/strategy/best":
+                cap = float(q.get("capital", 100000))
+                risk = float(q.get("risk", 1.0))
+                try:
+                    limit = int(q.get("limit", "5"))
+                except (TypeError, ValueError):
+                    limit = 5
+                return self.send_json(BS.best_strategy(capital=cap, risk_pct=risk, limit=limit))
             if u.path == "/api/alerts/status":
                 row, _ = current_user(self)
                 return self.send_json(alert_status_payload(alert_access(self, row)))
