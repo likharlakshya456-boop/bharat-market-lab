@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Local-only multi-symbol watchlists for Bharat Market Lab: quotes with source, time and freshness, browser storage, CSV/JSON export and validated import. Paper-only research, not investment advice.">
+<title>Watchlists · Bharat Market Lab</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/palette.css">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/tools.css">
+</head>
+<body data-page="tools">
+<div id="site-header"></div>
+<main class="tool-wrap" id="main">
+  <header class="tool-head">
+    <div>
+      <p class="tool-kicker">Local watchlists · browser only</p>
+      <h1>Your symbols, <em>your device.</em></h1>
+      <p class="tool-lede">Keep several watchlists, reorder them, and read each quote with its source, time basis and freshness. Lists never leave this browser: there is no account, no server-side private store and no analytics on this page.</p>
+    </div>
+    <div class="tool-actions">
+      <span class="chip local" id="storage-chip">LOCAL ONLY</span>
+      <button class="tbtn" id="wl-import-open" type="button">Import</button>
+      <button class="tbtn" id="wl-export-json" type="button">Export JSON</button>
+    </div>
+  </header>
+
+  <nav class="tool-nav" aria-label="Market tools">
+    <a href="/calendar.html">Calendar</a>
+    <a href="/watchlists.html" aria-current="page">Watchlists</a>
+    <a href="/replay.html">Replay</a>
+    <a href="/journal.html">Journal</a>
+    <a href="/glossary.html">Glossary</a>
+    <a href="/providers.html">Provider compare</a>
+  </nav>
+
+  <div class="tool-banner" id="wl-banner" role="status" aria-live="polite">Loading local lists…</div>
+
+  <section class="tool-grid two">
+    <div>
+      <div class="tool-card">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
+          <h2>Lists</h2>
+          <button class="tbtn sm" id="wl-new-list" type="button">+ New list</button>
+        </div>
+        <p class="sub" id="wl-storage-note">Saved in this browser.</p>
+        <div class="tchips" id="wl-tabs" role="tablist" aria-label="Watchlists"></div>
+        <div class="trow" style="margin-top:12px">
+          <button class="tbtn sm" id="wl-rename" type="button">Rename</button>
+          <button class="tbtn sm" id="wl-list-up" type="button" aria-label="Move this list earlier">↑ Earlier</button>
+          <button class="tbtn sm" id="wl-list-down" type="button" aria-label="Move this list later">↓ Later</button>
+          <button class="tbtn sm danger" id="wl-delete-list" type="button">Delete list</button>
+        </div>
+      </div>
+
+      <div class="tool-card" style="margin-top:14px">
+        <h2>Add a supported symbol</h2>
+        <p class="sub">The catalogue is the app's own index list and classified F&amp;O universe. A symbol outside it is rejected rather than fetched blindly.</p>
+        <form id="wl-add-form" class="trow" autocomplete="off">
+          <div class="tfield" style="flex:1 1 220px">
+            <label for="wl-add">Symbol or company</label>
+            <input class="tin" id="wl-add" list="wl-symbols" placeholder="e.g. INFY, RELIANCE, NIFTY" aria-describedby="wl-add-help">
+            <datalist id="wl-symbols"></datalist>
+          </div>
+          <button class="tbtn primary" type="submit">Add</button>
+        </form>
+        <p class="tool-note" id="wl-add-help">Type at least one character to see catalogue matches. Duplicates are ignored.</p>
+        <div id="wl-add-result" class="tool-note" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="tool-card" style="margin-top:14px">
+        <h2>Export the current list</h2>
+        <p class="sub">CSV includes the rows plus the quote provenance already on screen. JSON includes every list and a scoped snapshot.</p>
+        <div class="trow">
+          <button class="tbtn" id="wl-export-csv" type="button">Download CSV</button>
+          <button class="tbtn" id="wl-copy" type="button">Copy JSON</button>
+        </div>
+        <p class="tool-note" id="wl-export-note">CSV cells that a spreadsheet could treat as a formula are prefixed with an apostrophe. Negative numbers stay numeric.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="tool-card pad0">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 18px 0">
+          <div>
+            <h2 id="wl-title" style="padding:0">Watchlist</h2>
+            <p class="sub" id="wl-sub" style="padding:0">Quotes refresh only while this tab is visible.</p>
+          </div>
+          <div class="tool-actions">
+            <button class="tbtn sm" id="wl-refresh" type="button">Refresh</button>
+          </div>
+        </div>
+        <div class="table-scroll" style="margin-top:10px">
+          <table class="ttable" aria-labelledby="wl-title">
+            <thead>
+              <tr>
+                <th style="width:34px">#</th>
+                <th>Symbol</th>
+                <th class="num">Last</th>
+                <th class="num">Change</th>
+                <th>Status</th>
+                <th class="hide-sm">Source · time</th>
+                <th style="width:88px">Order</th>
+              </tr>
+            </thead>
+            <tbody id="wl-rows">
+              <tr><td colspan="7" class="empty">Loading local lists…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tool-note" style="padding:0 18px 16px">Freshness uses the server's quote contract: <b>fresh</b>, <b>delayed</b>, <b>closed</b> (an official close), <b>stale</b>, <b>invalid</b>, <b>unavailable</b> or <b>unverified</b>. A source can answer while its value is stale; the word is the truth, not the colour. Drag rows or use the arrow buttons to reorder.</p>
+      </div>
+
+      <div class="tool-card" style="margin-top:14px">
+        <h2>Quote detail</h2>
+        <p class="sub">The selected row's provenance, without inventing a provider timestamp.</p>
+        <div id="wl-detail"><div class="empty">Select a row to inspect its quote envelope.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="tool-note" style="margin-top:18px">This page is paper-only research tooling. It does not place orders, set alerts, sync between devices or send list contents anywhere. See the <a href="/journal.html">journal</a> for note-taking and the <a href="/providers.html">provider comparison</a> for data-quality diagnostics.</p>
+</main>
+
+<div class="tool-modal" id="wl-modal" role="dialog" aria-modal="true" aria-labelledby="wl-modal-title">
+  <div class="tool-modal-box">
+    <h2 id="wl-modal-title">Import watchlists</h2>
+    <p class="sub" id="wl-modal-sub">Choose a JSON export or a CSV with List and Symbol columns. Nothing is written until you confirm the preview.</p>
+    <div id="wl-modal-body">
+      <input class="tin" type="file" id="wl-file" accept=".json,.csv,application/json,text/csv">
+      <div id="wl-preview" class="tool-note" role="status" aria-live="polite" style="margin-top:10px"></div>
+    </div>
+    <div class="tool-modal-actions">
+      <button class="tbtn" id="wl-modal-cancel" type="button">Cancel</button>
+      <button class="tbtn danger" id="wl-modal-confirm" type="button" disabled>Replace local lists</button>
+    </div>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+<script src="/site.js"></script>
+<script src="/bml_local.js"></script>
+<script src="/tools/watchlists.js"></script>
+<script src="/motion.js"></script>
+</body>
+</html>

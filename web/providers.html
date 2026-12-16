@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Provider discrepancy view for Bharat Market Lab: like-for-like comparison of snapshots already in memory, documented tolerances, timestamp alignment, option scope warnings and circuit-breaker states. Opt-in sample only.">
+<title>Provider Comparison · Bharat Market Lab</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/palette.css">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/tools.css">
+</head>
+<body data-page="tools">
+<div id="site-header"></div>
+<main class="tool-wrap" id="main">
+  <header class="tool-head">
+    <div>
+      <p class="tool-kicker">Data quality · read-only diagnostic</p>
+      <h1>Compare only <em>like for like.</em></h1>
+      <p class="tool-lede">A sample-based view of providers the app already uses. It reads the snapshots currently in memory, aligns timestamps, refuses to compare different instruments, sessions, expiries or sides, and never starts a provider polling loop.</p>
+    </div>
+    <div class="tool-actions">
+      <button class="tbtn primary" id="pc-sample" type="button">Take one diagnostic sample</button>
+    </div>
+  </header>
+
+  <nav class="tool-nav" aria-label="Market tools">
+    <a href="/calendar.html">Calendar</a>
+    <a href="/watchlists.html">Watchlists</a>
+    <a href="/replay.html">Replay</a>
+    <a href="/journal.html">Journal</a>
+    <a href="/glossary.html">Glossary</a>
+    <a href="/providers.html" aria-current="page">Provider compare</a>
+  </nav>
+
+  <div class="tool-banner" id="pc-banner" role="status" aria-live="polite">No sample taken. This page makes no provider request on load.</div>
+
+  <section class="tool-grid" aria-labelledby="pc-how-title">
+    <div class="tool-card">
+      <h2 id="pc-how-title">Alignment rule</h2>
+      <p class="sub">Two values are comparable only when all of these hold.</p>
+      <dl class="kv">
+        <dt>Instrument</dt><dd>Same index or equity. SENSEX has no second live provider sample here, so it is marked <b>not comparable</b>.</dd>
+        <dt>Session</dt><dd>Same session state (open / pre-open / closed). An open sample is never compared with a closed one.</dd>
+        <dt>Time</dt><dd>Fetch times within the alignment window while the session is open. A closed-session pair may differ but is qualified, not silently compared.</dd>
+        <dt>Field</dt><dd>Last price and percentage change only. Option premiums are never compared across expiries, strikes or sides.</dd>
+        <dt>Read</dt><dd>A difference outside tolerance is a prompt to inspect the data, not proof that a provider is wrong.</dd>
+      </dl>
+    </div>
+    <div class="tool-card">
+      <h2>Tolerance</h2>
+      <p class="sub">Absolute and percentage difference. Percentage difference uses the right-hand sample as denominator.</p>
+      <div id="pc-tolerances"><div class="empty">Load a sample to see the exact tolerances used.</div></div>
+      <p class="tool-note"><b>No averaging, no winner, no replacement.</b> The app does not switch a displayed quote to whichever provider looks closer. Discrepancies are evidence about data quality.</p>
+    </div>
+  </section>
+
+  <section class="tool-card" style="margin-top:14px" aria-labelledby="pc-summary-title">
+    <h2 id="pc-summary-title">Sample summary</h2>
+    <div id="pc-summary"><div class="empty">No sample yet. Press “Take one diagnostic sample”.</div></div>
+  </section>
+
+  <section class="tool-card pad0" style="margin-top:14px" aria-labelledby="pc-table-title">
+    <h2 id="pc-table-title">Like-for-like comparisons</h2>
+    <p class="sub">One row per instrument. Left and right are the two provider envelopes; the tolerance and timestamp delta are shown with each result.</p>
+    <div class="table-scroll">
+      <table class="ttable" aria-labelledby="pc-table-title">
+        <thead><tr><th>Instrument</th><th>Result</th><th class="num">Left</th><th class="num">Right</th><th class="num">Abs diff</th><th class="num">% diff</th><th class="num">Time Δ</th><th>Why</th></tr></thead>
+        <tbody id="pc-rows"><tr><td colspan="8" class="empty">No sample yet.</td></tr></tbody>
+      </table>
+    </div>
+    <p class="tool-note" style="padding:0 18px 16px">A “not comparable” row is a success of the guardrail, not a missing feature: comparing unlike fields or timestamps would manufacture a discrepancy.</p>
+  </section>
+
+  <section class="tool-grid two" style="margin-top:14px;align-items:start">
+    <div class="tool-card" id="pc-option-card">
+      <h2>Option scope</h2>
+      <p class="sub">The option chain is compared only by its spot, never by premium, IV, OI or Greeks across strikes.</p>
+      <div id="pc-option"><div class="empty">No sample yet.</div></div>
+    </div>
+    <div class="tool-card">
+      <h2>Circuit breakers</h2>
+      <p class="sub">Reachability state recorded by the shared breaker. Separate from data freshness.</p>
+      <div id="pc-breakers"><div class="empty">No sample yet.</div></div>
+    </div>
+  </section>
+
+  <p class="tool-note" style="margin-top:18px"><b>No new polling:</b> the sample is built from in-memory NSE/Yahoo/Upstox snapshots and the cached option chain. <span class="mono" id="pc-calls">provider_calls: unknown</span>. Providers that are down or cooling down are shown as they are; no request is sent to “fix” a comparison. <a href="/health.html">Open Source Health →</a></p>
+</main>
+<div id="site-footer"></div>
+<script src="/site.js"></script>
+<script src="/bml_local.js"></script>
+<script src="/tools/providers.js"></script>
+<script src="/motion.js"></script>
+</body>
+</html>

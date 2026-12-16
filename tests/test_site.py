@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -356,3 +357,132 @@ class SitePageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ToolPageTests(unittest.TestCase):
+    """The roadmap tool pages must stay local-first, accessible and honest."""
+
+    WEB = Path(__file__).resolve().parent.parent / "web"
+    PAGES = ("calendar", "watchlists", "replay", "journal", "glossary", "providers")
+
+    def test_tool_pages_exist_with_shared_chrome(self):
+        for name in self.PAGES + ("tools",):
+            p = self.WEB / f"{name}.html"
+            self.assertTrue(p.exists(), f"{name}.html missing")
+            text = p.read_text()
+            self.assertIn("<title>", text, name)
+            self.assertIn("<main", text, name)
+            self.assertIn('id="site-header"', text, name)
+            self.assertIn('id="site-footer"', text, name)
+            self.assertIn("/palette.css", text, name)
+            self.assertIn("/site.css", text, name)
+            self.assertIn("/tools.css", text, name)
+            self.assertIn("/site.js", text, name)
+            self.assertIn("/motion.js", text, name)
+            # <h1> is present even without parsing HTML.
+            self.assertRegex(text, r"<h1[ >]", f"{name}: no h1")
+
+    def test_tool_pages_use_external_scripts_csp_style(self):
+        for name in self.PAGES + ("tools",):
+            text = (self.WEB / f"{name}.html").read_text()
+            self.assertIsNone(re.search(r"<script(?![^>]*\bsrc=)", text, re.I),
+                              f"{name}: inline script found")
+            self.assertIsNone(re.search(
+                r"\son(?:click|change|input|submit|load|error|keydown|keyup|mouseover)\s*=",
+                text, re.I), f"{name}: inline event handler found")
+            self.assertIn("Content-Security-Policy", text, f"{name}: no CSP")
+            self.assertIn("script-src 'self'", text, f"{name}: CSP allows inline script")
+
+    def test_tool_nav_links_every_tool_and_marks_current(self):
+        for name in self.PAGES:
+            text = (self.WEB / f"{name}.html").read_text()
+            for other in ("calendar", "watchlists", "replay", "journal", "glossary", "providers"):
+                self.assertIn(f'href="/{other}.html"', text, f"{name}: no {other} link")
+            self.assertIn('aria-current="page"', text, f"{name}: no current nav state")
+
+    def test_local_only_pages_state_privacy_and_paper_only(self):
+        watch = (self.WEB / "watchlists.html").read_text()
+        for phrase in ("LOCAL ONLY", "browser", "never leave", "paper-only"):
+            self.assertIn(phrase, watch)
+        journal = (self.WEB / "journal.html").read_text()
+        for phrase in ("Private journal", "PAPER ONLY", "localStorage", "No account",
+                       "No account, server database", "immutable"):
+            self.assertIn(phrase, journal)
+        self.assertNotIn("/api/lab/journal", journal)
+
+    def test_replay_page_disables_incomplete_sessions_and_says_not_live(self):
+        text = (self.WEB / "replay.html").read_text()
+        self.assertIn("Historical replay — not live", text)
+        self.assertIn("NOT LIVE", text)
+        self.assertIn("Incomplete sessions are listed", text)
+        self.assertIn("never interpolated", text)
+        self.assertIn("bml_journal_draft_v1", (self.WEB / "tools" / "replay.js").read_text())
+        self.assertIn("visibilitychange", (self.WEB / "tools" / "replay.js").read_text())
+
+    def test_calendar_page_shows_provenance_and_opt_in_expiries(self):
+        text = (self.WEB / "calendar.html").read_text()
+        for phrase in ("NSE", "holiday", "Holiday evidence", "IST", "unknown"):
+            self.assertIn(phrase, text)
+        js = (self.WEB / "tools" / "calendar.js").read_text()
+        self.assertIn("/api/calendar", js)
+        # expiries are not fetched during boot; only after an explicit action.
+        self.assertIn("loadExpiries", js)
+        self.assertNotIn("loadExpiries();\n  loadCalendar", js)
+
+    def test_glossary_covers_every_requested_term_with_scope(self):
+        text = (self.WEB / "glossary.html").read_text()
+        for anchor in ("pcr", "max-pain", "iv", "oi", "orb", "vwap", "fvg",
+                       "structure", "breadth", "freshness", "global-impact", "sessions"):
+            self.assertIn(f'id="{anchor}"', text, f"glossary missing {anchor}")
+        for phrase in ("Formula", "Scope", "Official?", "Calculated",
+                       "not an exchange", "not a recommendation"):
+            self.assertIn(phrase, text)
+        # non-hover help: definitions are always rendered, no title-only text
+        self.assertIn("Always-visible definitions", text)
+
+    def test_provider_page_is_opt_in_and_refuses_unequal_comparisons(self):
+        text = (self.WEB / "providers.html").read_text()
+        for phrase in ("No sample taken", "not comparable", "provider_calls",
+                       "No new polling", "alignment", "tolerance"):
+            self.assertIn(phrase, text)
+        js = (self.WEB / "tools" / "providers.js").read_text()
+        self.assertIn("/api/providers/compare", js)
+        self.assertNotIn("setInterval", js)
+
+    def test_tools_index_links_all_six_tools(self):
+        text = (self.WEB / "tools.html").read_text()
+        for name in self.PAGES:
+            self.assertIn(f'href="/{name}.html"', text)
+
+    def test_terminal_dashboard_arrangement_is_local_and_keeps_status_visible(self):
+        text = (self.WEB / "terminal.html").read_text()
+        self.assertIn('id="layout-panel"', text)
+        self.assertIn('id="layout-open"', text)
+        self.assertIn("/terminal_layout.js", text)
+        self.assertIn('href="/tools.html"', text)
+        for host in ("global", "news", "signals", "smart", "option", "sector",
+                     "intraday", "lab", "health"):
+            self.assertIn(f'id="{host}-host"', text)
+        js = (self.WEB / "terminal_layout.js").read_text()
+        self.assertIn("bml_dashboard_layout_v1", js)
+        self.assertIn("pinned: true", js)
+        self.assertIn('key: "health"', js)
+        # the status header/disclaimer live outside the reorderable main area
+        self.assertIn('id="market-state"', text)
+        self.assertIn("Educational software · not investment advice", text)
+        self.assertEqual((self.WEB / "index.html").read_text(), text)
+
+    def test_roadmap_api_routes_are_registered(self):
+        app = (Path(__file__).resolve().parent.parent / "app.py").read_text()
+        for route in ("/api/calendar", "/api/symbols", "/api/replay/symbols",
+                      "/api/replay/sessions", "/api/replay/bars",
+                      "/api/providers/compare"):
+            self.assertIn(f'"{route}"', app)
+        self.assertIn("from sm import market_calendar as CAL", app)
+        self.assertIn("from sm import replay as RPL", app)
+        self.assertIn("from sm import provider_compare as PCMP", app)
+
+    def test_site_nav_exposes_tools(self):
+        js = (self.WEB / "site.js").read_text()
+        self.assertIn('["tools", "/tools.html", "Tools"]', js)
+        self.assertIn('href="/tools.html"', js)

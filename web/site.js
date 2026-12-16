@@ -10,6 +10,7 @@
     ["features", "/features.html", "Features"],
     ["tour", "/tour.html", "Tour"],
     ["automation", "/automation.html", "Automation"],
+    ["tools", "/tools.html", "Tools"],
     ["about", "/about.html", "About"],
     ["contact", "/contact.html", "Contact"]
   ];
@@ -63,6 +64,7 @@
               '<li><a href="/tour.html">Screenshot tour</a></li>' +
               '<li><a href="/automation.html">Daily automation</a></li>' +
               '<li><a href="/terminal.html">Open terminal</a></li>' +
+              '<li><a href="/tools.html">Market tools</a></li>' +
             "</ul></div>" +
             "<div><h4>Project</h4><ul>" +
               '<li><a href="/about.html">About the work</a></li>' +

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="light">
+<meta name="description" content="India-first market calendar: NSE equity and F&O session clocks, verified NSE holidays with provenance, next open and transition in IST. Educational software, not investment advice.">
+<title>Market Calendar · Bharat Market Lab</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/palette.css">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/tools.css">
+</head>
+<body data-page="tools">
+<div id="site-header"></div>
+<main class="tool-wrap" id="main">
+  <header class="tool-head">
+    <div>
+      <p class="tool-kicker">Market calendar · IST</p>
+      <h1>Know which clock is <em>running.</em></h1>
+      <p class="tool-lede">Venue-specific NSE equity and F&amp;O sessions, the next transition in India Standard Time, and holidays only where a verified source exists. A weekday is never assumed to be a trading day, and a missing calendar is shown as unknown.</p>
+    </div>
+    <div class="tool-actions">
+      <button class="tbtn primary" id="cal-refresh" type="button">Refresh now</button>
+    </div>
+  </header>
+
+  <nav class="tool-nav" aria-label="Market tools">
+    <a href="/calendar.html" aria-current="page">Calendar</a>
+    <a href="/watchlists.html">Watchlists</a>
+    <a href="/replay.html">Replay</a>
+    <a href="/journal.html">Journal</a>
+    <a href="/glossary.html">Glossary</a>
+    <a href="/providers.html">Provider compare</a>
+  </nav>
+
+  <div class="tool-banner" id="cal-banner" role="status" aria-live="polite">Loading the calendar…</div>
+
+  <section class="tool-grid two" aria-labelledby="today-title">
+    <div class="tool-card" id="today-card">
+      <h2 id="today-title">Today · NSE equity</h2>
+      <p class="sub" id="today-sub">Waiting for the session clock.</p>
+      <div id="today-body"><div class="empty">Loading…</div></div>
+    </div>
+    <div class="tool-card">
+      <h2>Next in IST</h2>
+      <p class="sub">Transitions come from the venue session windows. Holiday certainty is carried on every row.</p>
+      <div id="next-body"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="venues-title" style="margin-top:20px">
+    <h2 id="venues-title" style="font:800 15px var(--sans);color:var(--ink);margin:0 0 10px">Venue sessions</h2>
+    <div class="tool-grid" id="venues"><div class="empty">Loading…</div></div>
+  </section>
+
+  <section class="tool-grid two" style="margin-top:20px" aria-labelledby="month-title">
+    <div class="tool-card pad0">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px 0">
+        <h2 id="month-title" style="padding:0;margin:0">Month view</h2>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="tbtn sm" id="cal-prev" type="button" aria-label="Previous month">←</button>
+          <span class="mono" id="cal-month-label" style="font-size:12px;color:var(--muted)">—</span>
+          <button class="tbtn sm" id="cal-next" type="button" aria-label="Next month">→</button>
+        </div>
+      </div>
+      <p class="sub" id="month-sub">Weekends are structural; NSE holidays come only from the cached holiday-master list.</p>
+      <div style="padding:0 14px 16px" id="month-body"><div class="empty">Loading…</div></div>
+    </div>
+    <div class="tool-card">
+      <h2>Holiday evidence</h2>
+      <p class="sub">The source, the fetch time and the years covered — so an unknown date can never look verified.</p>
+      <div id="holiday-body"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+  <section class="tool-card" style="margin-top:20px" aria-labelledby="expiry-title">
+    <h2 id="expiry-title">Option expiries · explicit request only</h2>
+    <p class="sub">This calendar does not call a provider on load. Loading the NIFTY expiry list sends one request to the existing Upstox route and shows its fetch time. No expiry is predicted.</p>
+    <div class="trow">
+      <button class="tbtn primary" id="expiry-load" type="button">Load NIFTY expiries</button>
+      <span class="chip" id="expiry-state">NOT LOADED</span>
+    </div>
+    <div id="expiry-body" style="margin-top:10px"></div>
+  </section>
+
+  <p class="tool-note" style="margin-top:18px"><b>Boundaries:</b> sessions are half-open <span class="mono">[start, end)</span> in IST. The NSE F&amp;O venue is modelled with the regular 09:15–15:30 session; the equity pre-open auction is not applied to it. BSE has a session clock here but no verified holiday feed, so a BSE weekday holiday is <b>unknown</b>, not copied from NSE. <a href="/glossary.html#sessions">Session vocabulary →</a></p>
+</main>
+<div id="site-footer"></div>
+<script src="/site.js"></script>
+<script src="/bml_local.js"></script>
+<script src="/tools/calendar.js"></script>
+<script src="/motion.js"></script>
+</body>
+</html>

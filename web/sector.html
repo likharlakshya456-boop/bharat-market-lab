@@ -33,6 +33,15 @@ header .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
 .crumbs{padding:2px 22px 8px;font-size:12px;color:var(--muted)}.crumbs a{color:var(--ink2);font-weight:600;cursor:pointer}.crumbs a:hover{color:var(--blue)}.crumbs span.cur{color:var(--ink);font-weight:700}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;padding:0 22px 22px}
 @media(max-width:1100px){.wrap{grid-template-columns:1fr}}
+@media(max-width:640px){
+  header{flex-wrap:wrap;gap:8px;padding:14px 14px 4px}
+  header .sp{display:none}
+  header .search{order:6;flex:1 1 100%}
+  .search input{width:100%}
+  #results{width:100%;max-width:100%}
+  .crumbs{padding:2px 14px 8px}
+  .wrap{padding:0 14px 14px}
+}
 .main{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
 #view{position:relative;height:690px;overflow:hidden}
 #bottom{border-top:1px solid var(--line);padding:10px 14px 6px;height:150px;position:relative}

@@ -13,6 +13,8 @@ A local research dashboard for Indian equities, based on the MIT-licensed [Marke
 | Sector Map | Compare sector returns with Nifty, drill into constituents, and browse news and company research |
 | Swing Lab | Test 23 rule-based strategies on up to five years of NSE daily data; inspect signals, stops and targets on charts |
 | Position sizing | Estimate cash-equity share quantity, capital used and loss at the specified stop in INR |
+| Session calendar | NSE cash and F&O sessions, next transition in IST, cached verified holidays, and an on-request expiry list; BSE holiday coverage stays explicitly unknown |
+| Research tools | Multiple local watchlists, cached-session replay, a private local journal, a plain-language glossary, and a provider quality check, all from `/tools.html` |
 
 ![Smart Money chart and market breadth view from upstream Market Lab](docs/smart-money.jpg)
 
@@ -45,6 +47,24 @@ The terminal ships with a six-page marketing site, served by the same server and
 | Contact | `/contact.html` | A working form, stored locally by `POST /api/contact` |
 
 The contact form is full-stack but honest: messages are validated, rate-limited per IP and appended to `data/contact_messages.jsonl`; an email is also attempted only when a mail channel is configured, and the reply says which happened. No third-party form service is involved.
+
+### Research tools and local data
+
+`/tools.html` indexes six research tools. All of them are paper-only and none can place an order:
+
+| Tool | URL | Behaviour |
+| --- | --- | --- |
+| Session calendar | `/calendar.html` | Venue-specific NSE cash/F&O sessions, next transition in IST, month grid, verified holiday provenance, and expiries loaded only when requested. BSE holidays are `unknown`, never inferred from NSE. |
+| Watchlists | `/watchlists.html` | Several browser-local lists, add/remove/reorder, catalogue-validated symbols, quote source/time/freshness, and a visible-only 15 s refresh while the page is open. |
+| Replay | `/replay.html` | Plays complete 5-minute or 60-minute sessions from local cache files, bar by bar, with a permanent "Historical replay — not live" banner. Incomplete sessions are disabled and gaps stay visible; no history is downloaded on load. |
+| Journal | `/journal.html` | Private browser-local entries with setup, side, optional entry/exit, thesis, risk, review, tags and an immutable snapshot of the quote at save time. |
+| Glossary | `/glossary.html` | Plain-language definitions, exact inputs, formulas, scope, timestamps and limits for PCR, max pain, IV, OI, ORB, VWAP, FVG, BOS/CHoCH, breadth, freshness, global impact and sessions. |
+| Provider check | `/providers.html` | Opt-in comparison of quotes already held in server memory, with timestamps, tolerances, absolute/percentage differences and "not comparable" reasons. It sends no provider request. |
+
+The terminal also has an **Arrange** control. It reorders or hides curated panels and stores that layout in the browser; the status header, disclaimer, and provider health panel stay pinned.
+
+Watchlists, journal entries, and the dashboard layout live in `localStorage` (with `sessionStorage` and in-memory fallback when storage is blocked). They are never posted to the app server, written to its logs, or synced between browsers. CSV/JSON export and import happen entirely in the browser; CSV cells that begin with a spreadsheet formula prefix are neutralised, and imports validate schema, version and size before replacing local data. Clearing site data removes them permanently.
+
 
 ## Always-live site
 

@@ -46,6 +46,25 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
 .kbd-hint{font:700 10px "JetBrains Mono",monospace;border:1px solid #B7C6B9;border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:#F7F8F4;color:#12211A}
 #sector-param-note{display:none;margin:10px 22px 0;padding:10px 14px;border:1px solid #B7C6B9;border-left:4px solid #0B5F44;border-radius:8px;background:#FFFFFF;font-size:12.5px;color:#44514A}
 #sector-param-note button{float:right;border:0;background:none;cursor:pointer;font-size:14px;color:#5C6B62}
+.layout-panel{display:none;position:fixed;inset:0;background:rgba(5,20,14,.55);z-index:130;align-items:flex-start;justify-content:center;padding:56px 14px 20px}
+.layout-panel.on{display:flex}
+.layout-box{width:min(520px,100%);max-height:calc(100vh - 90px);overflow:auto;background:#FFFFFF;border:1px solid #B7C6B9;border-radius:12px;box-shadow:0 30px 80px rgba(8,37,26,.35)}
+.layout-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid #DCE4DA;position:sticky;top:0;background:#FFFFFF}
+.layout-head h2{margin:0;font-size:16px;color:#12211A}
+.layout-head button{border:0;background:none;font-size:21px;line-height:1;cursor:pointer;color:#12211A}
+.layout-body{padding:10px 14px 14px}
+.layout-row{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #EDF1EB}
+.layout-row:last-of-type{border-bottom:0}
+.layout-row .nm{flex:1;font:600 13px Inter,system-ui,sans-serif;color:#12211A}
+.layout-row .pin{font:800 9.5px "JetBrains Mono",monospace;letter-spacing:.05em;color:#0B5F44;text-transform:uppercase}
+.layout-row button{border:1px solid #C3CFC2;background:#FFFFFF;color:#12211A;border-radius:6px;padding:3px 8px;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
+.layout-row button:disabled{opacity:.35;cursor:not-allowed}
+.layout-row button.hide[aria-pressed="true"]{background:#FDF1E3;border-color:#E8B77A;color:#8A4B08}
+.layout-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0 0}
+.layout-foot .tbtn-lite{border:1px solid #C3CFC2;background:#FFFFFF;border-radius:7px;padding:6px 10px;font:700 11px Inter,system-ui,sans-serif;cursor:pointer;color:#12211A}
+.layout-note{font-size:11px;color:#5C6B62;margin:6px 0 0}
+@media (max-width:640px){.layout-row .nm{font-size:12px}.layout-row button{padding:4px 7px}}
+@media (prefers-reduced-motion:reduce){.layout-panel *{scroll-behavior:auto!important}}
 </style>
 <link rel="stylesheet" href="/motion.css">
 </head>
@@ -64,8 +83,9 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
     <div class="session"><div class="state" id="market-state" role="status" aria-live="polite"><i></i><span>CONNECTING</span></div><div class="clock" id="ist-clock">--:--:-- IST</div><small id="market-date">Indian market time</small></div>
   </div>
   <div class="command-bottom">
-    <a class="navbtn" href="#global-host">Global Markets</a><a class="navbtn" href="#news-host">News Pulse</a><a class="navbtn" href="#smart-host">Smart Money</a><a class="navbtn" href="#intraday-host">Intraday Lab</a><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="#lab-host">Swing Lab</a><a class="navbtn" href="#health-host">Source Health</a>
+    <a class="navbtn" href="#global-host">Global Markets</a><a class="navbtn" href="#news-host">News Pulse</a><a class="navbtn" href="#smart-host">Smart Money</a><a class="navbtn" href="#intraday-host">Intraday Lab</a><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="#lab-host">Swing Lab</a><a class="navbtn" href="#health-host">Source Health</a><a class="navbtn" href="/tools.html">Tools &amp; Calendar</a>
     <span class="source-note">Live public data · calculations stay on this device</span>
+    <button class="navbtn" id="layout-open" type="button" title="Reorder or hide dashboard panels">Arrange panels</button>
     <button class="risk-open" id="risk-open">₹ Position Size Calculator</button>
     <button class="navbtn" id="cmdk-open" type="button" title="Command palette — Ctrl/⌘+K or press /">Search <span class="kbd-hint">⌘K</span></button>
   </div>
@@ -141,7 +161,7 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
   <div style="background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;padding:10px;margin-bottom:10px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
       <div style="font-size:12px;font-weight:600;color:#12211A;">📊 Index Option Chain — provider snapshot (PCR · Support / Resistance)</div>
-      <div style="display:flex;gap:4px;">
+      <div style="display:flex;gap:4px;flex-wrap:wrap;">
         <button onclick="loadOptionChain('NIFTY')" style="background:#0B5F44;color:#fff;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">NIFTY</button>
         <button onclick="loadOptionChain('BANKNIFTY')" style="background:#E4EAE1;color:#44514A;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">BANKNIFTY</button>
         <button onclick="loadOptionChain('FINNIFTY')" style="background:#E4EAE1;color:#44514A;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">FINNIFTY</button>
@@ -180,7 +200,7 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
     <div id="wl-fired" style="font-size:11px;margin-top:6px;color:#0B5F44;" role="status"></div>
     <div style="font-size:10px;color:#5C6B62;margin-top:6px;line-height:1.5;">Price rules check the same quote feed as the pulse cards; PCR rules use the Option Chain panel above and only evaluate when the snapshot is fresh/delayed/closed and PCR is defined (never on a stale or zero-call-OI snapshot). A rule fires once when crossed, then re-arms after the value moves back across the level. Rules and fired history stay in this browser's localStorage — nothing is sent anywhere.</div>
   </div>
-  <div style="max-height:320px;overflow-y:auto;background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;">
+  <div style="max-height:320px;overflow:auto;background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;">
     <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;color:#44514A;">
       <thead><tr style="border-bottom:1px solid #DCE4DA;color:#5C6B62;">
         <th style="padding:6px 8px;">Symbol</th><th style="padding:6px 8px;">Signal</th><th style="padding:6px 8px;">Chg%</th>
@@ -222,6 +242,23 @@ html,body{margin:0;background:#F7F8F4;color:#12211A;font-family:"Inter Tight",In
       <div class="risk-result"><div class="metric"><span>Quantity</span><b id="qty">166</b></div><div class="metric"><span>Capital used</span><b id="exposure">₹1,66,000</b></div><div class="metric"><span>Max loss</span><b id="max-loss">₹4,980</b></div></div>
       <div class="risk-message" id="risk-message">Size is limited by your selected account risk.</div>
       <div class="risk-foot">For cash-equity planning only. Excludes slippage, gap risk, taxes, brokerage and liquidity constraints. Keep actual risk lower where execution is uncertain.</div>
+    </div>
+  </div>
+</div>
+<div class="layout-panel" id="layout-panel" role="dialog" aria-modal="true" aria-labelledby="layout-title">
+  <div class="layout-box">
+    <div class="layout-head">
+      <h2 id="layout-title">Arrange dashboard panels</h2>
+      <button id="layout-close" type="button" aria-label="Close panel arrangement">×</button>
+    </div>
+    <div class="layout-body">
+      <p class="layout-note" id="layout-status" role="status" aria-live="polite">Reorder with the buttons or by dragging a row. Hiding a panel only changes this browser; no data or request changes. The market status header, disclaimer and Source Health panel always stay visible.</p>
+      <div id="layout-list"></div>
+      <div class="layout-foot">
+        <button class="tbtn-lite" id="layout-reset" type="button">Reset to default</button>
+        <button class="tbtn-lite" id="layout-done" type="button">Done</button>
+      </div>
+      <p class="layout-note">Saved only in this browser (localStorage). Invalid saved layout data falls back to the default order.</p>
     </div>
   </div>
 </div>
@@ -1066,6 +1103,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) poll
   document.addEventListener("visibilitychange", function () { if (!document.hidden) wlCheck(); });
 })();
 </script>
+<script src="/terminal_layout.js"></script>
 <script src="/motion.js"></script>
 </body>
 </html>

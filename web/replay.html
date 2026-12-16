@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Historical replay of cached local sessions for Bharat Market Lab: complete exchange-grid sessions only, visible gaps, play/pause/step controls, and a journal note attachment. Not live, no synthetic candles.">
+<title>Historical Replay · Bharat Market Lab</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/palette.css">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/tools.css">
+</head>
+<body data-page="tools">
+<div id="site-header"></div>
+<main class="tool-wrap" id="main">
+  <header class="tool-head">
+    <div>
+      <p class="tool-kicker">Historical replay · cached bars only</p>
+      <h1>Replay the session. <em>Do not relive a fantasy.</em></h1>
+      <p class="tool-lede">Step through a cached exchange session with play, pause, step and a slider. Only complete exchange-grid sessions are offered. Incomplete sessions are listed with their missing slots and disabled — a candle is never interpolated or synthesised.</p>
+    </div>
+    <div class="tool-actions"><span class="chip paper" id="rp-mode">NOT LIVE</span></div>
+  </header>
+
+  <nav class="tool-nav" aria-label="Market tools">
+    <a href="/calendar.html">Calendar</a>
+    <a href="/watchlists.html">Watchlists</a>
+    <a href="/replay.html" aria-current="page">Replay</a>
+    <a href="/journal.html">Journal</a>
+    <a href="/glossary.html">Glossary</a>
+    <a href="/providers.html">Provider compare</a>
+  </nav>
+
+  <div class="tool-banner" id="rp-banner" role="status" aria-live="polite"><b>Historical replay — not live.</b> Choose a symbol, load its sessions, then replay a complete one.</div>
+
+  <section class="tool-card" aria-labelledby="rp-pick-title">
+    <h2 id="rp-pick-title">Choose the dataset</h2>
+    <p class="sub">Local Yahoo bar cache. No provider request is made by this page and no history is downloaded on load.</p>
+    <div class="trow">
+      <div class="tfield"><label for="rp-tf">Timeframe</label>
+        <select class="tin" id="rp-tf">
+          <option value="5m">5-minute</option>
+          <option value="60m">1-hour</option>
+        </select>
+      </div>
+      <div class="tfield" style="flex:2 1 240px"><label for="rp-symbol">Symbol</label>
+        <select class="tin" id="rp-symbol"><option value="">Loading cached symbols…</option></select>
+      </div>
+      <button class="tbtn primary" id="rp-load" type="button">Load sessions</button>
+    </div>
+    <p class="tool-note" id="rp-dataset-note">The symbol list is a directory of local cache files, not a recommendation.</p>
+  </section>
+
+  <section class="tool-grid two" style="margin-top:14px;align-items:start">
+    <div>
+      <div class="tool-card pad0">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 18px 0">
+          <div>
+            <h2 style="padding:0;margin:0" id="rp-stage-title">Replay stage</h2>
+            <p class="sub" id="rp-stage-sub" style="padding:0">No session loaded.</p>
+          </div>
+          <span class="chip" id="rp-source">LOCAL CACHE</span>
+        </div>
+        <div id="rp-stage" tabindex="0" aria-label="Historical replay stage. Space toggles play, arrow keys step, Home and End jump." style="padding:0 14px 12px;outline-offset:-3px">
+          <div style="position:relative;margin-top:8px">
+            <canvas id="rp-chart" height="270" style="width:100%;height:270px;display:block;border:1px solid var(--line);border-radius:10px;background:var(--panel-2)"></canvas>
+            <div id="rp-chart-empty" class="empty" style="position:absolute;inset:0;display:grid;place-items:center">Load a complete session to draw it.</div>
+          </div>
+          <div class="trow" style="margin-top:10px;align-items:center">
+            <button class="tbtn primary" id="rp-play" type="button" disabled>Play</button>
+            <button class="tbtn" id="rp-prev" type="button" disabled aria-label="Step back one bar">← Step</button>
+            <button class="tbtn" id="rp-next" type="button" disabled aria-label="Step forward one bar">Step →</button>
+            <div class="tfield" style="flex:0 0 110px"><label for="rp-speed">Speed</label>
+              <select class="tin" id="rp-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+            </div>
+          </div>
+          <div class="tfield" style="margin-top:10px">
+            <label for="rp-slider">Session position</label>
+            <input type="range" id="rp-slider" min="0" max="0" value="0" step="1" style="width:100%;accent-color:var(--forest)" disabled aria-describedby="rp-clock">
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:4px">
+            <span class="mono" id="rp-clock" style="font-size:11px;color:var(--soft)">—</span>
+            <span class="mono" id="rp-barcount" style="font-size:11px;color:var(--soft)">0 / 0 bars</span>
+          </div>
+        </div>
+        <p class="tool-note" style="padding:0 18px 16px">Bars are drawn only up to the cursor. The y-axis uses the full loaded session so the scale does not jump. Missing slots stay missing; the server disables any session that is not a complete exchange grid.</p>
+      </div>
+
+      <div class="tool-card" style="margin-top:14px">
+        <h2>Bars at the cursor</h2>
+        <p class="sub">Synchronised with the chart. Times are IST; values are the cached provider bars, not recomputed.</p>
+        <div class="table-scroll">
+          <table class="ttable" aria-label="Replay bars">
+            <thead><tr><th>Time</th><th class="num">Open</th><th class="num">High</th><th class="num">Low</th><th class="num">Close</th><th class="num">Volume</th></tr></thead>
+            <tbody id="rp-bars"><tr><td colspan="6" class="empty">No bars yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="tool-card">
+        <h2>Sessions</h2>
+        <p class="sub" id="rp-sessions-sub">Choose a symbol and load its sessions. Only complete sessions are enabled.</p>
+        <div id="rp-session-list"><div class="empty">No sessions loaded.</div></div>
+      </div>
+
+      <div class="tool-card" style="margin-top:14px">
+        <h2>Attach a replay note</h2>
+        <p class="sub">Saves a draft locally and opens the private journal. The replay context is frozen; the journal does not request a live quote for a replay draft.</p>
+        <div class="tfield"><label for="rp-note">What did you see?</label><textarea class="tin" id="rp-note" placeholder="Structure, levels, what you would have done — and what you would have needed to know at the time."></textarea></div>
+        <div class="trow" style="margin-top:8px">
+          <button class="tbtn primary" id="rp-journal" type="button" disabled>Open draft in journal</button>
+        </div>
+        <p class="tool-note" id="rp-journal-note">The note stays in this browser. No analytics, account or server journal is involved.</p>
+      </div>
+
+      <div class="tool-card" style="margin-top:14px">
+        <h2>Dataset provenance</h2>
+        <div id="rp-provenance"><div class="empty">No dataset loaded.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="tool-note" style="margin-top:18px"><b>Not live:</b> this page never polls a provider and never presents a replayed bar as a current price. A replay session comes from <span class="mono">data/bars/</span> on this machine; the file modification time is shown. <a href="/glossary.html#sessions">Session vocabulary →</a></p>
+</main>
+<div id="site-footer"></div>
+<script src="/site.js"></script>
+<script src="/bml_local.js"></script>
+<script src="/tools/replay.js"></script>
+<script src="/motion.js"></script>
+</body>
+</html>

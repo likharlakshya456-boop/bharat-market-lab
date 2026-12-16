@@ -470,16 +470,52 @@ def cached_snapshot(sym="NIFTY"):
         "source": res.get("source"),
         "expiry": res.get("expiry"),
         "fetched_at": res.get("fetched_at"),
+        "spot": res.get("spot"),
+        "prev_close": res.get("prev_close"),
+        "spot_source": res.get("spot_source"),
+        "spot_time": res.get("spot_time"),
+        "pcr": res.get("pcr"),
+        "pcr_scope": res.get("pcr_scope"),
+        "max_pain": res.get("max_pain"),
+        "max_pain_scope": res.get("max_pain_scope"),
+        "window": res.get("window"),
+        "strike_rows_total": res.get("strike_rows_total"),
+        "flags": res.get("flags"),
     }
 
 
 def expiries(sym="NIFTY"):
-    """Public helper: upcoming expiries for the UI."""
+    """Upcoming expiries for the UI, with fetch provenance.
+
+    Expiries are calendar metadata, not a live quote: the timestamp says when
+    the list was fetched from the provider, and freshness is never implied.
+    """
     sym = (sym or "NIFTY").upper().strip()
     if sym not in UNDERLYINGS:
         return {"error": f"Unsupported index {sym}"}
     try:
         rows = _expiries(sym)
-        return {"sym": sym, "expiries": [r for _, r in rows]}
+        with _lock:
+            hit = _expiry_cache.get(sym)
+        fetched = hit[0] if hit else None
+        age = max(0, int(time.time() - fetched)) if fetched else None
+        return {
+            "sym": sym,
+            "expiries": [r for _, r in rows],
+            "expiries_iso": [iso for iso, _ in rows],
+            "source": "upstox",
+            "source_url": f"{_BASE}/instrument/v1/open/fnOUnderlierSymbolsWithExpiry",
+            "scope": f"{sym} index option expiries only",
+            "fetched_at": Q.iso_utc(fetched) if fetched else None,
+            "fetched_at_ist": Q.iso_ist(fetched) if fetched else None,
+            "cache_age_sec": age,
+            "cache_ttl_sec": int(_EXPIRY_TTL),
+            "freshness_basis": "fetch_time_only",
+            "is_live": False,
+            "value_kind": "provider_calendar_list",
+            "note": ("Provider expiry calendar, fetched only when explicitly requested. "
+                     "This is not a live quote and no expiry is predicted."),
+        }
     except Exception as e:
-        return {"error": f"Upstox expiry lookup failed: {type(e).__name__}: {str(e)[:120]}"}
+        return {"error": f"Upstox expiry lookup failed: {type(e).__name__}: {str(e)[:120]}",
+                "sym": sym, "source": "upstox", "is_live": False}

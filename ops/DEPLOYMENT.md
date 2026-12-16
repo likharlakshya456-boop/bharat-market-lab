@@ -11,6 +11,7 @@ variables by **name and purpose only** — never commit their values.
 | App server | `app.py` — one Python stdlib HTTP server (no framework), serving the terminal, the marketing pages, and all `/api/*` JSON routes. Binds `HOST:PORT` (default `127.0.0.1:8810`) and is meant to sit behind a tunnel/reverse proxy. |
 | Market data | Public NSE/Yahoo/Upstox data through `sm/` and `sx/`, computed locally. Optional Dhan account reads are read-only. Nothing is ever ordered. |
 | Paper trading | `paper.py` writes only to `data/paper_portfolio.json` (paper only, `MANUAL_ONLY`). |
+| Research tools | `/tools.html` and six static tool pages. Watchlists, journal entries and the terminal layout are browser-local; no private-data API exists. Calendar, replay and provider pages read cached server data through GET routes only. |
 | Accounts/payments | `account.py` (SQLite at `data/app.db`) and `pay.py` (Razorpay orders + signature verification). |
 | Supervision (this Mac) | LaunchAgents `com.bharatmarketlab.{server,tunnel,awake,autotrader,watchdog}` with `KeepAlive` + `RunAtLoad`. |
 | Public entry | Cloudflare tunnel. Today a **quick tunnel** (random `*.trycloudflare.com` address); a named tunnel gives a fixed domain. |
@@ -105,6 +106,61 @@ polls between): **4,083,000 bytes raw / 1,287,388 bytes gzipped total**,
 versus ~400 MB raw / ~92 MB gzipped for 75 old 4-second full polls. A closed
 5-minute session costs 5 requests (~0.80 MB raw / 0.25 MB gzipped).
 
+## Research tool routes and budgets
+
+These routes back `/calendar.html`, `/watchlists.html`, `/replay.html`,
+`/journal.html` and `/providers.html`. All are GET-only, same-origin, and read
+from caches or in-memory snapshots; none accepts an arbitrary URL or performs a
+provider download.
+
+| Route | Returns | Notes |
+| --- | --- | --- |
+| `GET /api/calendar?month=YYYY-MM` | Venue sessions, today, next transition, verified NSE holiday list, optional month grid | ~12 KB. Reads `data/holidays.json`; no provider call. BSE holidays are `unknown`. |
+| `GET /api/symbols` | Supported index + F&O symbol catalogue | ~50 KB / ~497 symbols. Cached 5 minutes server-side. |
+| `GET /api/replay/symbols?tf=5m\|60m` | Symbols with local bar files | ~8 KB for 101 symbols. No history download. |
+| `GET /api/replay/sessions?sym=…&tf=…` | Complete sessions plus excluded sessions with missing slots | Only a complete exchange grid is playable. |
+| `GET /api/replay/bars?sym=…&tf=…&date=YYYY-MM-DD` | Cached bars for one complete session | Strict symbol/timeframe/date validation; missing slots are returned separately, never interpolated. |
+| `GET /api/providers/compare` | Comparison of quotes already in memory | Reports `provider_calls: 0`. Called only when the user presses Sample. |
+| `GET /api/tick?syms=…` | Existing quote envelopes for up to 150 symbols | Reused by watchlists and journal snapshots; visible-symbol requests only. |
+
+Measured static payloads: terminal 74 KB; tool pages 4.9–19.5 KB; tool scripts
+9–31 KB; shared `bml_local.js` and `tools.css` are cached by the browser. The
+new pages add no full-universe download. Only two visible-page timers exist:
+watchlists refresh the active list every 15 s (single-flight, hidden-tab pause)
+and the calendar reloads its ~12 KB payload every 60 s while visible. Replay
+uses a timer only while playing; provider comparison has no loop.
+
+Watchlist contents, journal entries and dashboard layout never leave the
+browser. Quote requests contain symbols only — no notes, thesis, tags or entry
+prices. CSV/JSON export and import run in the browser; CSV formula prefixes are
+neutralised and imports validate schema, version and size before replacing
+local data. The tool pages send a restrictive `Content-Security-Policy` meta
+tag (`script-src 'self'`), use external scripts and have no inline event
+handlers.
+
+## Vercel Preview status
+
+**No Vercel Preview has been created.** This repository has no `vercel.json`
+or `.vercel/project.json`, and no Vercel account/project access or explicit
+Preview authorization was provided. Do not claim a Preview URL until those
+exist and a deployment is explicitly approved.
+
+Compatibility assessment:
+
+| Layer | Vercel fit | Why |
+| --- | --- | --- |
+| Marketing + tool HTML/CSS/JS | Static hosting is suitable | Files in `web/` have no build step. |
+| `/api/*` JSON routes | Not as-is | They live in one long-running Python `ThreadingHTTPServer` (`app.py`), not separate serverless handlers. |
+| Market feed + caches | Not suitable for Vercel Functions | Background NSE/Yahoo/Upstox polling, provider breakers, local `data/bars`, holiday and option caches need a persistent process and disk; serverless filesystems are ephemeral. |
+| Accounts/payments/paper data | Must stay on the persistent host | SQLite (`data/app.db`), paper book and contact log are local files. |
+
+If a Preview is later authorized, the safe split is static `web/` on Vercel with
+`/api/*` proxied to the persistent server, or moving the whole app to a
+VM/container host that supports long-running processes and disk. A serverless
+port of the feed/cache is not planned. Production requires the release gates
+above, a real domain, `SEO_INDEXABLE` left off until then, and explicit
+authorization.
+
 ## Manual accessibility checklist (what automation cannot reliably catch)
 
 - Tab through every page: focus is always visible, nothing traps focus; the command palette, lightbox and risk panel open and close with Enter/Escape.
@@ -114,6 +170,8 @@ versus ~400 MB raw / ~92 MB gzipped for 75 old 4-second full polls. A closed
 - Colour is never the only signal (gains/losses also carry `+/-` and `↑/↓`).
 - Forms: labels are tied to inputs and validation errors are announced (contact form).
 - Mobile navigation: hamburger has `aria-expanded`/`aria-controls`, and closes on link, Escape and outside click.
+- Research tools: watchlist tabs and row controls, the dashboard arrange dialog and replay controls are keyboard operable; replay pauses in a hidden tab; quote rows state source, timestamp and status in words, not colour alone.
+- Imports: the preview and confirmation step is announced; cancelled imports leave local data unchanged.
 
 ## Honest states
 

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Private, browser-local trading journal for Bharat Market Lab. Paper-only entries with an immutable market snapshot, local search, tags, CSV/JSON export and validated import. No account, no server storage.">
+<title>Private Journal · Bharat Market Lab</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/palette.css">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/tools.css">
+</head>
+<body data-page="tools">
+<div id="site-header"></div>
+<main class="tool-wrap" id="main">
+  <header class="tool-head">
+    <div>
+      <p class="tool-kicker">Private journal · paper only</p>
+      <h1>Write it down. <em>Then review it honestly.</em></h1>
+      <p class="tool-lede">A private, browser-local journal for paper trades and observations. Every entry can freeze the market snapshot it was written against. Entries are never uploaded, never analysed and never turned into signals; this is a notebook, not a recommendation engine.</p>
+    </div>
+    <div class="tool-actions">
+      <span class="chip local" id="j-storage-chip">LOCAL ONLY</span>
+      <span class="chip paper">PAPER ONLY</span>
+      <button class="tbtn" id="j-import-open" type="button">Import</button>
+      <button class="tbtn" id="j-export-json" type="button">Export JSON</button>
+    </div>
+  </header>
+
+  <nav class="tool-nav" aria-label="Market tools">
+    <a href="/calendar.html">Calendar</a>
+    <a href="/watchlists.html">Watchlists</a>
+    <a href="/replay.html">Replay</a>
+    <a href="/journal.html" aria-current="page">Journal</a>
+    <a href="/glossary.html">Glossary</a>
+    <a href="/providers.html">Provider compare</a>
+  </nav>
+
+  <div class="tool-banner" id="j-banner" role="status" aria-live="polite">Loading your local journal…</div>
+  <div class="tool-banner" id="j-draft" hidden></div>
+
+  <section class="tool-grid two" style="align-items:start">
+    <div class="tool-card" id="j-form-card">
+      <h2 id="j-form-title">New entry</h2>
+      <p class="sub">Optional prices. A snapshot is captured only when you press save, and it never changes afterwards.</p>
+      <form id="j-form" autocomplete="off">
+        <input type="hidden" id="j-id">
+        <div class="trow">
+          <div class="tfield"><label for="j-date">Date</label><input class="tin" id="j-date" type="date" required></div>
+          <div class="tfield"><label for="j-symbol">Symbol</label><input class="tin" id="j-symbol" list="j-symbols" placeholder="NIFTY" required></div>
+          <div class="tfield"><label for="j-side">Side</label>
+            <select class="tin" id="j-side">
+              <option value="observe">Observe</option>
+              <option value="long">Long</option>
+              <option value="short">Short</option>
+              <option value="wait">Wait / no trade</option>
+            </select>
+          </div>
+        </div>
+        <datalist id="j-symbols"></datalist>
+        <div class="trow" style="margin-top:8px">
+          <div class="tfield"><label for="j-setup">Setup / context</label><input class="tin" id="j-setup" maxlength="180" placeholder="ORB, pullback, range, event…"></div>
+        </div>
+        <div class="trow" style="margin-top:8px">
+          <div class="tfield"><label for="j-entry">Entry (optional)</label><input class="tin" id="j-entry" inputmode="decimal" placeholder="Paper entry"></div>
+          <div class="tfield"><label for="j-exit">Exit (optional)</label><input class="tin" id="j-exit" inputmode="decimal" placeholder="Paper exit"></div>
+          <div class="tfield"><label for="j-risk">Risk / size (optional)</label><input class="tin" id="j-risk" maxlength="120" placeholder="1% of capital, 75 qty…"></div>
+        </div>
+        <div class="tfield" style="margin-top:8px"><label for="j-thesis">Thesis</label><textarea class="tin" id="j-thesis" maxlength="4000" placeholder="What did you expect, and why?"></textarea></div>
+        <div class="tfield" style="margin-top:8px"><label for="j-exit-reason">Exit reason (optional)</label><textarea class="tin" id="j-exit-reason" maxlength="2000" placeholder="What actually ended the paper trade?"></textarea></div>
+        <div class="tfield" style="margin-top:8px"><label for="j-review">Review</label><textarea class="tin" id="j-review" maxlength="4000" placeholder="What would you repeat or change? Was the process good even if the outcome was not?"></textarea></div>
+        <div class="tfield" style="margin-top:8px"><label for="j-notes">Notes</label><textarea class="tin" id="j-notes" maxlength="4000" placeholder="Anything else, including uncertainty."></textarea></div>
+        <div class="tfield" style="margin-top:8px"><label for="j-tags">Tags (comma-separated, max 10)</label><input class="tin" id="j-tags" maxlength="240" placeholder="orb, risk, review"></div>
+        <div class="tool-note" id="j-snapshot-note">On save, the page may request one quote for the symbol to freeze the snapshot. The journal text itself is never sent anywhere.</div>
+        <div class="trow" style="margin-top:12px">
+          <button class="tbtn primary" type="submit" id="j-save">Save entry</button>
+          <button class="tbtn" type="button" id="j-cancel" hidden>Cancel edit</button>
+          <button class="tbtn" type="reset" id="j-reset">Clear form</button>
+        </div>
+      </form>
+    </div>
+
+    <div>
+      <div class="tool-card">
+        <h2>Entries</h2>
+        <div class="trow">
+          <div class="tfield" style="flex:2 1 220px"><label for="j-search">Search</label><input class="tin" id="j-search" type="search" placeholder="Symbol, setup, thesis, tag…"></div>
+          <div class="tfield"><label for="j-filter-tag">Tag</label><input class="tin" id="j-filter-tag" placeholder="any tag"></div>
+        </div>
+        <div class="tchips" style="margin-top:10px" id="j-stats" aria-live="polite"></div>
+        <div class="trow" style="margin-top:10px">
+          <button class="tbtn sm" id="j-export-csv" type="button">Download CSV</button>
+          <button class="tbtn sm" id="j-copy" type="button">Copy JSON</button>
+        </div>
+      </div>
+      <div id="j-list" style="margin-top:14px"><div class="empty">Loading entries…</div></div>
+    </div>
+  </section>
+
+  <p class="tool-note" style="margin-top:18px"><b>Privacy:</b> entries live in this browser's localStorage. No account, server database, analytics event or remote log receives them. A frozen snapshot is market data captured at save time; it is never refreshed inside the entry. <b>Paper only:</b> nothing here places, simulates or recommends a real order. <a href="/glossary.html#journal">Journal field notes →</a></p>
+</main>
+
+<div class="tool-modal" id="j-modal" role="dialog" aria-modal="true" aria-labelledby="j-modal-title">
+  <div class="tool-modal-box">
+    <h2 id="j-modal-title">Import journal</h2>
+    <p class="sub">JSON exports preserve every entry and snapshot. CSV imports the visible text fields only; snapshots are not imported from CSV. Nothing is written until you confirm.</p>
+    <input class="tin" type="file" id="j-file" accept=".json,.csv,application/json,text/csv">
+    <div id="j-preview" class="tool-note" role="status" aria-live="polite" style="margin-top:10px">Choose a file to preview.</div>
+    <div class="tool-modal-actions">
+      <button class="tbtn" id="j-modal-cancel" type="button">Cancel</button>
+      <button class="tbtn danger" id="j-modal-confirm" type="button" disabled>Replace local journal</button>
+    </div>
+  </div>
+</div>
+
+<div id="site-footer"></div>
+<script src="/site.js"></script>
+<script src="/bml_local.js"></script>
+<script src="/tools/journal.js"></script>
+<script src="/motion.js"></script>
+</body>
+</html>

@@ -25,8 +25,11 @@ from sm import dhan_feed as DF
 from sm import strategy_live as SL
 from sm import global_market as GM
 from sm import health as HM
+from sm import market_calendar as CAL
 from sm import news_sentiment as NS
 from sm import option_chain as OC
+from sm import provider_compare as PCMP
+from sm import replay as RPL
 from sx import live as L
 from sx import market as M
 from sx import news as N
@@ -953,6 +956,44 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/status":
                 return self.send_json({"ready": bool(L.S["indices"]) and bool(U.U["cls"]), "progress": U.U["progress"], "time": L.S["time"],
                                        "classified": len(U.U["cls"]), "history": len(U.U["hist"])})
+            # Venue calendar / session clock. Reads the cached NSE holiday list only;
+            # no provider call and no guessed holiday.
+            if u.path == "/api/calendar":
+                return self.send_json(CAL.payload(month=q.get("month")), cache="public, max-age=5")
+            # Supported local-watchlist symbols: index names + the F&O universe the
+            # rest of the app can quote. A catalogue, not a poll.
+            if u.path == "/api/symbols":
+                indices = [("NIFTY", "Nifty 50"), ("BANKNIFTY", "Nifty Bank"),
+                           ("SENSEX", "BSE Sensex")]
+                rows = [{"symbol": s, "name": n, "kind": "index", "sector": None}
+                        for s, n in indices]
+                have = {r["symbol"] for r in rows}
+                for s, c in sorted((U.U.get("cls") or {}).items()):
+                    if s in have:
+                        continue
+                    rows.append({"symbol": s, "name": c.get("name"), "kind": "equity",
+                                 "sector": c.get("sector")})
+                    have.add(s)
+                return self.send_json({
+                    "count": len(rows), "symbols": rows,
+                    "source": "server symbol catalogue (indices + classified F&O universe)",
+                    "as_of": Q.iso_utc(Q.now_epoch()),
+                    "note": ("Symbols the app can quote locally. The catalogue is curated "
+                             "server-side; clients cannot add arbitrary symbols."),
+                }, cache="public, max-age=300")
+            # Historical replay: local bar files only, complete sessions only.
+            if u.path == "/api/replay/symbols":
+                tf = q.get("tf", "5m")
+                return self.send_json(RPL.symbols_payload(tf))
+            if u.path == "/api/replay/sessions":
+                return self.send_json(RPL.sessions_payload(q.get("sym", ""), q.get("tf", "5m")))
+            if u.path == "/api/replay/bars":
+                return self.send_json(RPL.bars_payload(q.get("sym", ""), q.get("tf", "5m"),
+                                                       q.get("date", "")))
+            # Read-only provider comparison from snapshots already in memory.
+            # Opt-in sample: no poll loop, no provider calls.
+            if u.path == "/api/providers/compare":
+                return self.send_json(PCMP.sample())
             if u.path == "/api/horizon":
                 return self.send_json(horizon(q.get("range", "today")))
             if u.path == "/api/sector":
