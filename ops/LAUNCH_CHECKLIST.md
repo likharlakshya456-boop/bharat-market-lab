@@ -13,11 +13,13 @@ without a command output or a verified URL.
 - [x] Unknown `/api/*` GET routes answer JSON 404 from the origin
       (`ops/smoke_public.py`), and the proxy converts any non-JSON upstream
       body into a JSON 502 instead of passing HTML through.
-- [ ] **Origin secret rotation takes effect without redeploy** — not
-      confirmed; the existing Pages deployment kept answering 530 after
-      `API_ORIGIN` was re-synced while the tunnel was healthy. Do not rely on
-      hot rotation: redeploy (`bash ops/deploy_pages.sh`) after a tunnel
-      change until this is verified otherwise.
+- [ ] **Stable API origin** — owner must supply a domain on the Cloudflare
+      account (named tunnel) or another stable HTTPS backend host. Until then
+      the Pages proxy refuses the ephemeral tunnel origin (JSON 503) and the
+      permanent URL shows FEED OFFLINE. Verified 2026-12-16: after re-syncing
+      `API_ORIGIN` while the tunnel was healthy, production still answered
+      530/1016, so do not rely on hot rotation; also seen: QUIC/UDP blocked on
+      this network causing frequent tunnel restarts.
 - [ ] Mac power/network resilience: the permanent URL is only as live as this
       Mac + quick tunnel. A named tunnel on a real domain is the durable fix.
 

@@ -1,71 +1,121 @@
-// Bharat Market Lab — Pages Function: proxy /api/* to the live origin.
+// Bharat Market Lab — Pages Function: /api/* proxy to a stable origin.
 //
-// The permanent pages.dev deployment is static; this function makes it fully
-// live by forwarding API calls to the Mac server behind the Cloudflare
-// tunnel. The origin URL lives in the API_ORIGIN Pages secret (never in
-// code) and is rotated by ops/live_watchdog.py whenever the quick-tunnel
-// URL changes (see ops/deploy_pages.sh). Only paths under /api/ are ever
-// proxied, and the target host comes solely from the secret — requests
-// cannot steer it elsewhere.
+// Pages serves the static site; this function is the only thing that talks to
+// the market backend. Contract:
+//
+//   * Only paths under /api/ are proxied; everything else is a JSON 404.
+//   * The origin comes solely from the API_ORIGIN secret (server-side, never
+//     in browser code) and must be a stable HTTPS host. Ephemeral
+//     *.trycloudflare.com origins are refused unless ALLOW_EPHEMERAL_ORIGIN=1
+//     is explicitly set (local/staging experiments only).
+//   * A missing/unreachable backend is a deliberate JSON 503; an upstream
+//     that answers with HTML or invalid JSON is a JSON 502. An API client
+//     can never receive the site shell or a Cloudflare error page as data.
+//   * Bodies are capped, responses are never publicly cached, and upstream
+//     error details are reduced to safe fields.
+const MAX_BODY_BYTES = 1024 * 1024;
+const UPSTREAM_TIMEOUT_MS = 30000;
+
 export async function onRequest(context) {
   const { request, env } = context;
   const origin = String(env.API_ORIGIN || "").replace(/\/+$/, "");
   const url = new URL(request.url);
 
-  const jsonError = (status, msg) =>
-    new Response(JSON.stringify({ error: msg }), {
+  const json = (status, payload) =>
+    new Response(JSON.stringify(payload), {
       status,
-      headers: { "content-type": "application/json", "cache-control": "no-store" },
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      },
     });
 
-  if (!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(origin)) {
-    return jsonError(502, "api origin not configured");
-  }
   if (!url.pathname.startsWith("/api/")) {
-    return jsonError(404, "not found");
+    return json(404, { error: "not found" });
   }
 
-  const target = origin + url.pathname + url.search;
+  let originHost = "";
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== "https:" || parsed.pathname !== "/" || parsed.search || parsed.hash) {
+      throw new Error("origin must be a bare https origin");
+    }
+    originHost = parsed.hostname.toLowerCase();
+  } catch {
+    return json(503, { error: "api backend not configured", detail: "API_ORIGIN is missing or is not a bare https origin" });
+  }
+  const ephemeral = originHost.endsWith(".trycloudflare.com");
+  if (ephemeral && String(env.ALLOW_EPHEMERAL_ORIGIN || "") !== "1") {
+    return json(503, {
+      error: "api backend not configured",
+      detail: "API_ORIGIN points at an ephemeral tunnel; set a stable origin (named tunnel/domain) or ALLOW_EPHEMERAL_ORIGIN=1 for staging",
+    });
+  }
+
   const headers = new Headers(request.headers);
-  headers.delete("host");
-  headers.delete("cf-connecting-ip");
-  headers.delete("cf-ipcountry");
-  headers.delete("cf-ray");
-  headers.delete("cf-visitor");
+  for (const h of ["host", "cf-connecting-ip", "cf-ipcountry", "cf-ray", "cf-visitor", "cookie"]) {
+    headers.delete(h);
+  }
 
   const init = {
     method: request.method,
     headers,
     redirect: "manual",
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   };
   if (request.method !== "GET" && request.method !== "HEAD") {
-    // API payloads are small JSON; buffering avoids duplex-stream quirks.
-    init.body = await request.arrayBuffer();
+    const body = await request.arrayBuffer();
+    if (body.byteLength > MAX_BODY_BYTES) {
+      return json(413, { error: "request body too large", limit_bytes: MAX_BODY_BYTES });
+    }
+    init.body = body;
   }
 
+  let res;
   try {
-    const res = await fetch(target, init);
-    const ctype = (res.headers.get("content-type") || "").toLowerCase();
-    if (!ctype.includes("application/json")) {
-      // Never hand an HTML shell (or any non-JSON body) back to an API
-      // client as if it were data. Report the upstream truth instead.
-      const text = await res.text();
-      return new Response(
-        JSON.stringify({
-          error: "origin returned non-JSON",
-          upstream_status: res.status,
-          upstream_content_type: ctype || null,
-          snippet: text.slice(0, 160),
-        }),
-        {
-          status: 502,
-          headers: { "content-type": "application/json", "cache-control": "no-store" },
-        }
-      );
-    }
-    return new Response(res.body, res);
+    res = await fetch(origin + url.pathname + url.search, init);
   } catch (err) {
-    return jsonError(502, "live origin unreachable");
+    const timedOut = err && (err.name === "TimeoutError" || err.name === "AbortError");
+    return json(503, {
+      error: "api backend unavailable",
+      detail: timedOut ? "upstream timed out" : "upstream unreachable",
+    });
   }
+
+  const ctype = (res.headers.get("content-type") || "").toLowerCase();
+  const text = await res.text();
+  if (request.method === "HEAD" || res.status === 204) {
+    return new Response(null, {
+      status: res.status,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  }
+  if (!ctype.includes("application/json")) {
+    return json(502, {
+      error: "api backend returned a non-JSON response",
+      upstream_status: res.status,
+      upstream_content_type: ctype || null,
+    });
+  }
+  try {
+    JSON.parse(text);
+  } catch {
+    return json(502, {
+      error: "api backend returned invalid JSON",
+      upstream_status: res.status,
+    });
+  }
+  return new Response(text, {
+    status: res.status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
 }

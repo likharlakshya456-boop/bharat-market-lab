@@ -32,7 +32,7 @@ class LocalHelperNodeTests(unittest.TestCase):
         )
         if proc.returncode != 0:
             self.fail("node --test failed\nSTDOUT:\n" + proc.stdout + "\nSTDERR:\n" + proc.stderr)
-        self.assertIn("pass 6", proc.stdout)
+        self.assertIn("pass 10", proc.stdout)
 
 
 if __name__ == "__main__":

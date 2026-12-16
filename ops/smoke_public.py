@@ -92,6 +92,13 @@ def main() -> int:
     print(f"smoke base: {base}")
 
     # --- API routes: JSON only, never the shell ---------------------------
+    # Whether the backend is configured decides how strict the shape checks
+    # are: with no backend, an honest JSON 503 envelope is the expected answer.
+    status0, _, body0 = get(base, "/api/status")
+    doc0 = as_json(body0) or {}
+    backend_up = status0 == 200 and isinstance(doc0.get("ready"), bool)
+    print(f"backend: {'UP' if backend_up else 'unavailable (JSON error envelope expected)'}")
+
     for path in API_PATHS:
         status, ctype, body = get(base, path)
         doc = as_json(body)
@@ -99,16 +106,20 @@ def main() -> int:
         check(f"{path} is JSON", not html and doc is not None,
               f"HTTP {status} ct={ctype!r} first={body[:60]!r}")
         if path in ("/api/nonexistent-route", "/api/"):
-            check(f"{path} is a JSON 404", status == 404 and is_deliberate_error(doc),
-                  f"HTTP {status} body={str(doc)[:80]}")
+            ok = (status == 404 and is_deliberate_error(doc)) or (not backend_up and is_deliberate_error(doc))
+            check(f"{path} is a JSON 404" + ("" if backend_up else " (or JSON backend-unavailable)"),
+                  ok, f"HTTP {status} body={str(doc)[:80]}")
         else:
             check(f"{path} HTTP 200 or deliberate error",
-                  status == 200 or (status >= 500 and is_deliberate_error(doc)) or (status == 503 and is_deliberate_error(doc)),
+                  status == 200 or (status >= 500 and is_deliberate_error(doc)),
                   f"HTTP {status}")
 
     # schemas for the routes the key pages use
     st = as_json(get(base, "/api/status")[2]) or {}
-    check("/api/status exposes readiness", isinstance(st.get("ready"), bool), str(st)[:100])
+    if backend_up:
+        check("/api/status exposes readiness", isinstance(st.get("ready"), bool), str(st)[:100])
+    else:
+        check("/api/status honest backend-unavailable envelope", is_deliberate_error(st), str(st)[:100])
     pu = as_json(get(base, "/api/pulse")[2]) or {}
     if is_deliberate_error(pu):
         check("/api/pulse deliberate error", True, pu["error"])
@@ -116,13 +127,16 @@ def main() -> int:
         need = ("time", "age_state", "market", "indices", "sectors")
         check("/api/pulse schema", all(k in pu for k in need),
               f"missing={[k for k in need if k not in pu]}")
-    he = as_json(get(base, "/api/health")[2]) or {}
-    check("/api/health schema", isinstance(he.get("items"), list), f"items={type(he.get('items')).__name__}")
-    tk = as_json(get(base, "/api/tick?syms=NIFTY")[2]) or {}
-    stocks = tk.get("stocks") if isinstance(tk, dict) else None
-    check("/api/tick schema", isinstance(stocks, dict) and "NIFTY" in stocks, str(tk)[:100])
-    gl = as_json(get(base, "/api/global")[2]) or {}
-    check("/api/global schema", isinstance(gl.get("items"), list), str(gl)[:100])
+    if backend_up:
+        he = as_json(get(base, "/api/health")[2]) or {}
+        check("/api/health schema", isinstance(he.get("items"), list), f"items={type(he.get('items')).__name__}")
+        tk = as_json(get(base, "/api/tick?syms=NIFTY")[2]) or {}
+        stocks = tk.get("stocks") if isinstance(tk, dict) else None
+        check("/api/tick schema", isinstance(stocks, dict) and "NIFTY" in stocks, str(tk)[:100])
+        gl = as_json(get(base, "/api/global")[2]) or {}
+        check("/api/global schema", isinstance(gl.get("items"), list), str(gl)[:100])
+    else:
+        print("NOTE backend unavailable: route schemas not asserted; JSON error envelopes verified")
     if not args.skip_optionchain:
         status, ctype, body = get(base, "/api/optionchain", timeout=90)
         oc = as_json(body) or {}
@@ -160,6 +174,13 @@ def main() -> int:
         check("robots.txt is served", True, body[:80].decode("utf-8", "ignore").replace("\n", " "))
     else:
         warn("robots.txt missing", f"HTTP {status} ct={ctype!r} (staging should be noindex)")
+    status, ctype, body = get(base, "/sitemap.xml")
+    text = body[:400].decode("utf-8", "ignore")
+    sitemap_ok = status == 200 and ("xml" in ctype.lower()) and ("<urlset" in text or text.startswith("<?xml"))
+    if sitemap_ok:
+        check("sitemap.xml is served as XML", True, f"{len(body)} bytes")
+    else:
+        warn("sitemap.xml missing or HTML fallback", f"HTTP {status} ct={ctype!r} first={text[:60]!r}")
     req = urllib.request.Request(base.rstrip("/") + "/", headers={"User-Agent": "bml-smoke"})
     try:
         with urllib.request.urlopen(req, timeout=30) as res:

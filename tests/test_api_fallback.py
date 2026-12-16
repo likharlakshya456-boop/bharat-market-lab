@@ -33,7 +33,8 @@ class ApiFallbackTests(unittest.TestCase):
 
     def test_pages_function_rejects_non_json_upstream(self):
         src = (ROOT / "functions" / "api" / "[[path]].js").read_text()
-        self.assertIn('error: "origin returned non-JSON"', src)
+        self.assertIn("api backend returned a non-JSON response", src)
+        self.assertIn("trycloudflare.com", src)
         self.assertIn('url.pathname.startsWith("/api/")', src)
         self.assertIn("env.API_ORIGIN", src)
 

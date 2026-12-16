@@ -293,13 +293,16 @@ function indexStatusNote(row) {
 }
 function paintMarket(data) {
   const state = document.getElementById("market-state");
-  const market = data.market || "closed";
+  // An unknown session is never presented as "closed": without feed data
+  // the session is simply not known.
+  const market = ["open", "pre-open", "closed"].includes(data.market) ? data.market : "unknown";
   const idx = data.indices || {};
   const rows = Object.values(idx).filter(Boolean);
   const bad = rows.filter(r => ["stale", "invalid", "unavailable", "unverified"].includes(r.status));
   const delayed = rows.filter(r => r.status === "delayed");
-  state.className = `state ${market}`;
-  let label = market === "open" ? "MARKET OPEN" : market === "pre-open" ? "PRE-OPEN" : "MARKET CLOSED";
+  state.className = `state ${market === "unknown" ? "" : market}`;
+  let label = market === "open" ? "MARKET OPEN" : market === "pre-open" ? "PRE-OPEN"
+    : market === "closed" ? "MARKET CLOSED" : "SESSION UNKNOWN · NO FEED";
   // Freshness in words: per-index status first, then the server feed age. A
   // healthy feed age never overrides an index the server marked stale.
   if (market === "open") {
@@ -337,14 +340,16 @@ async function updatePulse() {
   if (_pulseBusy || document.hidden) return;   // never duplicate or poll a hidden tab
   _pulseBusy = true;
   try {
-    const data = await (await fetch("/api/sm/live?paths=0&brief=1", {cache:"no-store"})).json();
+    const res = await fetch("/api/sm/live?paths=0&brief=1", {cache:"no-store"});
+    if (!res.ok) throw new Error("live " + res.status);   // JSON error envelope is not data
+    const data = await res.json();
     if (!data.indices || !Object.keys(data.indices).length) {
       // After a restart the live payload can be empty; the quote route returns
       // the server-built envelope (status, age, pct, source_time) — never
       // recompute a percentage client-side from mismatched fields.
       const syms = ["NIFTY", "BANKNIFTY", "SENSEX"];
       const quotes = await Promise.all(syms.map(s =>
-        fetch(`/api/sm/quote?sym=${s}`, {cache:"no-store"}).then(r => r.json()).catch(() => null)));
+        fetch(`/api/sm/quote?sym=${s}`, {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null)));
       data.indices = {};
       syms.forEach((s, i) => {
         const q = quotes[i];

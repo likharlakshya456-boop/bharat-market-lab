@@ -184,6 +184,64 @@ authorization.
 - A provider 401 (Dhan) is shown as "needs re-authentication", cached for
   5 minutes, and never echoes provider credentials.
 
+## Cloudflare Pages deployment
+
+Permanent static URL: `https://bharat-market-lab.pages.dev/` (project
+`bharat-market-lab`, direct uploads, no Git integration).
+
+    bash ops/deploy_pages.sh                 # Preview (default, safe)
+    bash ops/deploy_pages.sh --production    # Production only with owner authorization
+
+Every deploy publishes `web/` + `functions/` (the `/api` proxy) with the
+landing page as `index.html`, a real `404.html`, `robots.txt`, `sitemap.xml`,
+`_headers` (noindex while staging, nosniff, Referrer-Policy, X-Frame-Options,
+Permissions-Policy) and a `/shots/*` cache rule. `SEO_INDEXABLE=1` plus
+`PUBLIC_SITE_URL` switches to an indexable launch policy.
+
+### /api proxy and the stable-origin rule
+
+`functions/api/[[path]].js` proxies only `/api/*` to the `API_ORIGIN` secret.
+It requires a **stable HTTPS origin**; `*.trycloudflare.com` origins are
+refused with a JSON 503 unless `ALLOW_EPHEMERAL_ORIGIN=1` is explicitly set
+for staging. Upstream HTML or invalid JSON becomes a JSON 502, an unreachable
+backend a JSON 503, and unknown origin routes a JSON 404 (from `app.py`).
+Bodies are capped at 1 MiB, responses are `no-store`, and request cookies/CF
+headers are not forwarded.
+
+Known limitations (verified 2026-12-16):
+- The Mac server currently sits behind a **quick tunnel** whose URL changes on
+  every restart (network blocks QUIC/UDP, so the tunnel restarts often).
+  `ops/live_watchdog.py` keeps `data/live-url.txt` and the Pages secret in
+  sync, but a secret change was not observed to take effect on the existing
+  deployment without a redeploy. A **named tunnel on a real domain** removes
+  this whole class of failure (`setup_named_tunnel.sh`).
+- Until a stable origin exists, `/api/*` on the permanent URL may return the
+  proxy's JSON 503/502 envelopes; the UI then shows FEED OFFLINE and links
+  Source Health. No value is ever fabricated.
+
+## Manual accessibility checklist (what automation cannot reliably catch)
+
+- Tab through every page: focus is always visible, nothing traps focus; the command palette, lightbox and risk panel open and close with Enter/Escape.
+- Screen reader pass: heading order, labelled controls, and status regions (`aria-live`) announce market/alert changes.
+- Zoom to 200% and check 390 px width: no horizontal scroll, no clipped text.
+- `prefers-reduced-motion: reduce`: reveal/marquee/canvas animation is disabled.
+- Colour is never the only signal (gains/losses also carry `+/-` and `↑/↓`).
+- Forms: labels are tied to inputs and validation errors are announced (contact form).
+- Mobile navigation: hamburger has `aria-expanded`/`aria-controls`, and closes on link, Escape and outside click.
+- Research tools: watchlist tabs and row controls, the dashboard arrange dialog and replay controls are keyboard operable; replay pauses in a hidden tab; quote rows state source, timestamp and status in words, not colour alone.
+- Imports: the preview and confirmation step is announced; cancelled imports leave local data unchanged.
+
+## Honest states
+
+- Feed warming/offline and stale data are labelled in the UI; age is
+  server-measured (`/api/pulse` carries `age` and `age_state`).
+- Cached research (e.g. the CHoCH backtest) reports `as_of`, `age_days` and
+  `stale` instead of implying it is live.
+- Unconfigured sign-in/payments show "temporarily unavailable" and keep the
+  free terminal usable.
+- A provider 401 (Dhan) is shown as "needs re-authentication", cached for
+  5 minutes, and never echoes provider credentials.
+
 ## Cloudflare Pages — permanent live URL
 
 `https://bharat-market-lab.pages.dev/` is the permanent production URL.
