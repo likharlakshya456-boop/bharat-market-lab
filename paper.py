@@ -7,12 +7,13 @@ import uuid
 from pathlib import Path
 
 from sm import feed as F
+from sm import option_chain as OC
 from sx import market as M
 from sx import news as N
 
 LOCK = threading.Lock()
 STATE_FILE = M.DATA / "paper_portfolio.json"
-DEFAULT_CAPITAL = 100000.0
+DEFAULT_CAPITAL = 1000000.0   # Rs10L — funds index-option lots at 0.5% risk (owner choice)
 
 
 def _default_state():
@@ -40,7 +41,57 @@ def _save(state):
     STATE_FILE.write_text(json.dumps(state, indent=2, default=str))
 
 
-def _live_price(sym, fallback):
+def _option_mark(pos):
+    """Live option premium and its basis.
+
+    Returns (premium, basis). Uses the chain LTP at the stored strike when that
+    strike is in the returned window; otherwise the computable intrinsic value
+    against live spot; otherwise the entry premium (labelled, never guessed up).
+    """
+    underlying = pos.get("underlying") or pos.get("sym")
+    opt_type = pos.get("opt_type") or "CE"
+    strike = float(pos.get("strike") or 0)
+    entry = float(pos.get("entry") or 0)
+    try:
+        oc = OC.fetch(underlying)
+        if not oc.get("error"):
+            key = "ce_ltp" if opt_type == "CE" else "pe_ltp"
+            for r in (oc.get("chain") or []):
+                if float(r.get("strike") or 0) == strike and r.get(key):
+                    return float(r[key]), "chain_ltp"
+            spot = float(oc.get("spot") or 0)
+            if spot > 0 and strike > 0:
+                intrinsic = max(0.0, spot - strike) if opt_type == "CE" else max(0.0, strike - spot)
+                if intrinsic > 0:
+                    return round(intrinsic, 2), "intrinsic_floor"
+    except Exception:
+        pass
+    return entry, "entry_fallback"
+
+
+def _live_price(sym, fallback, pos=None):
+    if pos and pos.get("instrument") == "option":
+        return _option_mark(pos)[0]
+    try:
+        q = F.quote(sym)
+        if q and isinstance(q, dict) and q.get("ltp"):
+            return float(q["ltp"])
+    except Exception:
+        pass
+    return float(fallback)
+
+
+def position_risk(p):
+    """Stop-risk in rupees, option-aware (lots x lot size)."""
+    try:
+        per_unit = abs(float(p["entry"]) - float(p["sl"])) if p.get("sl") else 0.0
+        qty = float(p.get("qty") or 0)
+        if p.get("instrument") == "option":
+            return per_unit * qty * float(p.get("lot_size") or 1) + qty * float(p.get("cost_per_lot") or 0)
+        return per_unit * qty
+    except Exception:
+        return 0.0
+
     try:
         q = F.quote(sym)
         if q and isinstance(q, dict) and q.get("ltp"):
@@ -56,12 +107,20 @@ def get_portfolio():
         positions = []
         total_unrealised = 0.0
         for p in state.get("positions", []):
-            ltp = _live_price(p["sym"], p["entry"])
+            ltp = _live_price(p["sym"], p["entry"], p)
             qty = float(p["qty"])
             entry = float(p["entry"])
-            pnl = (ltp - entry) * qty if p["side"] == "BUY" else (entry - ltp) * qty
+            if p.get("instrument") == "option":
+                mult = qty * float(p.get("lot_size") or 1)
+                pnl = (ltp - entry) * mult if p["side"] == "BUY" else (entry - ltp) * mult
+                pnl -= qty * float(p.get("cost_per_lot") or 0)
+                basis = _option_mark(p)[1]
+            else:
+                pnl = (ltp - entry) * qty if p["side"] == "BUY" else (entry - ltp) * qty
+                basis = "quote"
             total_unrealised += pnl
-            positions.append({**p, "ltp": round(ltp, 2), "unrealised_pnl": round(pnl, 2)})
+            positions.append({**p, "ltp": round(ltp, 2), "unrealised_pnl": round(pnl, 2),
+                              "mark_basis": basis})
         return {
             "initial_capital": state["initial_capital"],
             "cash": round(state["cash"], 2),
@@ -73,7 +132,9 @@ def get_portfolio():
         }
 
 
-def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual"):
+def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual",
+                instrument="equity", underlying=None, opt_type=None, strike=None,
+                lot_size=None, cost_per_lot=0.0):
     sym = str(sym).upper().strip()
     side = str(side).upper().strip()
     if side not in {"BUY", "SHORT"}:
@@ -98,6 +159,11 @@ def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual
             "reason": reason,
             "opened_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
+        if instrument == "option":
+            pos.update(instrument="option", underlying=str(underlying or sym).upper().strip(),
+                       opt_type=str(opt_type or "CE").upper().strip(),
+                       strike=float(strike or 0), lot_size=int(lot_size or 1),
+                       cost_per_lot=float(cost_per_lot or 0))
         state["positions"].append(pos)
         _save(state)
         return {"ok": True, "position": pos}
@@ -110,10 +176,15 @@ def close_position(pos_id, exit_price=None):
         if idx is None:
             return {"error": "Position not found"}
         pos = state["positions"].pop(idx)
-        ltp = float(exit_price) if exit_price else _live_price(pos["sym"], pos["entry"])
+        ltp = float(exit_price) if exit_price else _live_price(pos["sym"], pos["entry"], pos)
         qty = float(pos["qty"])
         entry = float(pos["entry"])
-        pnl = (ltp - entry) * qty if pos["side"] == "BUY" else (entry - ltp) * qty
+        if pos.get("instrument") == "option":
+            mult = qty * float(pos.get("lot_size") or 1)
+            pnl = (ltp - entry) * mult if pos["side"] == "BUY" else (entry - ltp) * mult
+            pnl -= qty * float(pos.get("cost_per_lot") or 0)
+        else:
+            pnl = (ltp - entry) * qty if pos["side"] == "BUY" else (entry - ltp) * qty
         state["cash"] = round(state["cash"] + pnl, 2)
         closed = {
             **pos,
@@ -124,6 +195,21 @@ def close_position(pos_id, exit_price=None):
         state["closed_trades"].append(closed)
         _save(state)
         return {"ok": True, "closed": closed, "cash": state["cash"]}
+
+
+def rebase_capital(target):
+    """Change paper capital without destroying the trade history (no open positions assumed)."""
+    target = float(target)
+    if target <= 0 or any(p.get("instrument") == "option" for p in _load().get("positions", [])):
+        return {"error": "invalid target or open option positions exist"}
+    with LOCK:
+        state = _load()
+        state["initial_capital"] = target
+        state["cash"] = target
+        state.setdefault("agent_log", []).append({
+            "event": "capital_rebase", "to": target, "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+        _save(state)
+        return {"ok": True, "initial_capital": target, "cash": target}
 
 
 def reset_portfolio():

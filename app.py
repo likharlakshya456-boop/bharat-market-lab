@@ -47,6 +47,7 @@ from engines import intelligence as E1, quant as E2, execution as E3, learning a
 from engines import sweep_choch as SC
 from engines import options_engine as OE
 from engines import best_strategy as BS
+from engines import options_selector as OS
 
 ROOT = Path(__file__).resolve().parent
 import os
@@ -1068,6 +1069,14 @@ class Handler(SimpleHTTPRequestHandler):
                 except (TypeError, ValueError):
                     limit = 5
                 return self.send_json(BS.best_strategy(capital=cap, risk_pct=risk, limit=limit))
+            if u.path == "/api/strategy/options-best":
+                cap = float(q.get("capital", 1000000))
+                risk = float(q.get("risk", 0.5))
+                try:
+                    limit = int(q.get("limit", "10"))
+                except (TypeError, ValueError):
+                    limit = 10
+                return self.send_json(OS.scan_options(capital=cap, risk_pct=risk, limit=limit))
             if u.path == "/api/alerts/status":
                 row, _ = current_user(self)
                 return self.send_json(alert_status_payload(alert_access(self, row)))
@@ -1236,6 +1245,9 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(P.place_order(
                     body.get("sym", ""), body.get("side", "BUY"), body.get("qty", 1),
                     body.get("entry"), body.get("sl"), body.get("target"), body.get("reason", "Manual"),
+                    instrument=body.get("instrument", "equity"), underlying=body.get("underlying"),
+                    opt_type=body.get("opt_type"), strike=body.get("strike"),
+                    lot_size=body.get("lot_size"), cost_per_lot=body.get("cost_per_lot", 0.0),
                 ))
             if u.path == "/api/paper/close":
                 return self.send_json(P.close_position(body.get("id", ""), body.get("exit_price")))

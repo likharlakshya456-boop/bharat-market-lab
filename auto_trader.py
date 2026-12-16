@@ -3,10 +3,10 @@
 Runs on market time (IST) and:
   1. Ensures the local server is up.
   2. Manages exits: closes any open position that has hit its structural stop or target.
-  3. At the market open, deploys the TOP setups from the best-strategy
-     selector (engines/best_strategy.py) once per day, capped by per-trade
-     (0.5%) and total (3%) stop-risk budgets so a wide stop cannot risk an
-     outsized slice of the account. Later cycles redeploy via the deep screen.
+  3. OPTIONS ONLY: at the market open, deploys the TOP index-option setups
+     from engines/options_selector once per day (6 live index chains), capped
+     by per-trade (0.5%) and total (3%) stop-risk budgets. No cash-equity
+     entries. F&O stock options are excluded with an honest unavailable reason.
   4. Flattens everything at 15:15 IST so each day starts clean.
 
 Paper only. It never touches Dhan or places a real order.
@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 import deep_screen as DS  # noqa: E402
-from engines import best_strategy as BS  # noqa: E402
+from engines import options_selector as OS  # noqa: E402
 from sx import market as M  # noqa: E402
 
 API = os.environ.get("BML_API", "http://localhost:8810")
@@ -107,7 +107,11 @@ def ensure_server() -> bool:
 
 def risk_of(p: dict) -> float:
     try:
-        return abs(float(p["entry"]) - float(p["sl"])) * float(p["qty"]) if p.get("sl") else 0.0
+        per_unit = abs(float(p["entry"]) - float(p["sl"])) if p.get("sl") else 0.0
+        qty = float(p.get("qty") or 0)
+        if p.get("instrument") == "option":
+            return per_unit * qty * float(p.get("lot_size") or 1) + qty * float(p.get("cost_per_lot") or 0)
+        return per_unit * qty
     except Exception:
         return 0.0
 
@@ -347,6 +351,111 @@ def deploy_best(pf: dict, dry: bool) -> int:
     return placed
 
 
+def deploy_options(pf: dict, dry: bool) -> int:
+    """Place the top index-option setups once, at the market open.
+
+    Options only: cash-equity entries are never placed here. Applies the
+    0.5% per-trade / 3% total stop-risk caps (option-aware, lots x lot size)
+    and never leverages capital. Only /api/paper/order is used.
+    """
+    equity = float(pf.get("equity") or 0)
+    today = M.now_ist().date().isoformat()
+    daily = _load_daily()
+    key = f"opt_{today}"
+    if daily.get(key) in ("done", "none"):
+        log(f"options-at-open: already handled today ({daily[key]})")
+        return 0
+
+    deployed = sum(float(p.get("qty") or 0) * float(p.get("entry") or 0) *
+                   (float(p.get("lot_size") or 1) if p.get("instrument") == "option" else 1)
+                   for p in pf.get("positions", []))
+    budget = max(0.0, equity - deployed)
+    open_keys = {(p.get("underlying") or p["sym"], p.get("opt_type")) for p in pf.get("positions", [])}
+    traded_today = {(c.get("underlying") or c.get("sym"), c.get("opt_type"))
+                    for c in pf.get("closed_trades", [])
+                    if str(c.get("closed_at", "")).startswith(today)}
+
+    open_risk = sum(risk_of(p) for p in pf.get("positions", []))
+    total_risk_left = max(0.0, equity * MAX_TOTAL_RISK_PCT / 100.0 - open_risk)
+    per_trade_budget = equity * MAX_RISK_PCT_PER_TRADE / 100.0
+    if budget < 100 or total_risk_left < 100:
+        log("options-at-open: no capital/risk budget left")
+        return 0
+
+    out = OS.scan_options(capital=equity, risk_pct=MAX_RISK_PCT_PER_TRADE,
+                          limit=MAX_NAMES)
+    top = out.get("top") or []
+    if not top:
+        if out.get("evaluated", 0) > 0:
+            daily[key] = "none"
+            _save_daily(daily)
+            log(f"options-at-open: scan complete, no qualifying option setups; "
+                f"{len(out.get('unavailable', []))} underlyings unavailable")
+        else:
+            log("options-at-open: no setups yet — will retry in the open window")
+        return 0
+
+    log(f"options-at-open: {out.get('scope', '?')} | {len(top)} setups, "
+        f"{len(out.get('unavailable', []))} unavailable")
+    placed = 0
+    placed_notional = 0.0
+    for s in top:
+        sym = s.get("sym")
+        opt_type = s.get("opt_type")
+        if not sym or (sym, opt_type) in open_keys or (sym, opt_type) in traded_today:
+            continue
+        if s.get("instrument") != "option":
+            continue
+        try:
+            entry = float(s["entry"])
+            sl = float(s["sl"])
+            target = float(s["target"])
+            lot = int(s.get("lot_size") or 1)
+            strike = float(s.get("strike") or 0)
+            cost = float(s.get("cost_per_lot") or 0)
+        except (TypeError, ValueError, KeyError):
+            continue
+        risk_ps = abs(entry - sl)
+        if entry <= 0 or risk_ps <= 0 or target <= 0 or lot <= 0:
+            continue
+        risk_per_lot = risk_ps * lot + cost
+        lots = int(s.get("qty") or 0)
+        lots = min(lots, int(per_trade_budget // risk_per_lot), int(total_risk_left // risk_per_lot))
+        lots = min(lots, int((budget - placed_notional) // (entry * lot)))
+        if lots < 1:
+            continue
+
+        risk = lots * risk_per_lot
+        total_risk_left -= risk
+        placed_notional += lots * entry * lot
+        reason = (f"Best option: {s.get('strategy', '?')} | score {s.get('quant_score', 0)}/120 | "
+                  f"R:R {s.get('net_rr', 0)} | max loss Rs{s.get('max_loss', 0)}")
+        if dry:
+            log(f"  DRY OPT {sym:<10} {opt_type:<3} {strike} lots {lots} prem {entry} sl {sl} tgt {target} {reason}")
+            placed += 1
+            continue
+        try:
+            d = _api("/api/paper/order", {
+                "sym": sym, "side": "BUY", "qty": lots,
+                "entry": entry, "sl": sl, "target": target, "reason": reason,
+                "instrument": "option", "underlying": sym, "opt_type": opt_type,
+                "strike": strike, "lot_size": lot, "cost_per_lot": cost,
+            })
+            if d.get("ok"):
+                log(f"  OPT {sym:<10} {opt_type:<3} {strike:<8} lots {lots:>2} prem {entry:>8} "
+                    f"sl {sl:>8} tgt {target:>8} {reason}")
+                placed += 1
+            else:
+                log(f"  option place failed {sym} {opt_type}: {d.get('error')}")
+        except Exception as e:
+            log(f"  option place error {sym} {opt_type}: {e}")
+
+    if placed:
+        daily[key] = "done"
+        _save_daily(daily)
+    return placed
+
+
 def run_cycle(dry: bool = False) -> dict:
     now = M.now_ist()
     status = M.market_status(now)
@@ -372,18 +481,17 @@ def run_cycle(dry: bool = False) -> dict:
     if exits:
         pf = _api("/api/paper/portfolio")
 
-    # 3) entries only after ENTRY_START
+    # 3) OPTIONS ONLY — entries after ENTRY_START, selected at the open.
     entries = 0
     if hm >= ENTRY_START:
         today = now.date().isoformat()
-        best_state = _load_daily().get(f"best_{today}")
-        in_best_window = ENTRY_START <= hm < BEST_OPEN_END
-        if in_best_window and best_state is None:
-            # At the open, the best-strategy selector picks the day's trades.
-            entries = deploy_best(pf, dry)
-        else:
-            # Later cycles (or after the open window) redeploy via deep screen.
-            entries = deploy(pf, dry)
+        opt_state = _load_daily().get(f"opt_{today}")
+        in_open_window = ENTRY_START <= hm < BEST_OPEN_END
+        if in_open_window and opt_state is None:
+            entries = deploy_options(pf, dry)
+        elif not in_open_window:
+            log("entries are options-only at the open; no cash-equity redeploy")
+    
 
     return {"time": now.isoformat(), "status": status,
             "action": f"exits {exits}, entries {entries}", "equity": pf["equity"]}

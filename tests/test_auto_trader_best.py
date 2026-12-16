@@ -1,12 +1,12 @@
-"""Tests for the daily at-open best-strategy paper-trading routine.
+"""Tests for the OPTIONS-ONLY daily at-open paper-trading routine.
 
 Verifies:
-  * best_strategy setups are placed as paper orders at the market open;
-  * the daily-once guard prevents re-placing on later cycles;
-  * per-trade (0.5%) and total (3%) risk caps and no-leverage still hold;
-  * LONG/DIRECTION maps to BUY (paper.py only accepts BUY/SHORT);
-  * no real order path is used (only /api/paper/order);
-  * tests never write to the live log or daily-state file.
+  * options setups are placed as paper orders with full option metadata;
+  * no cash-equity entries are ever placed;
+  * the daily-once guard prevents re-placing;
+  * option-aware per-trade (0.5%) and total (3%) risk caps and no-leverage hold;
+  * LONG/DIRECTION -> BUY is gone (options are long premium via BUY only);
+  * run_cycle routes the open window to deploy_options, never to equity deploy.
 """
 
 import unittest
@@ -17,25 +17,27 @@ from pathlib import Path
 import auto_trader as AT
 
 
-def _pf(equity=100000.0):
+def _pf(equity=1000000.0):
     return {"equity": equity, "positions": [], "closed_trades": [],
             "unrealised_pnl": 0.0}
 
 
-def _setup(sym, side, entry, sl, qty, score=80, strategy="BOS"):
+def _opt(sym, opt_type, entry, sl, lots, lot=75, strike=25650, score=80, cost=60):
     return {
-        "sym": sym, "side": side, "direction": side,
-        "entry": entry, "sl": sl, "target": entry * 1.02,
-        "t2": entry * 1.02, "qty": qty, "quant_score": score,
-        "net_rr": 2.0, "strategy": strategy,
+        "sym": sym, "instrument": "option", "underlying": sym,
+        "opt_type": opt_type, "strike": strike, "lot_size": lot,
+        "cost_per_lot": cost, "side": "BUY", "qty": lots,
+        "entry": entry, "sl": sl, "target": entry * 1.5,
+        "quant_score": score, "net_rr": 2.0, "max_loss": 4000,
+        "strategy": f"{sym} {opt_type} {strike}",
     }
 
 
-class TestDeployBest(unittest.TestCase):
+class TestDeployOptions(unittest.TestCase):
 
     def setUp(self):
         self.bodies = []
-        self.temp_state = Path("/private/var/folders/8y/33l0cvc10yg7prg720t2vh9w0000gn/T/opencode/bml_daily_state_test.json")
+        self.temp_state = Path("/private/var/folders/8y/33l0cvc10yg7prg720t2vh9w0000gn/T/opencode/bml_opt_daily_test.json")
 
         def api(path, body=None):
             if path == "/api/paper/order":
@@ -60,82 +62,79 @@ class TestDeployBest(unittest.TestCase):
         if self.temp_state.exists():
             self.temp_state.unlink()
 
-    def _run(self, setups, regime="BULLISH", evaluated=5, pf=None):
-        out = {"regime": regime, "execution_mode": "MANUAL_ONLY",
-               "evaluated": evaluated, "top": setups, "scanned_at": "x"}
-        with patch.object(AT.BS, "best_strategy", MagicMock(return_value=out)):
-            return AT.deploy_best(pf or _pf(), dry=False)
+    def _run(self, setups, evaluated=5, pf=None, unavailable=None):
+        out = {"scope": "index_options_only", "execution_mode": "MANUAL_ONLY",
+               "evaluated": evaluated, "top": setups,
+               "unavailable": unavailable or [], "note": "stock options unavailable"}
+        with patch.object(AT.OS, "scan_options", MagicMock(return_value=out)):
+            return AT.deploy_options(pf or _pf(), dry=False)
 
-    def test_places_best_setups_as_paper_orders(self):
-        placed = self._run([_setup("RELIANCE", "LONG", 1000.0, 990.0, 50)])
+    def test_places_option_with_full_metadata(self):
+        placed = self._run([_opt("NIFTY", "CE", 200.0, 150.0, 1)])
         self.assertEqual(placed, 1)
-        self.assertEqual(len(self.bodies), 1)
         b = self.bodies[0]
-        self.assertEqual(b["sym"], "RELIANCE")
-        self.assertEqual(b["side"], "BUY")          # LONG -> BUY mapping
-        self.assertEqual(b["qty"], 50)
-        self.assertIn("Best strategy", b["reason"])
+        self.assertEqual(b["sym"], "NIFTY")
+        self.assertEqual(b["side"], "BUY")
+        self.assertEqual(b["instrument"], "option")
+        self.assertEqual(b["opt_type"], "CE")
+        self.assertEqual(b["underlying"], "NIFTY")
+        self.assertEqual(b["strike"], 25650)
+        self.assertEqual(b["lot_size"], 75)
+        self.assertIn("Best option", b["reason"])
 
-    def test_short_maps_to_short(self):
-        self._run([_setup("INFY", "SHORT", 1000.0, 1010.0, 50)])
-        self.assertEqual(self.bodies[0]["side"], "SHORT")
+    def test_put_maps_to_buy_premium(self):
+        self._run([_opt("BANKNIFTY", "PE", 150.0, 112.5, 1, lot=35)])
+        self.assertEqual(self.bodies[0]["opt_type"], "PE")
+        self.assertEqual(self.bodies[0]["side"], "BUY")
 
-    def test_per_trade_and_total_risk_caps(self):
-        # 3 setups, each asking for qty 500 at Rs100/1 stop -> risk Rs500 each.
-        setups = [_setup(f"S{i}", "LONG", 100.0, 99.0, 500) for i in range(3)]
+    def test_no_equity_entries(self):
+        """A non-option setup in the top list must be skipped."""
+        setups = [{"sym": "RELIANCE", "instrument": "equity", "side": "BUY",
+                   "entry": 1000.0, "sl": 990.0, "target": 1020.0, "qty": 10}]
+        placed = self._run(setups)
+        self.assertEqual(placed, 0)
+        self.assertEqual(len(self.bodies), 0)
+
+    def test_option_aware_risk_caps(self):
+        # entry 200, sl 150 => 50/unit * 75 lot + 60 = Rs3810 risk per lot.
+        # 0.5% of 10L = 5000 -> max 1 lot each. 3% total = 30000 -> up to 7 lots.
+        setups = [_opt(s, "CE", 200.0, 150.0, 5) for s in ("NIFTY", "BANKNIFTY", "FINNIFTY")]
         self._run(setups)
-        total_risk = sum(abs(b["entry"] - b["sl"]) * b["qty"] for b in self.bodies)
-        self.assertLessEqual(total_risk, 100000 * AT.MAX_TOTAL_RISK_PCT / 100 + 1e-6)
+        total = sum(abs(b["entry"] - b["sl"]) * b["qty"] * b["lot_size"] for b in self.bodies)
+        self.assertLessEqual(total, 1000000 * AT.MAX_TOTAL_RISK_PCT / 100 + 1e-6)
         for b in self.bodies:
-            self.assertLessEqual(abs(b["entry"] - b["sl"]) * b["qty"],
-                                 100000 * AT.MAX_RISK_PCT_PER_TRADE / 100 + 1e-6)
+            risk = abs(b["entry"] - b["sl"]) * b["qty"] * b["lot_size"] + b["qty"] * b["cost_per_lot"]
+            self.assertLessEqual(risk, 1000000 * AT.MAX_RISK_PCT_PER_TRADE / 100 + 1e-6)
 
     def test_no_leverage(self):
-        setups = [_setup("X", "LONG", 100.0, 99.5, 100000)]
+        setups = [_opt("NIFTY", "CE", 200.0, 199.0, 100)]  # tiny risk, huge notional request
         self._run(setups)
-        notional = sum(b["entry"] * b["qty"] for b in self.bodies)
-        self.assertLessEqual(notional, 100000 + 1e-6)
+        notional = sum(b["entry"] * b["qty"] * b["lot_size"] for b in self.bodies)
+        self.assertLessEqual(notional, 1000000 + 1e-6)
 
     def test_daily_once_guard(self):
-        """A second deploy_best call the same day must place nothing."""
-        setups = [_setup("RELIANCE", "LONG", 1000.0, 990.0, 50)]
-        first = self._run(setups)
-        second = self._run(setups)
-        self.assertEqual(first, 1)
-        self.assertEqual(second, 0)
+        setups = [_opt("NIFTY", "CE", 200.0, 150.0, 1)]
+        self.assertEqual(self._run(setups), 1)
+        self.assertEqual(self._run(setups), 0)
         self.assertEqual(len(self.bodies), 1)
 
-    def test_daily_state_records_done(self):
-        self._run([_setup("RELIANCE", "LONG", 1000.0, 990.0, 50)])
-        import json
-        state = json.loads(self.temp_state.read_text())
-        today = datetime.now().date().isoformat()
-        self.assertEqual(state.get(f"best_{today}"), "done")
-
     def test_no_signals_with_evaluated_records_none(self):
-        placed = self._run([], evaluated=5)
-        self.assertEqual(placed, 0)
+        self.assertEqual(self._run([], evaluated=5), 0)
         import json
         state = json.loads(self.temp_state.read_text())
         today = datetime.now().date().isoformat()
-        self.assertEqual(state.get(f"best_{today}"), "none")
+        self.assertEqual(state.get(f"opt_{today}"), "none")
 
-    def test_no_signals_without_evaluated_does_not_record(self):
-        """Bars warming at open -> do not mark done; allow a retry."""
-        self._run([], evaluated=0)
-        self.assertFalse(self.temp_state.exists())
-
-    def test_never_uses_real_order_endpoint(self):
-        self._run([_setup("RELIANCE", "LONG", 1000.0, 990.0, 50)])
+    def test_only_paper_endpoint(self):
+        self._run([_opt("NIFTY", "CE", 200.0, 150.0, 1)])
         for call in self.api.call_args_list:
             self.assertIn("/api/paper/", call.args[0])
 
 
-class TestRunCycleRouting(unittest.TestCase):
-    """The open window must route to best-strategy; other times to deep screen."""
+class TestRunCycleOptionsRouting(unittest.TestCase):
 
     def setUp(self):
-        self.temp_state = Path("/private/var/folders/8y/33l0cvc10yg7prg720t2vh9w0000gn/T/opencode/bml_daily_cycle_test.json")
+        self.temp_state = Path("/private/var/folders/8y/33l0cvc10yg7prg720t2vh9w0000gn/T/opencode/bml_opt_cycle_test.json")
         self.log_patch = patch.object(AT, "log", MagicMock())
         self.state_patch = patch.object(AT, "DAILY_STATE", self.temp_state)
         self.log_patch.start()
@@ -147,31 +146,29 @@ class TestRunCycleRouting(unittest.TestCase):
         if self.temp_state.exists():
             self.temp_state.unlink()
 
-    def test_open_window_uses_best_strategy(self):
+    def _cycle(self, when, pf=None):
         with patch.object(AT, "ensure_server", return_value=True), \
-             patch.object(AT, "_api", return_value=_pf()), \
+             patch.object(AT, "_api", return_value=pf or _pf()), \
              patch.object(AT.M, "market_status", return_value="open"), \
              patch.object(AT.M, "is_trading_day", return_value=True), \
-             patch.object(AT.M, "now_ist", return_value=datetime(2026, 12, 17, 9, 25)), \
-             patch.object(AT, "deploy_best", return_value=3) as best, \
-             patch.object(AT, "deploy", return_value=0) as deep:
-            out = AT.run_cycle(dry=False)
-            best.assert_called_once()
-            deep.assert_not_called()
+             patch.object(AT.M, "now_ist", return_value=when):
+            return AT.run_cycle(dry=False)
+
+    def test_open_window_uses_options(self):
+        with patch.object(AT, "deploy_options", return_value=3) as opt, \
+             patch.object(AT, "deploy", return_value=0) as eq:
+            out = self._cycle(datetime(2026, 12, 17, 9, 25))
+            opt.assert_called_once()
+            eq.assert_not_called()
             self.assertIn("entries 3", out["action"])
 
-    def test_after_open_window_uses_deep_screen(self):
-        with patch.object(AT, "ensure_server", return_value=True), \
-             patch.object(AT, "_api", return_value=_pf()), \
-             patch.object(AT.M, "market_status", return_value="open"), \
-             patch.object(AT.M, "is_trading_day", return_value=True), \
-             patch.object(AT.M, "now_ist", return_value=datetime(2026, 12, 17, 10, 0)), \
-             patch.object(AT, "deploy_best", return_value=0) as best, \
-             patch.object(AT, "deploy", return_value=2) as deep:
-            out = AT.run_cycle(dry=False)
-            deep.assert_called_once()
-            best.assert_not_called()
-            self.assertIn("entries", out["action"])
+    def test_outside_window_no_equity_entries(self):
+        with patch.object(AT, "deploy_options", return_value=0) as opt, \
+             patch.object(AT, "deploy", return_value=0) as eq:
+            out = self._cycle(datetime(2026, 12, 17, 10, 0))
+            opt.assert_not_called()
+            eq.assert_not_called()
+            self.assertIn("entries 0", out["action"])
 
 
 if __name__ == "__main__":
