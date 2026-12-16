@@ -25,6 +25,8 @@ from pathlib import Path
 REPO = Path("/Users/lakshyalikhar/Downloads/bharat-market-lab-repo")
 URL_FILE = REPO / "data" / "live-url.txt"
 DOMAIN_FILE = REPO / "data" / "tunnel-domain.txt"
+PAGES_MARKER = REPO / "data" / "pages-proxy.enabled"
+PAGES_PROJECT = "bharat-market-lab"
 LOG_FILE = REPO / "data" / "watchdog.log"
 TUNNEL_LOG = REPO / "data" / "tunnel.err.log"
 LOCK_DIR = REPO / "data" / ".watchdog.lock"
@@ -66,6 +68,30 @@ def tunnel_urls():
 def latest_tunnel_url():
     urls = tunnel_urls()
     return urls[-1] if urls else ""
+
+
+def sync_pages_origin(origin):
+    """Point the Cloudflare Pages /api proxy at the current public origin.
+
+    Only runs when data/pages-proxy.enabled exists (created by
+    ops/deploy_pages.sh setups). The origin URL is a public tunnel address
+    already recorded in live-url.txt; it is never read from anywhere else.
+    Failures are logged and never block tunnel recovery.
+    """
+    if not origin or not PAGES_MARKER.exists():
+        return
+    npx = shutil.which("npx") or "/opt/homebrew/bin/npx"
+    env = dict(os.environ, WRANGLER_HIDE_BANNER="true")
+    try:
+        out = subprocess.run(
+            [npx, "-y", "wrangler@latest", "pages", "secret", "put",
+             "API_ORIGIN", "--project-name", PAGES_PROJECT],
+            input=origin.rstrip("/") + "\n", capture_output=True, text=True,
+            timeout=240, env=env,
+        )
+        log(f"pages origin sync {'ok' if out.returncode == 0 else 'FAILED'}: {origin}")
+    except Exception as exc:
+        log(f"pages origin sync failed ({origin}): {exc}")
 
 
 def kickstart(label):
@@ -147,6 +173,7 @@ def run():
             time.sleep(3)
             if http_code(target, 8) == "200":
                 log(f"LIVE {target}")
+                sync_pages_origin(target)
                 return 0
         log("named tunnel did not come up within ~3 minutes")
         return 1
@@ -167,6 +194,7 @@ def run():
                 except OSError:
                     pass
                 log(f"live URL updated to {cand}")
+                sync_pages_origin(cand)
             return 0
 
     log(f"public tunnel failing (recorded {recorded or 'none'}, "
@@ -197,6 +225,7 @@ def run():
             except OSError:
                 pass
             log(f"LIVE {new_url}")
+            sync_pages_origin(new_url)
             return 0
 
     log("tunnel restart did not come up within ~3 minutes")

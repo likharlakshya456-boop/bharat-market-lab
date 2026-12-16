@@ -184,24 +184,25 @@ authorization.
 - A provider 401 (Dhan) is shown as "needs re-authentication", cached for
   5 minutes, and never echoes provider credentials.
 
+## Cloudflare Pages — permanent live URL
 
-## Cloudflare Pages static mirror (permanent URL, static only)
+`https://bharat-market-lab.pages.dev/` is the permanent production URL.
+Cloudflare Pages serves the static `web/` assets plus a Pages Function
+(`functions/api/[[path]].js`) that proxies `/api/*` to this Mac's live
+server via the Cloudflare tunnel, so the full app — feeds, APIs, tools and
+browser-local watchlists/journal — is live at the permanent address. The
+proxy origin lives in the `API_ORIGIN` Pages secret (never in code);
+`ops/live_watchdog.py` re-syncs it automatically whenever the quick-tunnel
+URL changes (marker file `data/pages-proxy.enabled`). The Mac must be
+online for APIs to answer; when it is not, the function returns an honest
+502 JSON error and static pages still load.
 
-`https://bharat-market-lab.pages.dev/` is a permanent Cloudflare Pages
-deployment of the static `web/` assets (project `bharat-market-lab`, created
-with `wrangler pages project create bharat-market-lab --production-branch main
---force`; direct uploads, no Git integration). It is a **static mirror only**:
-Pages cannot run the Python server, so `/api/*` returns the landing HTML
-fallback and live market screens honestly show their offline/connecting
-states there. Browser-local tools (watchlists, journal, layout) still work,
-but their storage is per-origin and separate from the tunnel origin.
+Redeploy after publishing changes (`bash ops/deploy_pages.sh`): it builds a
+publish dir from `web/` + `functions/`, swaps in the landing page as
+`index.html` (matching the local `/` route), deploys, and syncs the
+`API_ORIGIN` secret from `data/live-url.txt` / `data/tunnel-domain.txt`.
+Requires a one-time `npx wrangler login`.
 
-Redeploy after publishing changes (publish copy's `index.html` is the landing
-page, matching the local `/` route):
-
-    PUB=$(mktemp -d) && cp -R web/. "$PUB"/ && cp web/landing.html "$PUB/index.html"
-    npx wrangler pages deploy "$PUB" --project-name bharat-market-lab --branch main
-
-The full live app (APIs, polling feeds) remains the Mac server behind the
-Cloudflare quick tunnel; a permanent full-app URL still requires a domain on
-the Cloudflare account plus a named tunnel (`setup_named_tunnel.sh`).
+A named tunnel on a real domain remains the simpler long-term origin (fixed
+address, no secret rotation); the proxy exists because that needs a domain
+on the account. Browser-local storage stays per-origin, as before.
