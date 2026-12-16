@@ -20,6 +20,7 @@
 html{scroll-behavior:smooth}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
+:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
 a{color:inherit}
 img{max-width:100%;display:block}
 .wrap{max-width:1180px;margin:0 auto;padding:0 26px}
@@ -98,7 +99,7 @@ h1 .thin{display:block;font-weight:600;color:var(--muted);letter-spacing:-1.4px}
 .bspark.down{color:var(--red)}
 .bspark svg{width:100%;height:34px;display:block;overflow:visible}
 .bnum{text-align:right;min-width:0}
-.bnum b{display:block;font:800 16.5px var(--mono);letter-spacing:-.6px;white-space:nowrap}
+.bnum b{display:block;font:800 17px var(--mono);letter-spacing:-.6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bnum span{display:block;font:700 10.5px var(--mono);margin-top:3px;white-space:nowrap}
 .bnum .up{color:var(--green-ink)}
 .bnum .down{color:var(--red-ink)}
@@ -132,7 +133,7 @@ h2 em{font-style:normal;color:var(--green)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:32px}
 .stat{background:#fff;border:1px solid var(--line);border-radius:13px;padding:16px 18px}
 .stat .k{font:700 9.5px var(--mono);letter-spacing:.9px;text-transform:uppercase;color:var(--soft)}
-.stat .v{font:800 27px/1.1 var(--mono);letter-spacing:-1.2px;margin-top:7px}
+.stat .v{font:800 27px/1.1 var(--mono);letter-spacing:-1.2px;margin-top:7px;font-variant-numeric:tabular-nums}
 .stat .s{font-size:11.5px;color:var(--soft);margin-top:5px;line-height:1.4}
 .stat.green{border-color:var(--green-200);background:linear-gradient(180deg,var(--green-100),#fff 60%)}
 .stat.green .v{color:var(--green)}
@@ -142,6 +143,9 @@ h2 em{font-style:normal;color:var(--green)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;transition:transform .2s ease,box-shadow .2s ease}
 .card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .card .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--indigo-100);color:var(--indigo);font:700 15px var(--mono);border:1px solid var(--indigo-200)}
+.card .ico svg{width:20px;height:20px;display:block}
+.srcrow a{color:inherit;text-decoration:none}
+.srcrow a:hover{color:var(--ink);text-decoration:underline}
 .card .ico.green{background:var(--green-100);color:var(--green-ink);border-color:var(--green-200)}
 .card h3{font-size:16.5px;margin:14px 0 6px;letter-spacing:-.3px}
 .card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
@@ -157,13 +161,18 @@ h2 em{font-style:normal;color:var(--green)}
 .order a:hover{background:#fff}
 .order a.last{color:var(--green-ink);background:var(--green-100);border-color:var(--green-200)}
 .order .sep{color:var(--soft);font-family:var(--mono);font-size:10px}
+.toolkit{margin-top:16px;padding-top:16px;border-top:1px dashed var(--line);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.toolkit .tk-label{font:700 9.5px var(--mono);letter-spacing:.9px;color:var(--soft);text-transform:uppercase;margin-right:4px}
+.toolkit a{display:inline-flex;gap:6px;align-items:center;text-decoration:none;font:700 11px var(--mono);color:var(--indigo-ink);background:var(--indigo-100);border:1px solid var(--indigo-200);border-radius:7px;padding:5px 9px}
+.toolkit a:hover{background:#fff}
+.toolkit a.tk-all{color:var(--green-ink);background:var(--green-100);border-color:var(--green-200)}
 
 /* sector heat */
 .heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:9px;margin-top:30px}
 .tile{display:block;border:1px solid var(--line);border-radius:11px;padding:10px 11px;text-decoration:none;background:#fff;min-width:0;transition:transform .18s ease,box-shadow .18s ease}
 .tile:hover{transform:translateY(-2px);box-shadow:0 12px 24px -16px rgba(18,33,26,.42)}
 .tile b{display:block;font:800 10px var(--mono);letter-spacing:.55px;text-transform:uppercase;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .tp{display:block;font:800 16px var(--mono);font-style:normal;letter-spacing:-.5px;margin-top:5px}
+.tile .tp{display:block;font:800 16px var(--mono);font-style:normal;letter-spacing:-.5px;margin-top:5px;font-variant-numeric:tabular-nums}
 .tile span{display:block;font:600 9.5px var(--mono);color:var(--soft);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile span em{font-style:normal;color:var(--soft);opacity:.75}
 .tile.up .tp{color:var(--green-ink)}
@@ -388,18 +397,20 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       <a class="txt" href="/features.html">Features</a>
       <a class="txt" href="/tour.html">Tour</a>
       <a class="txt" href="/automation.html">Automation</a>
+      <a class="txt" href="/tools.html">Tools</a>
       <a class="txt" href="/about.html">About</a>
       <a class="txt" href="/contact.html">Contact</a>
     </nav>
     <span class="pill" id="pill" title="NIFTY 50, same number as the terminal"><span class="dot"></span><span id="pill-txt">NIFTY ···</span></span>
     <a class="btn primary sm" href="/terminal.html">Terminal <span class="arrow">→</span></a>
-    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mobileNav" aria-label="Open navigation menu"><span aria-hidden="true">☰</span><span class="menu-label">Menu</span></button>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mobileNav" aria-label="Open navigation menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="menu-label">Menu</span></button>
   </div>
   <nav class="mobile-nav" id="mobileNav" aria-label="Mobile">
     <a href="/landing.html" aria-current="page">Home</a>
     <a href="/features.html">Features</a>
     <a href="/tour.html">Tour</a>
     <a href="/automation.html">Automation</a>
+    <a href="/tools.html">Tools</a>
     <a href="/about.html">About</a>
     <a href="/contact.html">Contact</a>
   </nav>
@@ -428,7 +439,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
         <div class="srcrow">
           <span>Upstox · NSE · Yahoo</span>
           <span>Public data, labelled</span>
-          <span class="ok">0 real orders</span>
+          <span><a href="/calendar.html">Session calendar · IST clock</a></span>
         </div>
       </div>
 
@@ -443,7 +454,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           <div class="brow off"><div class="bname"><b>SENSEX</b><span>BSE</span></div><div class="bspark flat"></div><div class="bnum"><b>—</b><span class="flat">connecting</span></div></div>
         </div>
         <div class="board-foot"><span>Watched names <b>≤ 2s</b></span><span id="board-age">fetching…</span></div>
-        <p class="board-note">Colour is direction, never decoration. If a feed is down the row says <b>feed offline</b> — no last-week guess, no invented sparkline.</p>
+        <p class="board-note">Colour shows direction only. A down feed says <b>feed offline</b> — no invented sparkline.</p>
       </div>
     </div>
 
@@ -542,7 +553,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       <div class="sec-head rv">
         <div class="sec-num">02 / THE PRODUCT</div>
         <h2>Everything a serious trader checks, <em>in one place.</em></h2>
-        <p class="sub">Ten pages, one server, zero clutter. Each page answers one question about the market, and every number is computed from public data on your own device.</p>
+        <p class="sub">One light theme, one server. Each screen answers one question about the market, and every number is computed from public data on your own device.</p>
       </div>
 
       <div class="stats">
@@ -554,13 +565,13 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
 
       <div class="grid3">
         <article class="card rv lift">
-          <div class="ico">≈</div>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></div>
           <h3>Live tape, India-first</h3>
           <p>Nifty, Bank Nifty and Sensex re-quoted every few seconds, with the full F&amp;O universe on a fast rotation. Watched names never go stale.</p>
           <div class="metric">INDEX + POSITIONS · ≤ 2s REFRESH</div>
         </article>
         <article class="card rv lift">
-          <div class="ico">⌁</div>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h16"/><path d="M4 16l5-4 4 4 7-8"/><path d="M14 8h6v6"/></svg></div>
           <h3>Structure, not noise</h3>
           <p>Order blocks, swing structure, gap zones and 5-minute bars turn the tape into levels you can actually plan around.</p>
           <div class="metric">SMART MONEY · SWING SCAN</div>
@@ -572,19 +583,19 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           <div class="metric">PAPER ENGINE · EXECUTION MANUAL_ONLY</div>
         </article>
         <article class="card rv lift">
-          <div class="ico">◎</div>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l9 5-9 5-9-5 9-5Z"/><path d="M3 13l9 5 9-5"/></svg></div>
           <h3>Options without the fog</h3>
           <p>Chain with PCR, Max Pain, OI concentration and strike ladders, so the option market speaks in plain language.</p>
           <div class="metric">OPTION LAB · WEEKLY EXPIRY AWARE</div>
         </article>
         <article class="card rv lift">
-          <div class="ico">▦</div>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></div>
           <h3>Sector rotation map</h3>
           <p>See which sectors lead and lag the index in real time, and whether a move is broad or driven by a handful of names.</p>
           <div class="metric">SECTOR MAP · RELATIVE STRENGTH</div>
         </article>
         <article class="card rv lift">
-          <div class="ico">◍</div>
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.6 2.3 3.9 5.2 3.9 8.5s-1.3 6.2-3.9 8.5c-2.6-2.3-3.9-5.2-3.9-8.5S9.4 5.8 12 3.5Z"/></svg></div>
           <h3>Global context on tap</h3>
           <p>US futures, Asian indices, Brent, gold, VIX and the dollar, scored into a single risk-on / risk-off read for Indian equities.</p>
           <div class="metric">25 INSTRUMENTS · IMPACT SCORE</div>
@@ -602,6 +613,16 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
         <a href="/global.html">05 Global</a><span class="sep">→</span>
         <a class="last" href="/lab.html">06 Lab</a>
       </div>
+      <div class="toolkit rv">
+        <span class="tk-label">Explore the toolkit · on this device</span>
+        <a href="/calendar.html">Calendar</a>
+        <a href="/watchlists.html">Watchlists</a>
+        <a href="/replay.html">Replay</a>
+        <a href="/journal.html">Journal</a>
+        <a href="/glossary.html">Glossary</a>
+        <a href="/providers.html">Providers</a>
+        <a class="tk-all" href="/tools.html">All tools →</a>
+      </div>
     </div>
   </section>
 
@@ -611,7 +632,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       <div class="sec-head rv">
         <div class="sec-num">03 / THE TOUR</div>
         <h2>Eight screens. Click any shot <em>to enlarge.</em></h2>
-        <p class="sub">Real screenshots of the running terminal, captured from the live server. Not mock-ups.</p>
+        <p class="sub">Real screenshots of the running terminal, captured 16 Dec 2026 from the live server — the values shown are that moment's, not current quotes. Not mock-ups.</p>
       </div>
 
       <div class="gal" id="gal">
@@ -754,7 +775,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       <div>
         <div class="sec-num" style="color:var(--green)">05 / DATA HONESTY</div>
         <h2>No fabricated numbers. <em>Ever.</em></h2>
-        <p>Markets software is easy to fake and hard to trust. This terminal is built the other way: every tile shows where its number came from, how old it is, and says "down" instead of showing a guess. Paper results are labelled as paper. Nothing claims to be profitable.</p>
+        <p>Markets software is easy to fake and hard to trust. This terminal is built the other way: every tile shows where its number came from and how old it is, and says "down" instead of showing a guess.</p>
         <div class="bookcard" id="book" aria-live="polite">
           <div class="bh"><span>Paper book · live</span><span class="paper">PAPER</span></div>
           <p>Loading the paper book from this machine…</p>
@@ -810,6 +831,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           <li><a href="/tour.html">Screenshot tour</a></li>
           <li><a href="/automation.html">Daily automation</a></li>
           <li><a href="/terminal.html">Open terminal</a></li>
+          <li><a href="/tools.html">Market tools</a></li>
         </ul>
       </div>
       <div>

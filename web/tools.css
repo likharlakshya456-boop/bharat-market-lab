@@ -18,6 +18,9 @@
 .tool-card h2,.tool-card h3{font:800 14px/1.25 var(--sans);color:var(--ink);margin:0 0 4px;letter-spacing:-.15px}
 .tool-card .sub{color:var(--soft);font-size:12px;line-height:1.5;margin:0 0 12px}
 .tool-card.pad0{padding:0;overflow:hidden}
+.ticon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--forest-100);color:var(--forest);border:1px solid var(--forest-200);margin-bottom:11px}
+.ticon svg{width:19px;height:19px;display:block}
+a.tool-card:hover{border-color:var(--forest-200);box-shadow:var(--shadow)}
 .tool-card.pad0 h2,.tool-card.pad0 h3{padding:14px 18px 0;margin-bottom:4px}
 .tool-card.pad0 .sub{padding:0 18px}
 .tool-note{font-size:11.5px;line-height:1.55;color:var(--soft);margin:10px 0 0}
@@ -28,7 +31,7 @@
 .tool-banner.bad{border-color:var(--red-200);background:var(--red-100);color:var(--red-ink)}
 .tbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 12px;font:700 12px var(--sans);cursor:pointer;text-decoration:none;min-height:36px}
 .tbtn:hover{border-color:var(--forest-200);background:var(--forest-100)}
-.tbtn:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
+.tbtn:focus-visible,.tool-nav a:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
 .tbtn.primary{background:var(--forest);border-color:var(--forest);color:#fff}
 .tbtn.primary:hover{background:var(--forest-2);border-color:var(--forest-2)}
 .tbtn.ghost{background:transparent}

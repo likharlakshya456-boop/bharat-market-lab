@@ -34,8 +34,8 @@
             '<span class="mark">₹</span>' +
             '<span><b>BHARAT <span>MARKET LAB</span></b><small>NSE · BSE · India-first research</small></span>' +
           "</a>" +
-          '<button class="site-burger" type="button" aria-label="Menu" aria-expanded="false">☰</button>' +
-          '<nav class="site-nav" aria-label="Site">' + nav + "</nav>" +
+          '<button class="site-burger" type="button" aria-controls="site-nav" aria-label="Menu" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' +
+          '<nav class="site-nav" id="site-nav" aria-label="Site">' + nav + "</nav>" +
           '<span class="site-live" id="site-live" title="Live NIFTY 50 from this machine&#39;s feed"><span class="dot"></span><span id="site-live-txt">NIFTY ···</span></span>' +
           '<a class="btn primary sm" href="/terminal.html">Terminal <span class="arrow">→</span></a>' +
         "</div>" +
@@ -43,9 +43,19 @@
     ));
     var burger = host.querySelector(".site-burger");
     var menu = host.querySelector(".site-nav");
-    burger.addEventListener("click", function () {
-      var open = menu.classList.toggle("open");
+    function setMenu(open) {
+      menu.classList.toggle("open", open);
       burger.setAttribute("aria-expanded", open ? "true" : "false");
+      burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    }
+    burger.addEventListener("click", function () {
+      setMenu(!menu.classList.contains("open"));
+    });
+    menu.addEventListener("click", function (e) {
+      if (e.target.closest("a")) setMenu(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && menu.classList.contains("open")) { setMenu(false); burger.focus(); }
     });
   }
 
