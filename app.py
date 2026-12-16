@@ -53,6 +53,29 @@ PORT = int(os.environ.get("PORT", 8810))
 _C = {}
 
 
+def _load_env_file(path=None):
+    """Load simple KEY=VALUE lines from .env (never overriding real env).
+
+    Secrets stay in the gitignored .env; nothing is logged or echoed.
+    """
+    p = Path(path) if path else Path(__file__).resolve().parent / ".env"
+    try:
+        lines = p.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        key, val = key.strip(), val.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = val
+
+
+_load_env_file()
+
+
 def cached(key, secs, fn):
     if key in _C and time.time() - _C[key][0] < secs:
         return _C[key][1]

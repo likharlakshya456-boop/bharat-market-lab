@@ -91,3 +91,111 @@
 .up { color: var(--up); }
 .down { color: var(--down); }
 .flat { color: var(--flat); }
+
+/* ---------- dark theme ----------
+   Same meanings, remapped for a dark ground: brand greens and the crimson
+   accent lighten for contrast, while data green/red/amber stay clearly
+   brighter than any decoration. Only values change; every rule above still
+   applies. Set with <html data-theme="dark"> by /theme.js. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0E1411;
+  --panel: #141C17;
+  --panel-2: #111813;
+  --ink: #E9EFEA;
+  --muted: #B4C0B8;
+  --soft: #93A29A;
+  --line: #29352D;
+  --line2: #202A23;
+
+  --forest: #2E9770;
+  --forest-ink: #8FD9AE;
+  --forest-2: #37A87D;
+  --forest-3: #1E5C44;
+  --forest-dark: #07160F;
+  --forest-100: #12281E;
+  --forest-200: #1F4632;
+
+  --crimson: #E0606F;
+  --crimson-ink: #F2A2AA;
+  --crimson-100: #2A1418;
+  --crimson-200: #4A2228;
+
+  --green: #3FBE7F;
+  --red: #F0697B;
+  --amber: #E9A23F;
+  --green-ink: #7FD9A8;
+  --red-ink: #F59AA6;
+  --amber-ink: #F0C080;
+  --green-100: #12261B;
+  --green-200: #1E4230;
+  --red-100: #2A1519;
+  --red-200: #4A2229;
+  --amber-100: #2A2011;
+  --amber-200: #4A3A1C;
+
+  --shadow: 0 20px 50px -24px rgba(0, 0, 0, .6);
+  --shadow-lg: 0 30px 70px -34px rgba(0, 0, 0, .7);
+}
+
+/* Components that hard-code white/ivory surfaces in the landing and site
+   pages are remapped here so the dark theme stays one coherent system. */
+[data-theme="dark"] .top,
+[data-theme="dark"] .site-top { background: rgba(14, 20, 17, .92); }
+[data-theme="dark"] .top nav a.txt:hover,
+[data-theme="dark"] .top nav a.txt[aria-current],
+[data-theme="dark"] .pill,
+[data-theme="dark"] .btn.ghost,
+[data-theme="dark"] .menu-btn,
+[data-theme="dark"] .mobile-nav a,
+[data-theme="dark"] .kicker,
+[data-theme="dark"] .strip,
+[data-theme="dark"] .stat,
+[data-theme="dark"] .tile,
+[data-theme="dark"] .sector-drawer,
+[data-theme="dark"] .sd-close,
+[data-theme="dark"] .walk,
+[data-theme="dark"] .walk-tab.is-on,
+[data-theme="dark"] .fit-card,
+[data-theme="dark"] .shot,
+[data-theme="dark"] .check,
+[data-theme="dark"] .bookcard,
+[data-theme="dark"] .fresh span,
+[data-theme="dark"] dialog,
+[data-theme="dark"] .site-live,
+[data-theme="dark"] .site-burger,
+[data-theme="dark"] .ticker,
+[data-theme="dark"] .table-wrap,
+[data-theme="dark"] .shot-card,
+[data-theme="dark"] dialog.lb,
+[data-theme="dark"] .form,
+[data-theme="dark"] .field input,
+[data-theme="dark"] .field textarea,
+[data-theme="dark"] .order a,
+[data-theme="dark"] .toolkit a { background: var(--panel); color: var(--ink); }
+[data-theme="dark"] .band { background: linear-gradient(180deg, #10170F, var(--bg)); }
+[data-theme="dark"] footer,
+[data-theme="dark"] .site-foot { background: #101711; }
+[data-theme="dark"] .gcard { background: linear-gradient(180deg, #121A15, #141C17); }
+[data-theme="dark"] .gcard img { background: #0B110D; }
+[data-theme="dark"] .walk-tab { background: var(--panel-2); }
+[data-theme="dark"] dialog::backdrop { background: rgba(0, 0, 0, .62); }
+[data-theme="dark"] .hero { background:
+  radial-gradient(900px 420px at 88% -12%, rgba(46, 151, 112, .16), transparent 62%),
+  radial-gradient(760px 440px at -8% 112%, rgba(224, 96, 111, .10), transparent 62%); }
+
+/* Pages that hard-code #F7F8F4/#12211A on html,body in an inline <style>
+   loaded after palette.css (terminal, sector map, lab, smart money, control).
+   The attribute selector carries higher specificity, so the ground flips in
+   dark mode without touching light mode or any chart library. */
+[data-theme="dark"] html,
+[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
+[data-theme="dark"] .command { background: var(--bg); color: var(--ink); }
+[data-theme="dark"] .app-foot { background: #101711; color: var(--soft); }
+
+/* ---------- theme toggle (injected by /theme.js) ---------- */
+.theme-toggle{position:fixed;right:14px;bottom:14px;z-index:140;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:grid;place-items:center;box-shadow:var(--shadow);padding:0;line-height:0}
+.theme-toggle:hover{border-color:var(--forest)}
+.theme-toggle:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
+@media(max-width:640px){.theme-toggle{right:10px;bottom:10px;width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){.theme-toggle{transition:none}}
