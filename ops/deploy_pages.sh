@@ -31,6 +31,23 @@ mkdir -p "$PUB/functions/api"
 cp "functions/api/[[path]].js" "$PUB/functions/api/[[path]].js"
 cp web/landing.html "$PUB/index.html"
 
+# Static paper-book snapshot: a quick-tunnel origin cannot be reached by Pages
+# Functions (verified 530), so the trades page falls back to this file with an
+# explicit "snapshot" label rather than showing no trades at all.
+python3 - "$PUB/paper-book.json" <<'PY'
+import json, sys, time
+from pathlib import Path
+src = Path("data/paper_portfolio.json")
+out = Path(sys.argv[1])
+try:
+    book = json.loads(src.read_text())
+except Exception:
+    book = {"positions": [], "closed_trades": [], "initial_capital": 0, "cash": 0}
+out.write_text(json.dumps({"generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                           "time_basis": "deploy_time_snapshot",
+                           "portfolio": book}, indent=2))
+PY
+
 # Indexing policy: staging/preview stays noindex until the owner launches on a
 # real domain (SEO_INDEXABLE=1 + PUBLIC_SITE_URL at that point).
 SITE_URL="${PUBLIC_SITE_URL:-https://bharat-market-lab.pages.dev}"
@@ -56,7 +73,7 @@ HDR
 {
   echo '<?xml version="1.0" encoding="UTF-8"?>'
   echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-  for p in / /terminal.html /tools.html /calendar.html /watchlists.html /replay.html /journal.html /glossary.html /providers.html /features.html /tour.html /about.html /contact.html; do
+  for p in / /terminal.html /tools.html /calendar.html /watchlists.html /replay.html /journal.html /trades.html /glossary.html /providers.html /features.html /tour.html /about.html /contact.html; do
     echo "  <url><loc>${SITE_URL}${p}</loc></url>"
   done
   echo '</urlset>'

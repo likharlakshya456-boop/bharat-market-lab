@@ -11,6 +11,7 @@
     ["tour", "/tour.html", "Tour"],
     ["automation", "/automation.html", "Automation"],
     ["tools", "/tools.html", "Tools"],
+    ["trades", "/trades.html", "Trades"],
     ["about", "/about.html", "About"],
     ["contact", "/contact.html", "Contact"]
   ];
