@@ -3,8 +3,9 @@
 Runs on market time (IST) and:
   1. Ensures the local server is up.
   2. Manages exits: closes any open position that has hit its structural stop or target.
-  3. Deploys the FULL account as equal notional across names that pass the deep screen
-     (deep_screen.py) — no leverage: available = equity - already-deployed notional.
+  3. Deploys available capital across names that pass the deep screen, capped by
+     per-trade (0.5%) and total (3%) stop-risk budgets so a wide stop cannot
+     risk an outsized slice of the account.
   4. Flattens everything at 15:15 IST so each day starts clean.
 
 Paper only. It never touches Dhan or places a real order.
@@ -38,6 +39,8 @@ VENV_PY = "/Users/lakshyalikhar/Downloads/bharat-market-lab-main/.venv/bin/pytho
 
 # tunables
 MIN_SCORE = 55.0          # deep-screen quality bar
+MAX_RISK_PCT_PER_TRADE = 0.5   # cap Rs risk on any single position at 0.5% of equity
+MAX_TOTAL_RISK_PCT = 3.0       # cap Rs risk across all open positions at 3% of equity
 MAX_NAMES = 25            # never spread across more than this many names per day
 REDEPLOY_MIN = 5000.0     # don't bother deploying less than this (Rs)
 EOD_FLATTEN = (15, 15)    # 15:15 IST flatten
@@ -169,6 +172,17 @@ def deploy(pf: dict, dry: bool) -> int:
         log(f"deploy: budget Rs{budget:,.0f} below Rs{REDEPLOY_MIN:,.0f} — full capital already deployed")
         return 0
 
+    # Risk budgets: equal notional alone is unsafe — a 3.2%-wide stop risks 3x a
+    # 1%-wide stop for the same notional. Cap per-trade and aggregate stop risk.
+    per_trade_risk_budget = equity * MAX_RISK_PCT_PER_TRADE / 100.0
+    open_risk = sum(risk_of(p) for p in pf.get("positions", []))
+    total_risk_left = max(0.0, equity * MAX_TOTAL_RISK_PCT / 100.0 - open_risk)
+    if total_risk_left < 100:
+        # A separate, small threshold: the notional REDEPLOY_MIN (Rs5,000) is
+        # larger than the entire 3% risk budget (Rs3,000) and must not be reused here.
+        log(f"deploy: risk budget exhausted (open Rs{open_risk:,.0f})")
+        return 0
+
     open_syms = {p["sym"] for p in pf.get("positions", [])}
     today = M.now_ist().date().isoformat()
     traded_today = {c.get("sym") for c in pf.get("closed_trades", [])
@@ -186,10 +200,18 @@ def deploy(pf: dict, dry: bool) -> int:
 
     placed = 0
     for a in cands:
-        qty = int(notional_each // float(a["entry"]))
+        entry = float(a["entry"])
+        qty = int(notional_each // entry)
+        # Cap by stop risk: never let one wide-stop name risk more than the
+        # per-trade budget or eat more than the remaining total budget.
+        risk_per_share = abs(entry - float(a.get("stop") or entry))
+        if risk_per_share > 0:
+            risk_cap = min(per_trade_risk_budget, total_risk_left)
+            qty = min(qty, int(risk_cap // risk_per_share))
         if qty < 1:
-            log(f"  skip {a['sym']}: Rs{notional_each:,.0f} cannot fund one share at {a['entry']}")
+            log(f"  skip {a['sym']}: budget/risk cap funds no share at {a['entry']}")
             continue
+        total_risk_left -= qty * risk_per_share
         if dry:
             log(f"  DRY PLACE {a['sym']} {a['side']} qty {qty} entry {a['entry']} sl {a['stop']} tgt {a['target']} score {a['score']}")
             placed += 1

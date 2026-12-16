@@ -18,7 +18,8 @@ import urllib.request
 MIN_TURNOVER_CR = 5.0      # live turnover (cr) — only names with real volume right now
 MIN_PRICE = 30.0           # no penny stocks; tick noise dominates sub-30
 MIN_FFMC_CR = 500.0        # free-float mcap floor (cr) — tradeable size, no manipulation
-MAX_ABS_PCT = 12.0         # avoid buying a +19% circuit / shorting a -19% floor
+MAX_ABS_PCT = 8.0          # extended moves mean-revert: the -11.2% short that lost the
+                           # most in the first paper book was let in by the old 12% cap
 MIN_MOVE_PCT = 0.6         # needs a real move to be an intraday signal
 MIN_RR = 2.0               # structural reward:risk
 MIN_ATR_PCT = 0.0035       # needs some range or stops are noise
@@ -185,7 +186,11 @@ def analyse_row(r):
     score = 0.0
     score += min(turnover / 50.0, 1.0) * 20          # liquidity up to 20
     score += min(math.log10(max(ffmc, 1)) / 4, 1.0) * 10  # size up to 10
-    score += min(abs(pct) / 6.0, 1.0) * 15           # momentum up to 15
+    # Momentum peaks around a moderate 4% move and FADES beyond it. The old
+    # formula saturated at 6%, so a -11.2% extension scored the full 15 points
+    # and topped the book — then stopped out. Reward participation, not exhaustion.
+    move = abs(pct)
+    score += (move / 4.0 * 15.0) if move <= 4.0 else max(0.0, 15.0 - (move - 4.0) * 4.0)
     # structure quality
     if struct_type in ("CHoCH", "BOS"):
         score += 12
