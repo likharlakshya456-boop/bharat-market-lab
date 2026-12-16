@@ -183,3 +183,25 @@ authorization.
   free terminal usable.
 - A provider 401 (Dhan) is shown as "needs re-authentication", cached for
   5 minutes, and never echoes provider credentials.
+
+
+## Cloudflare Pages static mirror (permanent URL, static only)
+
+`https://bharat-market-lab.pages.dev/` is a permanent Cloudflare Pages
+deployment of the static `web/` assets (project `bharat-market-lab`, created
+with `wrangler pages project create bharat-market-lab --production-branch main
+--force`; direct uploads, no Git integration). It is a **static mirror only**:
+Pages cannot run the Python server, so `/api/*` returns the landing HTML
+fallback and live market screens honestly show their offline/connecting
+states there. Browser-local tools (watchlists, journal, layout) still work,
+but their storage is per-origin and separate from the tunnel origin.
+
+Redeploy after publishing changes (publish copy's `index.html` is the landing
+page, matching the local `/` route):
+
+    PUB=$(mktemp -d) && cp -R web/. "$PUB"/ && cp web/landing.html "$PUB/index.html"
+    npx wrangler pages deploy "$PUB" --project-name bharat-market-lab --branch main
+
+The full live app (APIs, polling feeds) remains the Mac server behind the
+Cloudflare quick tunnel; a permanent full-app URL still requires a domain on
+the Cloudflare account plus a named tunnel (`setup_named_tunnel.sh`).
