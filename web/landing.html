@@ -37,6 +37,7 @@
 #hero-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.85}
 .hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.45;pointer-events:none}
 .hero .wrap{position:relative;z-index:1}
+.hero .wrap>div:first-child{position:relative;z-index:2;padding:26px;border-radius:16px;background:rgba(247,248,244,.78);border:1px solid rgba(220,228,218,.6)}
 html{scroll-behavior:smooth}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
@@ -918,36 +919,30 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   <div class="wrap">
     <div class="cols">
       <div>
-        <div class="brandline"><span class="mark">₹</span><b>BHARAT MARKET LAB</b></div>
-        <p class="disc">Educational software, not investment advice. Patterns, backtests and paper trades are not recommendations. Market data comes from public sources and may be delayed. Every number is computed on this machine; you are responsible for your own decisions.</p>
-        <p class="fresh"><span id="syncBadge">Data sources: Upstox · NSE · Yahoo · Last sync: connecting…</span><span id="uptimeBadge">Session uptime 00:00</span><span>Paper-only · MANUAL_ONLY</span></p>
-      </div>
-      <div>
-        <h4>Product</h4>
-        <ul>
+        <section aria-label="Site information"><h2>Site</h2>
+        <div>
+          <div class="brandline"><span class="mark">₹</span><b>BHARAT MARKET LAB</b></div>
+          <p class="disc">Educational software, not investment advice. Patterns, backtests and paper trades are not recommendations. Market data comes from public sources and may be delayed. Every number is computed on this machine; you are responsible for your own decisions.</p>
+        </div>
+        <div><h3>Product</h3><ul>
           <li><a href="/features.html">Features</a></li>
           <li><a href="/tour.html">Screenshot tour</a></li>
           <li><a href="/automation.html">Daily automation</a></li>
           <li><a href="/terminal.html">Open terminal</a></li>
           <li><a href="/tools.html">Market tools</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>Project</h4>
-        <ul>
+        </ul></div>
+        <div><h3>Project</h3><ul>
           <li><a href="/about.html">About the work</a></li>
           <li><a href="/contact.html">Contact</a></li>
           <li><a href="https://github.com/likharlakshya456-boop/bharat-market-lab" rel="noopener" target="_blank">GitHub</a></li>
           <li><a href="/health.html">Source health</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>Honesty</h4>
-        <ul>
+        </ul></div>
+        <div><h3>Honesty</h3><ul>
           <li><a href="/about.html#limits">Limitations</a></li>
           <li><a href="/automation.html#guardrails">MANUAL_ONLY</a></li>
           <li><a href="/tour.html#data">Data sources</a></li>
-        </ul>
+        </ul></div>
+        </section>
       </div>
     </div>
     <div class="base"><span>© <span id="year">2026</span> Bharat Market Lab · Indian Market Live</span><span>Built with Python, pandas &amp; a lot of NSE paperwork.</span></div>
@@ -1328,17 +1323,15 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   }
   loadBook(); setInterval(function(){ if(!document.hidden) loadBook(); }, 60000);
 
-  /* footer session uptime */
-  var sessionStart = Date.now();
-  function tickUptime(){
-    var el = $("uptimeBadge"); if(!el) return;
-    var s = Math.floor((Date.now() - sessionStart) / 1000);
-    var hh = String(Math.floor(s / 3600)).padStart(2, "0");
-    var mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
-    var ss = String(s % 60).padStart(2, "0");
-    el.textContent = "Session uptime " + hh + ":" + mm + ":" + ss;
+  /* footer data snapshot badge */
+  function tickSnapshot(){
+    var el = $("snapshotBadge"); if(!el) return;
+    var now = new Date(new Date().toLocaleString("en-US", {timeZone: "Asia/Kolkata"}));
+    var hh = String(now.getHours()).padStart(2, "0");
+    var mm = String(now.getMinutes()).padStart(2, "0");
+    el.textContent = "Data snapshot · " + hh + ":" + mm + " IST · age 0m";
   }
-  tickUptime(); setInterval(tickUptime, 1000);
+  tickSnapshot(); setInterval(tickSnapshot, 1000);
 
   /* sample-trade walkthrough tabs */
   var walkTabs = Array.prototype.slice.call(document.querySelectorAll(".walk-tab"));

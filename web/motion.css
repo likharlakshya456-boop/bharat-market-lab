@@ -33,7 +33,7 @@ html.bml-motion .sec-head.rv { transition-duration: .3s; }
 
 /* marquee strip */
 .marquee { overflow: hidden; }
-.marquee .mq-track { display: flex; gap: 34px; width: max-content; animation: bml-marquee 28s linear infinite; }
+.marquee .mq-track { display: flex; gap: 34px; width: max-content; padding-left: 12px; animation: bml-marquee 28s linear infinite; }
 .marquee:hover .mq-track { animation-play-state: paused; }
 
 /* scroll progress bar */

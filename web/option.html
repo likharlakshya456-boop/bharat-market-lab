@@ -42,7 +42,7 @@
   .olab-warn{font-size:11px;line-height:1.5;color:var(--crimson);background:var(--red-100);border:1px solid var(--red-100);border-radius:8px;padding:8px 10px;margin-bottom:10px}
   .olab-warn b{font-weight:800}
   .olab-sub{font-size:10px;color:var(--soft);line-height:1.45;margin-top:3px}
-  .olab-flag{display:inline-block;font:700 8.5px "JetBrains Mono",monospace;letter-spacing:.02em;color:var(--caution-text);background:var(--amber-100);border:1px solid var(--amber-100);border-radius:3px;padding:0 3px;margin-left:2px;vertical-align:1px}
+  .olab-flag{display:inline-block;font:700 9px "JetBrains Mono",monospace;letter-spacing:.02em;color:var(--caution-text);background:var(--amber-100);border:1px solid var(--amber-100);border-radius:3px;padding:0 4px;margin-left:2px;vertical-align:1px;min-width:16px;text-align:center}
   .olab-note{font-size:10px;color:var(--soft);line-height:1.5;margin-top:8px}
   .olab-details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:14px;font-size:11px;color:var(--muted);line-height:1.55}
   .olab-details summary{cursor:pointer;font-weight:700;color:var(--ink)}
@@ -186,11 +186,11 @@ function olLtp(v, below, intrinsic, ivInvalid, ivRaw) {
   let flags = '';
   if (below) {
     flags += ' <span class="olab-flag" title="Provider premium is below intrinsic value ₹' +
-      olNum(intrinsic, 2) + ' — flagged, not adjusted. Do not trade off an impossible print.">below intrinsic</span>';
+      olNum(intrinsic, 2) + ' — flagged, not adjusted. Do not trade off an impossible print.">⚠</span>';
   }
   if (ivInvalid) {
     flags += ' <span class="olab-flag" title="Provider IV missing/zero (raw: ' +
-      String(ivRaw) + ') — Greeks not computed">IV n/a</span>';
+      String(ivRaw) + ') — Greeks not computed">⚠</span>';
   }
   return price + flags;
 }
