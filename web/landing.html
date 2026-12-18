@@ -383,6 +383,17 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   .mobile-nav{grid-template-columns:1fr;gap:6px}
   .hero .wrap>div:first-child{padding:14px}
 }
+@media(max-width:700px){
+  /* Hero: index board first, then headline on narrow screens */
+  .hero .wrap{grid-template-columns:1fr;gap:30px}
+  .hero .wrap>div:first-child{order:2}
+  .hero .wrap>div:last-child{order:1}
+  .hero{padding-top:40px}
+  /* Tap targets ≥44px on mobile */
+  a,button,select{display:inline-block;min-height:44px}
+  /* Wide tables scroll horizontally instead of shrinking type */
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
 </style>
 </head>
 <body>

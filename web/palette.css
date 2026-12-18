@@ -247,3 +247,14 @@
   border: 0;
   white-space: nowrap;
 }
+
+/* ---------- mobile shared (all pages) ---------- */
+@media(max-width:700px){
+  /* Tap targets ≥44px */
+  a,button,select{display:inline-block;min-height:44px}
+  /* Wide tables scroll horizontally instead of shrinking type */
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  /* No horizontal page scroll */
+  html{overflow-x:hidden}
+  body{overflow-x:hidden}
+}
