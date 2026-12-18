@@ -4,6 +4,7 @@ Run ./run.sh, then open http://localhost:8810.
 
 Two data engines run side by side: sm/ (the Smart Money tape) and sx/ (the Sector Map)."""
 import gzip
+import hashlib
 import hmac
 import json
 import os
@@ -128,13 +129,33 @@ def send_json(handler, obj, code=200, cookie=None, cache="no-store"):
     compressed = len(body) > 1024 and "gzip" in accept.lower()
     if compressed:
         body = gzip.compress(body, 6)
+
+    # Strong ETag from the body hash; honour If-None-Match → 304 (no body).
+    etag = '"' + hashlib.sha256(body).hexdigest() + '"'
+    inm = (getattr(handler, "headers", {}) or {}).get("If-None-Match", "")
+    if inm and inm.strip('"') == etag.strip('"'):
+        try:
+            handler.send_response(304)
+            handler.send_header("Content-Type", "application/json")
+            handler.send_header("Cache-Control", cache)
+            handler.send_header("ETag", etag)
+            handler.send_header("Vary", "Accept-Encoding")
+            handler.send_header("Content-Length", "0")
+            if cookie:
+                handler.send_header("Set-Cookie", cookie)
+            handler.end_headers()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            handler.close_connection = True
+        return
+
     try:
         handler.send_response(code)
         handler.send_header("Content-Type", "application/json")
         handler.send_header("Cache-Control", cache)
+        handler.send_header("ETag", etag)
+        handler.send_header("Vary", "Accept-Encoding")
         if compressed:
             handler.send_header("Content-Encoding", "gzip")
-            handler.send_header("Vary", "Accept-Encoding")
         handler.send_header("Content-Length", str(len(body)))
         if cookie:
             handler.send_header("Set-Cookie", cookie)
@@ -984,7 +1005,14 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(LV.journal())
             # Sector Map
             if u.path == "/api/status":
-                return self.send_json({"ready": bool(L.S["indices"]) and bool(U.U["cls"]), "progress": U.U["progress"], "time": L.S["time"],
+                p = F.pulse()
+                age = p.get("age")
+                age_state = p.get("age_state", "unknown")
+                if age is None:
+                    age_state = "unknown"
+                return self.send_json({"ready": bool(L.S["indices"]) and bool(U.U["cls"]), "progress": U.U["progress"],
+                                       "time": L.S["time"], "snapshot_time": L.S["time"],
+                                       "age_seconds": age, "age_state": age_state,
                                        "classified": len(U.U["cls"]), "history": len(U.U["hist"])})
             # Venue calendar / session clock. Reads the cached NSE holiday list only;
             # no provider call and no guessed holiday.
