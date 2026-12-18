@@ -39,6 +39,11 @@ def main() -> int:
             except (OSError, UnicodeError):
                 continue
             for m in HEX_RE.finditer(text):
+                # theme-color meta requires a hex value by HTML spec; exempt.
+                start = max(0, m.start() - 60)
+                before_hex = text[start:m.start()]
+                if 'name="theme-color"' in before_hex or "name='theme-color'" in before_hex:
+                    continue
                 violations.append(f"{p.relative_to(ROOT)}:{m.start()}: {m.group(0)}")
 
     if violations:
