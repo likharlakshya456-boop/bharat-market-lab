@@ -8,6 +8,8 @@ import hashlib
 import hmac
 import json
 import os
+import re
+import secrets
 import threading
 import time
 from datetime import datetime, timezone, timedelta
@@ -225,6 +227,84 @@ def alert_access(handler, user_row):
     expected = AL.admin_token()
     got = (handler.headers.get(ALERT_TOKEN_HEADER) or "").strip()
     return bool(expected and got and hmac.compare_digest(expected, got))
+
+
+# ---------- public email signup (double opt-in, rate limited) ----------
+
+_EMAIL_RE = re.compile(r"^[\w.+-]+@[\w-]+\.[\w.]+$")
+_SIGNUPS_FILE = ROOT / "data" / "alerts_signups.json"
+
+# in-memory rate limit: ip -> [timestamps], email -> [timestamps]
+_RATE_LIMITS = {"ip": {}, "email": {}}
+_RATE_WINDOW_S = 3600          # 1 hour window
+_RATE_MAX_PER_WINDOW = 3       # max submits per window
+_TIMING_FLOOR_S = 5            # min seconds between submits from same ip
+_LAST_SUBMIT = {}              # ip -> last submit timestamp
+
+
+def _load_signups() -> dict:
+    try:
+        return json.loads(_SIGNUPS_FILE.read_text())
+    except Exception:
+        return {"signups": []}
+
+
+def _save_signups(data: dict) -> None:
+    _SIGNUPS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    _SIGNUPS_FILE.write_text(json.dumps(data, indent=1))
+
+
+def _find_signup(email: str) -> dict | None:
+    for s in _load_signups().get("signups", []):
+        if s.get("email", "").lower() == email.lower():
+            return s
+    return None
+
+
+def _rate_ok(ip: str, email: str) -> tuple[bool, str]:
+    now = time.time()
+    cutoff = now - _RATE_WINDOW_S
+
+    # per-IP window
+    ip_times = [t for t in _RATE_LIMITS["ip"].get(ip, []) if t > cutoff]
+    if len(ip_times) >= _RATE_MAX_PER_WINDOW:
+        return False, "Too many signup attempts. Please try again later."
+
+    # per-email window
+    email_times = [t for t in _RATE_LIMITS["email"].get(email, []) if t > cutoff]
+    if email_times:
+        return False, "An invitation for this email already exists. Check your inbox."
+
+    # timing floor
+    last = _LAST_SUBMIT.get(ip, 0)
+    if now - last < _TIMING_FLOOR_S:
+        return False, "Please wait a moment before submitting again."
+
+    return True, ""
+
+
+def _record_rate(ip: str, email: str) -> None:
+    now = time.time()
+    _RATE_LIMITS["ip"].setdefault(ip, []).append(now)
+    _RATE_LIMITS["email"].setdefault(email, []).append(now)
+    _LAST_SUBMIT[ip] = now
+
+
+def _make_token() -> str:
+    return secrets.token_urlsafe(24)
+
+
+def _client_ip(handler) -> str:
+    # X-Real-IP / X-Forwarded-For when behind a proxy; otherwise direct.
+    for h in ("X-Real-IP", "X-Forwarded-For"):
+        v = (handler.headers.get(h) or "").strip()
+        if v:
+            return v.split(",")[0].strip()
+    return getattr(handler.client_connection, "getpeername", lambda: ("0.0.0.0", 0))()[0] or "0.0.0.0"
+
+
+def _valid_email(email: str) -> bool:
+    return bool(_EMAIL_RE.match(email or ""))
 
 
 def alert_status_payload(authorized):
@@ -1159,6 +1239,29 @@ class Handler(SimpleHTTPRequestHandler):
                 items = (N.search(qq, days=7, limit=int(q.get("limit", 30)))
                          if qq else N.market())
                 return self.send_json(NS.analyse(items))
+            if u.path == "/api/alerts/confirm":
+                token = (q.get("token") or "").strip()
+                if not token:
+                    return self.send_json({"ok": False, "error": "Missing token."}, 400)
+                data = _load_signups()
+                for s in data["signups"]:
+                    if s.get("token") == token and not s.get("confirmed"):
+                        s["confirmed"] = True
+                        s["confirmed_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                        _save_signups(data)
+                        return self.send_json({"ok": True, "message": "Confirmed. You will receive the 15:45 IST digest."})
+                return self.send_json({"ok": False, "error": "Invalid or already-used confirmation token."}, 400)
+            if u.path == "/api/alerts/unsubscribe":
+                token = (q.get("token") or "").strip()
+                if not token:
+                    return self.send_json({"ok": False, "error": "Missing token."}, 400)
+                data = _load_signups()
+                for s in data["signups"]:
+                    if s.get("unsub_token") == token:
+                        data["signups"] = [x for x in data["signups"] if x.get("unsub_token") != token]
+                        _save_signups(data)
+                        return self.send_json({"ok": True, "message": "Unsubscribed. You will not receive further emails."})
+                return self.send_json({"ok": False, "error": "Invalid unsubscribe token."}, 400)
         except Exception as e:
             import traceback
             traceback.print_exc()
@@ -1324,6 +1427,53 @@ class Handler(SimpleHTTPRequestHandler):
                     ALERT_WATCH["last_sent"] = f"{stamp} · {len(syms)} setup(s) via {raw.get('via')}"
                     _save_alert_state()
                 return self.send_json(res)
+            if u.path == "/api/alerts/signup":
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                # Honeypot: if filled, silently reject (bot)
+                if body.get("website") or body.get("confirm"):
+                    return self.send_json({"ok": True, "message": "Received."})
+                email = str(body.get("email", "")).strip().lower()
+                source = str(body.get("source", ""))[:80] or "unknown"
+                ip = _client_ip(self)
+                if not _valid_email(email):
+                    return self.send_json({"ok": False, "error": "Please enter a valid email address."}, 400)
+                ok, msg = _rate_ok(ip, email)
+                if not ok:
+                    return self.send_json({"ok": False, "error": msg}, 429)
+                existing = _find_signup(email)
+                if existing and existing.get("confirmed"):
+                    return self.send_json({"ok": True, "message": "Already subscribed."})
+                token = _make_token()
+                data = _load_signups()
+                # remove any unconfirmed entry for this email, then add fresh
+                data["signups"] = [s for s in data["signups"] if s.get("email", "").lower() != email]
+                data["signups"].append({
+                    "email": email,
+                    "source": source,
+                    "ip": ip,
+                    "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "confirmed": False,
+                    "token": token,
+                    "unsub_token": _make_token(),
+                })
+                _save_signups(data)
+                _record_rate(ip, email)
+                # send double opt-in confirmation (best effort; never fail the signup)
+                origin = public_origin() or "https://bharat-market-lab.pages.dev"
+                confirm_url = f"{origin}/api/alerts/confirm?token={token}"
+                body_text = (
+                    "Confirm your Bharat Market Lab digest\n\n"
+                    "You asked for one email at 15:45 IST with breadth, top and bottom 3 sectors, "
+                    "PCR and global risk score. No advice, no calls.\n\n"
+                    f"Confirm: {confirm_url}\n\n"
+                    "If you did not sign up, ignore this email — you will not be added.\n"
+                )
+                try:
+                    AL.send("Confirm your Bharat Market Lab digest", body_text, to=email)
+                except Exception:
+                    pass
+                return self.send_json({"ok": True, "message": "Confirmation email sent. Check your inbox."})
             return self.send_json({"error": "Not found"}, 404)
         except Exception as e:
             import traceback
