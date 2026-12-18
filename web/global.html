@@ -63,6 +63,7 @@
 
 <link rel="stylesheet" href="/palette.css">
 <script src="/theme.js"></script>
+<script src="/poll-guard.js"></script>
 <style>
 #global-lab{padding:16px;background:var(--bg);color:var(--muted);font-family:"Inter Tight",Inter,system-ui,sans-serif;display:block}
 #global-lab *{box-sizing:border-box}
@@ -345,7 +346,7 @@
 
   document.getElementById("gw-refresh").addEventListener("click", function () { load(true); });
   load(false);
-  state.timer = setInterval(function () { load(false); }, 60000);
+  PollGuard.register("global", 60000, function () { load(false); });
 })();
 </script>
 <script src="/motion.js"></script>

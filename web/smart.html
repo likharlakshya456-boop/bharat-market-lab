@@ -11,6 +11,7 @@
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <link rel="stylesheet" href="/palette.css">
 <script src="/theme.js"></script>
+<script src="/poll-guard.js"></script>
 <style>
 :root{--bg:var(--bg);--card:var(--panel);--ink:var(--ink);--muted:var(--soft);--line:var(--line);--up:var(--green);--upbg:rgba(11,138,75,.10);--upmid:rgba(11,138,75,.35);--down:var(--red);--downbg:rgba(220,38,69,.10);--downmid:rgba(220,38,69,.35);--blue:var(--forest);--gold:var(--amber)}
 *{box-sizing:border-box}
@@ -718,7 +719,12 @@ function fastRender() {
   PREV = Object.fromEntries(D.stocks.map(x => [x.sym, [x.from_open, x.disp]]));
   if (H && H.type === "stock") setH({...H});
 }
-setInterval(() => { if (!RTD || !D) return; RTD = false; relist(); if (!document.querySelector("#modal[style*=flex]")) fastRender(); }, 250);
+PollGuard.register("smart-render", 2000, function () {
+  if (!RTD || !D) return;
+  RTD = false;
+  relist();
+  if (!document.querySelector("#modal[style*=flex]")) fastRender();
+});
 new ResizeObserver(() => render()).observe($("stage"));
 load();     // the page's #hash belongs to the Sector Map below (polling is scheduled inside load())
 $("sm-retry").onclick = smRetry;
@@ -899,7 +905,9 @@ function tsel(idx) {
 }
 $("tstrat").onchange = e => { TSTRAT = e.target.value; tload(); };
 $("texit").onchange = e => { TEXIT = e.target.value; tload(); };
-setInterval(() => { if ($("modal").style.display === "flex") tload(); }, 60000);
+PollGuard.register("smart-trades", 60000, function () {
+  if ($("modal").style.display === "flex") tload();
+});
 function tmarks() {
   if (!MS || !MD) return;
   const have = new Set(MD.candles.map(c => c.time)), m = SMK.filter(k => have.has(k.time));

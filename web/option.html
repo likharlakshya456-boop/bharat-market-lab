@@ -6,6 +6,7 @@
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Option Lab</h1>
 <link rel="stylesheet" href="/palette.css">
 <script src="/theme.js"></script>
+<script src="/poll-guard.js"></script>
 <style>
   .olab-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11px;color:var(--soft);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.5}
   .olab-status b{color:var(--ink)}
@@ -347,6 +348,6 @@ async function loadOptionLab(sym) {
   }
 }
 loadOptionLab('NIFTY');
-setInterval(() => { if (!document.hidden) loadOptionLab(); }, 45000);
+PollGuard.register("optionlab", 45000, loadOptionLab);
 </script>
 <script src="/motion.js"></script>

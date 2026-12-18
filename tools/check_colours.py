@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-HEX_RE = re.compile(r'#[0-9A-Fa-f]{3,6}')
+HEX_RE = re.compile(r'#[0-9A-Fa-f]{3,6}(?![0-9A-Fa-f-])')
 
 # Directories/files where raw hex is allowed
 ALLOWED = {ROOT / "web" / "palette.css"}

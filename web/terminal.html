@@ -11,6 +11,7 @@
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <link rel="stylesheet" href="/palette.css">
 <script src="/theme.js"></script>
+<script src="/poll-guard.js"></script>
 <style>
 html{scroll-behavior:smooth}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tight",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -90,6 +91,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
     <button class="navbtn" id="layout-open" type="button" title="Reorder or hide dashboard panels">Arrange panels</button>
     <button class="risk-open" id="risk-open">₹ Position Size Calculator</button>
     <button class="navbtn" id="cmdk-open" type="button" title="Command palette — Ctrl/⌘+K or press /">Search <span class="kbd-hint">⌘K</span></button>
+    <button id="bml-lite-toggle" type="button" title="Lite mode — tape + pulse only">Lite: off</button>
   </div>
 </header>
 <main>
@@ -337,7 +339,7 @@ function paintMarket(data) {
   renderVolumeLeaders();
 }
 
-let _pulseBusy = false, _pulseTimer = null, _pulseDelay = 12000;
+let _pulseBusy = false;
 async function updatePulse() {
   if (_pulseBusy || document.hidden) return;   // never duplicate or poll a hidden tab
   _pulseBusy = true;
@@ -365,20 +367,17 @@ async function updatePulse() {
       });
     }
     paintMarket(data);
-    _pulseDelay = 12000;
   }
   catch (_) {
     document.getElementById("market-state").querySelector("span").textContent = "DATA RETRYING";
-    _pulseDelay = Math.min(_pulseDelay * 2, 120000);   // back off on errors
   }
   finally {
     _pulseBusy = false;
-    clearTimeout(_pulseTimer);
-    if (!document.hidden) _pulseTimer = setTimeout(updatePulse, _pulseDelay);
   }
 }
+PollGuard.register("pulse", 2000, updatePulse);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) { clearTimeout(_pulseTimer); updatePulse(); }
+  if (!document.hidden) updatePulse();
 });
 
 function calculateRisk() {
@@ -404,7 +403,7 @@ document.getElementById("risk-close").onclick = () => riskPanel.classList.remove
 riskPanel.onclick = event => { if (event.target === riskPanel) riskPanel.classList.remove("on"); };
 document.addEventListener("keydown", event => { if (event.key === "Escape") riskPanel.classList.remove("on"); });
 document.querySelectorAll(".risk-body input").forEach(input => input.addEventListener("input", calculateRisk));
-updateClock(); setInterval(updateClock, 1000); updatePulse();
+updateClock(); setInterval(updateClock, 1000); PollGuard.start();
 
 async function mount(hostId, url) {
   const html = await (await fetch(url, {cache: "no-store"})).text();
@@ -533,7 +532,7 @@ async function loadOptionChain(sym) {
   }
 }
 loadOptionChain('NIFTY');
-setInterval(() => loadOptionChain(), 45000);
+PollGuard.register("optionchain", 45000, loadOptionChain);
 
 async function loadSweepChoch() {
   const reg = document.getElementById('sc-regime');
@@ -559,7 +558,7 @@ async function loadSweepChoch() {
   } catch (e) {}
 }
 loadSweepChoch();
-setInterval(loadSweepChoch, 20000);
+PollGuard.register("sweep-choch", 20000, loadSweepChoch);
 
 async function loadBacktest() {
   const el = document.getElementById('sc-backtest');
@@ -627,7 +626,7 @@ async function toggleAutoAlerts() {
   } catch (e) {}
 }
 loadAlertStatus();
-setInterval(loadAlertStatus, 30000);
+PollGuard.register("alerts", 30000, loadAlertStatus);
 
 async function emailEntryReady() {
   const btn = document.getElementById('sc-email-btn');
@@ -800,8 +799,7 @@ async function pollSignals() {
   }
 }
 pollSignals();
-setInterval(pollSignals, 10000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) pollSignals(); });
+PollGuard.register("signals", 10000, pollSignals);
 </script>
 <script>
 /* ===== Command palette (⌘K / Ctrl+K / "/") + sector deep-link + local watchlist alerts ===== */
@@ -1106,8 +1104,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) poll
   window.wlCheckRules = wlCheck;
   wlRender();
   wlCheck();
-  setInterval(wlCheck, 15000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) wlCheck(); });
+  PollGuard.register("watchlist", 15000, wlCheck);
 })();
 </script>
 <script src="/terminal_layout.js"></script>

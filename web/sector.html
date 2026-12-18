@@ -10,6 +10,7 @@
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <link rel="stylesheet" href="/palette.css">
 <script src="/theme.js"></script>
+<script src="/poll-guard.js"></script>
 <style>
 :root{--bg:var(--bg);--card:var(--panel);--ink:var(--ink);--ink2:var(--muted);--muted:var(--soft);--line:var(--line);--up:var(--green);--up2:var(--green);--upbg:rgba(11,138,75,.10);--down:var(--red);--down2:var(--red);--downbg:rgba(220,38,69,.10);--blue:var(--forest);--gold:var(--amber)}
 *{box-sizing:border-box}
@@ -675,8 +676,10 @@ async function tick() {
     flash();
   } catch (e) {}
 }
-setInterval(tick, 1000);      // prices come from the live feed on the server: poll every second
-setInterval(() => { if (!PLAY && AT == null && $("modal").style.display !== "flex") load(false); }, 30000);
+setInterval(tick, 1000);
+PollGuard.register("sector-load", 30000, function () {
+  if (!PLAY && AT == null && $("modal").style.display !== "flex") load(false);
+});
 new ResizeObserver(() => { if (DATA && ST.view === "horizon") drawHorizon(); }).observe($("view"));
 route();
 
@@ -810,7 +813,9 @@ function tsel(idx) {
 }
 $("tstrat").onchange = e => { TSTRAT = e.target.value; tload(); };
 $("texit").onchange = e => { TEXIT = e.target.value; tload(); };
-setInterval(() => { if ($("modal").style.display === "flex") tload(); }, 60000);
+PollGuard.register("sector-trades", 60000, function () {
+  if ($("modal").style.display === "flex") tload();
+});
 function tmarks() {
   if (!MS || !MD) return;
   const have = new Set(MD.candles.map(c => c.time)), m = SMK.filter(k => have.has(k.time));
