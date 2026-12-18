@@ -15,8 +15,8 @@
 <link rel="stylesheet" href="/site.css">
 <style>
 .price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}
-.price-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0}
-.price-card.featured{border-color:var(--indigo-200);background:linear-gradient(180deg,var(--indigo-100),#fff 38%)}
+.price-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0}
+.price-card.featured{border-color:var(--indigo-200);background:linear-gradient(180deg,var(--indigo-100),var(--panel) 38%)}
 .price-card .plan{font:800 11px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--indigo)}
 .price-card h3{font:800 30px/1 var(--sans);letter-spacing:-1px;margin:14px 0 4px}
 .price-card h3 small{font-size:14px;font-weight:700;color:var(--soft);letter-spacing:0}
@@ -27,15 +27,15 @@
 .price-card .act{margin-top:18px}
 .price-card .btn{width:100%;justify-content:center}
 .price-card .note{margin-top:10px;font-size:11px;color:var(--soft);line-height:1.5}
-.account-box{margin-top:34px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:start}
+.account-box{margin-top:34px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:start}
 .account-box h3{margin:0 0 6px;font:800 22px var(--sans);letter-spacing:-.5px}
 .account-box p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
 .who{margin-top:14px;display:flex;align-items:center;gap:12px}
-.who img{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#F1F4EF;object-fit:cover}
+.who img{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface-hover);object-fit:cover}
 .who .meta b{display:block;font-size:14px}
 .who .meta span{display:block;font:600 11px var(--mono);color:var(--soft);margin-top:3px}
 .badge-plan{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 9px;font:800 10px var(--mono);letter-spacing:.6px;text-transform:uppercase;background:var(--indigo-100);color:var(--indigo-ink);border:1px solid var(--indigo-200)}
-.badge-plan.free{background:#F1F4EF;color:var(--soft);border-color:var(--line)}
+.badge-plan.free{background:var(--surface-hover);color:var(--soft);border-color:var(--line)}
 .signin-panel{border:1px solid var(--line);border-radius:13px;padding:18px;background:var(--panel-2)}
 .signin-panel h4{margin:0 0 6px;font:800 14px var(--sans)}
 .signin-panel p{margin:0 0 14px;font-size:12.5px;color:var(--muted);line-height:1.6}
@@ -280,7 +280,7 @@
         description: d.plan.name + ' plan',
         order_id: d.order.id,
         prefill: { name: (d.user && d.user.name) || '', email: (d.user && d.user.email) || '' },
-        theme: { color: '#0B5F44' },
+        theme: { color: 'var(--forest)' },
         handler: function (resp){
           setStatus('Verifying payment…', '');
           api('/api/payments/verify', {method:'POST', body: JSON.stringify({

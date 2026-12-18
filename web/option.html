@@ -7,40 +7,40 @@
 <link rel="stylesheet" href="/palette.css">
 <script src="/theme.js"></script>
 <style>
-  .olab-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11px;color:#5C6B62;background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.5}
-  .olab-status b{color:#12211A}
-  .olab-badge{display:inline-block;font:700 9.5px "JetBrains Mono",monospace;letter-spacing:.05em;padding:2px 7px;border-radius:999px;border:1px solid #C3CFC2;background:#FFFFFF;color:#44514A}
-  .olab-badge.fresh{color:#0B8A4B;border-color:#BEE3CD;background:#F0FAF4}
-  .olab-badge.delayed{color:#8A5A00;border-color:#F0D9A8;background:#FFF8EA}
-  .olab-badge.closed{color:#44514A;border-color:#C3CFC2;background:#EFF3EE}
-  .olab-badge.stale,.olab-badge.invalid,.olab-badge.unverified,.olab-badge.unavailable{color:#B3122F;border-color:#F3C2CC;background:#FFF1F4}
-  .olab-warn{font-size:11px;line-height:1.5;color:#B3122F;background:#FFF5F7;border:1px solid #F3C2CC;border-radius:8px;padding:8px 10px;margin-bottom:10px}
+  .olab-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11px;color:var(--soft);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.5}
+  .olab-status b{color:var(--ink)}
+  .olab-badge{display:inline-block;font:700 9.5px "JetBrains Mono",monospace;letter-spacing:.05em;padding:2px 7px;border-radius:999px;border:1px solid var(--input-border);background:var(--panel);color:var(--muted)}
+  .olab-badge.fresh{color:var(--green);border-color:var(--green-100);background:var(--green-100)}
+  .olab-badge.delayed{color:var(--caution-text);border-color:var(--amber-100);background:var(--amber-100)}
+  .olab-badge.closed{color:var(--muted);border-color:var(--input-border);background:var(--chip-bg)}
+  .olab-badge.stale,.olab-badge.invalid,.olab-badge.unverified,.olab-badge.unavailable{color:var(--crimson);border-color:var(--red-100);background:var(--surface-hover)}
+  .olab-warn{font-size:11px;line-height:1.5;color:var(--crimson);background:var(--red-100);border:1px solid var(--red-100);border-radius:8px;padding:8px 10px;margin-bottom:10px}
   .olab-warn b{font-weight:800}
-  .olab-sub{font-size:10px;color:#5C6B62;line-height:1.45;margin-top:3px}
-  .olab-flag{display:inline-block;font:700 8.5px "JetBrains Mono",monospace;letter-spacing:.02em;color:#8A5A00;background:#FFF8EA;border:1px solid #F0D9A8;border-radius:3px;padding:0 3px;margin-left:2px;vertical-align:1px}
-  .olab-note{font-size:10px;color:#5C6B62;line-height:1.5;margin-top:8px}
-  .olab-details{background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;padding:10px 12px;margin-top:14px;font-size:11px;color:#44514A;line-height:1.55}
-  .olab-details summary{cursor:pointer;font-weight:700;color:#12211A}
+  .olab-sub{font-size:10px;color:var(--soft);line-height:1.45;margin-top:3px}
+  .olab-flag{display:inline-block;font:700 8.5px "JetBrains Mono",monospace;letter-spacing:.02em;color:var(--caution-text);background:var(--amber-100);border:1px solid var(--amber-100);border-radius:3px;padding:0 3px;margin-left:2px;vertical-align:1px}
+  .olab-note{font-size:10px;color:var(--soft);line-height:1.5;margin-top:8px}
+  .olab-details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:14px;font-size:11px;color:var(--muted);line-height:1.55}
+  .olab-details summary{cursor:pointer;font-weight:700;color:var(--ink)}
   .olab-details ul{margin:8px 0 0;padding-left:18px}
   .olab-details li{margin-bottom:4px}
-  .olab-details code{font:600 10px "JetBrains Mono",monospace;color:#12211A;background:#F2F5EF;padding:0 3px;border-radius:3px}
-  .olab-foot{font-size:10px;color:#5C6B62;line-height:1.5;margin-top:14px;border-top:1px solid #DCE4DA;padding-top:10px}
+  .olab-details code{font:600 10px "JetBrains Mono",monospace;color:var(--ink);background:var(--panel-2);padding:0 3px;border-radius:3px}
+  .olab-foot{font-size:10px;color:var(--soft);line-height:1.5;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 </style>
-<div id="option-lab" style="padding:16px;font-family:system-ui,-apple-system,sans-serif;color:#44514A;background:#F7F8F4;">
+<div id="option-lab" style="padding:16px;font-family:system-ui,-apple-system,sans-serif;color:var(--muted);background:var(--bg);">
   <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
     <div>
-      <h2 style="margin:0;font-size:18px;font-weight:700;color:#12211A;">OPTION LAB</h2>
-      <div style="font-size:12px;color:#5C6B62;margin-top:2px;">Index option chain · provider snapshot · OI / PCR · support &amp; resistance · educational review</div>
-      <div style="font-size:11px;color:#D97706;margin-top:3px;">PCR bias is a positioning heuristic, not a backtested entry signal. Levels are raw max-OI, side-constrained to spot.</div>
+      <h2 style="margin:0;font-size:18px;font-weight:700;color:var(--ink);">OPTION LAB</h2>
+      <div style="font-size:12px;color:var(--soft);margin-top:2px;">Index option chain · provider snapshot · OI / PCR · support &amp; resistance · educational review</div>
+      <div style="font-size:11px;color:var(--amber);margin-top:3px;">PCR bias is a positioning heuristic, not a backtested entry signal. Levels are raw max-OI, side-constrained to spot.</div>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-      <button onclick="loadOptionLab('NIFTY')" style="background:#0B5F44;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">NIFTY</button>
-      <button onclick="loadOptionLab('BANKNIFTY')" style="background:#E4EAE1;color:#44514A;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">BANKNIFTY</button>
-      <button onclick="loadOptionLab('FINNIFTY')" style="background:#E4EAE1;color:#44514A;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">FINNIFTY</button>
-      <button onclick="loadOptionLab('MIDCPNIFTY')" style="background:#E4EAE1;color:#44514A;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">MIDCPNIFTY</button>
-      <button onclick="loadOptionLab('SENSEX')" style="background:#E4EAE1;color:#44514A;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">SENSEX</button>
-      <button onclick="loadOptionLab('BANKEX')" style="background:#E4EAE1;color:#44514A;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">BANKEX</button>
-      <select id="olab-expiry-sel" onchange="loadOptionLab()" title="Expiry" style="background:#C3CFC2;color:#12211A;border:1px solid #DCE4DA;padding:6px 8px;border-radius:6px;font-size:12px;cursor:pointer;"></select>
+      <button onclick="loadOptionLab('NIFTY')" style="background:var(--forest);color:var(--panel);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">NIFTY</button>
+      <button onclick="loadOptionLab('BANKNIFTY')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">BANKNIFTY</button>
+      <button onclick="loadOptionLab('FINNIFTY')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">FINNIFTY</button>
+      <button onclick="loadOptionLab('MIDCPNIFTY')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">MIDCPNIFTY</button>
+      <button onclick="loadOptionLab('SENSEX')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">SENSEX</button>
+      <button onclick="loadOptionLab('BANKEX')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">BANKEX</button>
+      <select id="olab-expiry-sel" onchange="loadOptionLab()" title="Expiry" style="background:var(--input-border);color:var(--ink);border:1px solid var(--line);padding:6px 8px;border-radius:6px;font-size:12px;cursor:pointer;"></select>
     </div>
   </header>
 
@@ -49,52 +49,52 @@
   <div id="olab-warn" class="olab-warn" role="note" hidden></div>
 
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px;">
-    <div style="background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;padding:12px;">
-      <div style="font-size:11px;color:#5C6B62;">SPOT PRICE</div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">SPOT PRICE</div>
       <div id="olab-spot" style="font-size:18px;font-weight:700;margin-top:4px;">—</div>
       <div id="olab-spot-sub" class="olab-sub"></div>
     </div>
-    <div style="background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;padding:12px;">
-      <div style="font-size:11px;color:#5C6B62;">PCR (PUT-CALL RATIO)</div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">PCR (PUT-CALL RATIO)</div>
       <div id="olab-pcr" style="font-size:18px;font-weight:700;margin-top:4px;">—</div>
       <div id="olab-pcr-sub" class="olab-sub"></div>
     </div>
-    <div style="background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;padding:12px;">
-      <div style="font-size:11px;color:#5C6B62;">SUPPORT (MAX PUT OI)</div>
-      <div id="olab-sup" style="font-size:18px;font-weight:700;color:#0B8A4B;margin-top:4px;">—</div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">SUPPORT (MAX PUT OI)</div>
+      <div id="olab-sup" style="font-size:18px;font-weight:700;color:var(--green);margin-top:4px;">—</div>
       <div id="olab-sup-sub" class="olab-sub"></div>
     </div>
-    <div style="background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;padding:12px;">
-      <div style="font-size:11px;color:#5C6B62;">RESISTANCE (MAX CALL OI)</div>
-      <div id="olab-res" style="font-size:18px;font-weight:700;color:#DC2645;margin-top:4px;">—</div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">RESISTANCE (MAX CALL OI)</div>
+      <div id="olab-res" style="font-size:18px;font-weight:700;color:var(--red);margin-top:4px;">—</div>
       <div id="olab-res-sub" class="olab-sub"></div>
     </div>
-    <div style="background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;padding:12px;">
-      <div style="font-size:11px;color:#5C6B62;">MAX PAIN</div>
-      <div id="olab-pain" style="font-size:18px;font-weight:700;color:#D97706;margin-top:4px;">—</div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">MAX PAIN</div>
+      <div id="olab-pain" style="font-size:18px;font-weight:700;color:var(--amber);margin-top:4px;">—</div>
       <div id="olab-pain-sub" class="olab-sub"></div>
     </div>
-    <div style="background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;padding:12px;">
-      <div style="font-size:11px;color:#5C6B62;">EXPIRY</div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">EXPIRY</div>
       <div id="olab-expiry" style="font-size:18px;font-weight:700;margin-top:4px;">—</div>
-      <div id="olab-updated" style="font-size:10px;color:#5C6B62;margin-top:3px;"></div>
+      <div id="olab-updated" style="font-size:10px;color:var(--soft);margin-top:3px;"></div>
     </div>
   </div>
 
-  <div id="olab-strat" style="background:#F7F8F4;border:1px solid #0E5A43;border-radius:8px;padding:12px;margin-bottom:14px;font-size:12px;">Loading option strategy...</div>
+  <div id="olab-strat" style="background:var(--bg);border:1px solid var(--forest-dark);border-radius:8px;padding:12px;margin-bottom:14px;font-size:12px;">Loading option strategy...</div>
 
-  <div style="background:#FFFFFF;border:1px solid #DCE4DA;border-radius:8px;padding:12px;overflow-x:auto;">
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-      <div style="font-size:13px;font-weight:600;color:#12211A;">Option chain window <span style="font-weight:400;color:#5C6B62;">(±8 strikes around ATM)</span></div>
-      <div id="olab-scope" style="font-size:10px;color:#5C6B62;"></div>
+      <div style="font-size:13px;font-weight:600;color:var(--ink);">Option chain window <span style="font-weight:400;color:var(--soft);">(±8 strikes around ATM)</span></div>
+      <div id="olab-scope" style="font-size:10px;color:var(--soft);"></div>
     </div>
-    <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:right;color:#44514A;">
-      <thead><tr style="border-bottom:1px solid #DCE4DA;color:#5C6B62;">
+    <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:right;color:var(--muted);">
+      <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
         <th style="padding:6px;">Call OI</th><th style="padding:6px;">Call Chg OI</th><th style="padding:6px;">Call LTP</th>
-        <th style="padding:6px;text-align:center;color:#D97706;">Strike</th>
+        <th style="padding:6px;text-align:center;color:var(--amber);">Strike</th>
         <th style="padding:6px;">Put LTP</th><th style="padding:6px;">Put Chg OI</th><th style="padding:6px;">Put OI</th>
       </tr></thead>
-      <tbody id="olab-body"><tr><td colspan="7" style="padding:10px;text-align:center;color:#5C6B62;">Loading Option Chain...</td></tr></tbody>
+      <tbody id="olab-body"><tr><td colspan="7" style="padding:10px;text-align:center;color:var(--soft);">Loading Option Chain...</td></tr></tbody>
     </table>
     <div id="olab-flags" class="olab-note"></div>
   </div>
@@ -185,8 +185,8 @@ async function loadOptionLab(sym) {
     if (d.error) {
       if (statusEl) statusEl.innerHTML = '<b>Option chain unavailable</b> · ' + d.error;
       if (warnEl) { warnEl.hidden = true; }
-      if (strat) strat.innerHTML = `<span style="color:#DC2645;">Option Chain unavailable: ${d.error}</span>`;
-      if (body) body.innerHTML = `<tr><td colspan="7" style="padding:10px;text-align:center;color:#5C6B62;">${d.error}</td></tr>`;
+      if (strat) strat.innerHTML = `<span style="color:var(--red);">Option Chain unavailable: ${d.error}</span>`;
+      if (body) body.innerHTML = `<tr><td colspan="7" style="padding:10px;text-align:center;color:var(--soft);">${d.error}</td></tr>`;
       if (document.getElementById('olab-flags')) document.getElementById('olab-flags').textContent = '';
       return;
     }
@@ -229,7 +229,7 @@ async function loadOptionLab(sym) {
 
     const spotEl = document.getElementById('olab-spot');
     spotEl.textContent = `${d.sym} ${olNum(d.spot, 2)}`;
-    spotEl.style.color = usableSpot ? '#12211A' : '#B3122F';
+    spotEl.style.color = usableSpot ? 'var(--ink)' : 'var(--crimson)';
     document.getElementById('olab-spot-sub').innerHTML =
       olBadge(spotStatus) + ' · ' + olTime(d.spot_time_ist) + ' · ' + olAge(d.spot_age_sec) +
       '<br>Source: ' + (d.spot_source === 'quote_endpoint' ? 'separate quote endpoint' : 'chain asset print') +
@@ -240,11 +240,11 @@ async function loadOptionLab(sym) {
     const pcrSub = document.getElementById('olab-pcr-sub');
     if (pcr === null || pcr === undefined || !isFinite(pcr)) {
       pcrEl.textContent = '—';
-      pcrEl.style.color = '#44514A';
+      pcrEl.style.color = 'var(--muted)';
       pcrSub.textContent = 'PCR undefined — provider call OI is zero in the selected totals.';
     } else {
       pcrEl.textContent = Number(pcr).toFixed(2);
-      pcrEl.style.color = pcr >= 1 ? '#0B8A4B' : '#DC2645';
+      pcrEl.style.color = pcr >= 1 ? 'var(--green)' : 'var(--red)';
       const scope = d.pcr_scope === 'provider_full_chain' ? 'full provider chain' : 'sum of provider strike rows';
       pcrSub.textContent = 'Scope: ' + scope +
         ' · returned window: ' + (d.pcr_returned == null ? '—' : Number(d.pcr_returned).toFixed(2)) +
@@ -253,12 +253,12 @@ async function loadOptionLab(sym) {
 
     const supEl = document.getElementById('olab-sup'), resEl = document.getElementById('olab-res');
     supEl.textContent = d.support == null ? '—' : olInt(d.support);
-    supEl.style.color = d.support == null ? '#44514A' : '#0B8A4B';
+    supEl.style.color = d.support == null ? 'var(--muted)' : 'var(--green)';
     document.getElementById('olab-sup-sub').textContent = d.support == null
       ? 'No put OI at or below spot in the provider strike map.'
       : 'Highest put OI at/below spot · full strike map';
     resEl.textContent = d.resistance == null ? '—' : olInt(d.resistance);
-    resEl.style.color = d.resistance == null ? '#44514A' : '#DC2645';
+    resEl.style.color = d.resistance == null ? 'var(--muted)' : 'var(--red)';
     document.getElementById('olab-res-sub').textContent = d.resistance == null
       ? 'No call OI at or above spot in the provider strike map.'
       : 'Highest call OI at/above spot · full strike map';
@@ -286,7 +286,7 @@ async function loadOptionLab(sym) {
             ? 'the underlying spot is ' + (OL_LABEL[spotStatus] || spotStatus).toLowerCase()
             : 'PCR is undefined (zero call OI)';
         strat.innerHTML = '<b>No option bias or suggested setup is shown.</b> ' +
-          '<span style="color:#5C6B62;">Reason: ' + why + '. The raw chain is displayed above with its flags; it is not converted into a trade idea.</span>';
+          '<span style="color:var(--soft);">Reason: ' + why + '. The raw chain is displayed above with its flags; it is not converted into a trade idea.</span>';
       } else {
         const bias = pcr >= 1.1 ? 'BULLISH (put writers dominant)' : (pcr <= 0.85 ? 'BEARISH (call writers dominant)' : 'RANGE-BOUND');
         let rec;
@@ -307,7 +307,7 @@ async function loadOptionLab(sym) {
           ? ' · Market closed — this is an official close snapshot for review, not a live entry.'
           : (snapStatus === 'delayed' ? ' · Snapshot is delayed; check the age before acting.' : '');
         strat.innerHTML = `<b>${d.sym} option bias (heuristic):</b> ${bias} · <b>Suggested paper-review setup:</b> ${rec}`
-          + `<br><span style="color:#5C6B62;">Spot ${olNum(d.spot, 2)} · Max pain ${d.max_pain == null ? '—' : olInt(d.max_pain)} · Expiry ${d.expiry || '—'} · OI ${olInt(d.total_ce_oi)} CE / ${olInt(d.total_pe_oi)} PE · PCR scope: ${d.pcr_scope === 'provider_full_chain' ? 'full chain' : 'returned rows'}${closedNote} · Heuristic only, not advice.</span>`;
+          + `<br><span style="color:var(--soft);">Spot ${olNum(d.spot, 2)} · Max pain ${d.max_pain == null ? '—' : olInt(d.max_pain)} · Expiry ${d.expiry || '—'} · OI ${olInt(d.total_ce_oi)} CE / ${olInt(d.total_pe_oi)} PE · PCR scope: ${d.pcr_scope === 'provider_full_chain' ? 'full chain' : 'returned rows'}${closedNote} · Heuristic only, not advice.</span>`;
       }
     }
 
@@ -320,13 +320,13 @@ async function loadOptionLab(sym) {
     }
 
     body.innerHTML = (d.chain || []).map(x => `
-      <tr style="border-bottom:1px solid #DCE4DA;${x.strike===d.atm?'background:#E4EAE1;':''}">
+      <tr style="border-bottom:1px solid var(--line);${x.strike===d.atm?'background:var(--chip-bg);':''}">
         <td style="padding:6px;">${olInt(x.ce_oi)}</td>
-        <td style="padding:6px;color:${x.ce_chg_oi>=0?'#0B8A4B':'#DC2645'};">${x.ce_chg_oi>0?'+':''}${olInt(x.ce_chg_oi)}</td>
+        <td style="padding:6px;color:${x.ce_chg_oi>=0?'var(--green)':'var(--red)'};">${x.ce_chg_oi>0?'+':''}${olInt(x.ce_chg_oi)}</td>
         <td style="padding:6px;" title="${x.ce_iv_invalid ? 'Provider IV unavailable; raw ' + x.ce_iv_raw : 'IV ' + x.ce_iv}">${olLtp(x.ce_ltp, x.ce_below_intrinsic, x.ce_intrinsic, x.ce_iv_invalid, x.ce_iv_raw)}</td>
-        <td style="padding:6px;text-align:center;font-weight:700;color:#D97706;" title="Row time basis: ${x.time_basis || 'chain_snapshot'}">${x.strike}</td>
+        <td style="padding:6px;text-align:center;font-weight:700;color:var(--amber);" title="Row time basis: ${x.time_basis || 'chain_snapshot'}">${x.strike}</td>
         <td style="padding:6px;" title="${x.pe_iv_invalid ? 'Provider IV unavailable; raw ' + x.pe_iv_raw : 'IV ' + x.pe_iv}">${olLtp(x.pe_ltp, x.pe_below_intrinsic, x.pe_intrinsic, x.pe_iv_invalid, x.pe_iv_raw)}</td>
-        <td style="padding:6px;color:${x.pe_chg_oi>=0?'#0B8A4B':'#DC2645'};">${x.pe_chg_oi>0?'+':''}${olInt(x.pe_chg_oi)}</td>
+        <td style="padding:6px;color:${x.pe_chg_oi>=0?'var(--green)':'var(--red)'};">${x.pe_chg_oi>0?'+':''}${olInt(x.pe_chg_oi)}</td>
         <td style="padding:6px;">${olInt(x.pe_oi)}</td>
       </tr>`).join('');
 
@@ -342,8 +342,8 @@ async function loadOptionLab(sym) {
     }
   } catch (e) {
     if (statusEl) statusEl.innerHTML = '<b>Option chain failed to load</b> · network or server error. No cached values are substituted.';
-    if (strat) strat.innerHTML = '<span style="color:#DC2645;">Option chain failed to load.</span>';
-    if (body) body.innerHTML = '<tr><td colspan="7" style="padding:10px;text-align:center;color:#5C6B62;">Option chain failed to load.</td></tr>';
+    if (strat) strat.innerHTML = '<span style="color:var(--red);">Option chain failed to load.</span>';
+    if (body) body.innerHTML = '<tr><td colspan="7" style="padding:10px;text-align:center;color:var(--soft);">Option chain failed to load.</td></tr>';
   }
 }
 loadOptionLab('NIFTY');

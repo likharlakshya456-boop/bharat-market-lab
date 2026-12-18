@@ -37,7 +37,7 @@ html.bml-motion .sec-head.rv { transition-duration: .3s; }
 .marquee:hover .mq-track { animation-play-state: paused; }
 
 /* scroll progress bar */
-#scrollbar-progress { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, #0B5F44, #A8172A); z-index: 9999; width: 0; }
+#scrollbar-progress { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--forest), var(--crimson)); z-index: 9999; width: 0; }
 
 /* buttons: subtle magnetic sheen sweep */
 .btn { position: relative; overflow: hidden; }
@@ -54,8 +54,8 @@ html.bml-motion .heat:not(.done) .tile { animation: bml-rise-in .55s cubic-bezie
 .livedot { animation: bml-pulse-dot 1.8s ease-in-out infinite; }
 
 /* animated number flash when a value changes */
-@keyframes bml-flash-up { 0% { color: #0A8A4B; } 100% { color: inherit; } }
-@keyframes bml-flash-down { 0% { color: #D93A4A; } 100% { color: inherit; } }
+@keyframes bml-flash-up { 0% { color: var(--green); } 100% { color: inherit; } }
+@keyframes bml-flash-down { 0% { color: var(--red); } 100% { color: inherit; } }
 .flash-up { animation: bml-flash-up .9s ease; }
 .flash-down { animation: bml-flash-down .9s ease; }
 

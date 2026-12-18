@@ -10,7 +10,7 @@
 .tool-nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 22px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
 .tool-nav a{font:700 11px var(--sans);color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:7px;white-space:nowrap}
 .tool-nav a:hover{background:var(--forest-100);color:var(--forest)}
-.tool-nav a[aria-current="page"]{background:var(--forest);color:#fff}
+.tool-nav a[aria-current="page"]{background:var(--forest);color:var(--panel)}
 .tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
 .tool-grid>*{min-width:0}
 .tool-grid.two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
@@ -32,7 +32,7 @@ a.tool-card:hover{border-color:var(--forest-200);box-shadow:var(--shadow)}
 .tbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 12px;font:700 12px var(--sans);cursor:pointer;text-decoration:none;min-height:36px}
 .tbtn:hover{border-color:var(--forest-200);background:var(--forest-100)}
 .tbtn:focus-visible,.tool-nav a:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
-.tbtn.primary{background:var(--forest);border-color:var(--forest);color:#fff}
+.tbtn.primary{background:var(--forest);border-color:var(--forest);color:var(--panel)}
 .tbtn.primary:hover{background:var(--forest-2);border-color:var(--forest-2)}
 .tbtn.ghost{background:transparent}
 .tbtn.danger{color:var(--red-ink);border-color:var(--red-200);background:var(--red-100)}

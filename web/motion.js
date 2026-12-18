@@ -167,7 +167,7 @@
           var y = H * (0.5 + (p - 0.45) * 0.9 + 0.05 * Math.sin(t * 1.6 + i / 5));
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         });
-        ctx.strokeStyle = "#0B5F44"; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ctx.stroke();
+        ctx.strokeStyle = "var(--forest)"; ctx.lineWidth = 2.2; ctx.lineJoin = "round"; ctx.stroke();
         /* drifting candles */
         for (var c = 0; c < 14; c++) {
           var cx = ((c * 97 + t * 10) % (W + 60)) - 30;

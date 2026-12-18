@@ -55,7 +55,7 @@
     ctx.strokeStyle = "rgba(148,163,184,0.5)"; ctx.lineWidth = 1; ctx.setLineDash([4,4]);
     ctx.beginPath(); ctx.moveTo(pad, by); ctx.lineTo(W - pad, by); ctx.stroke(); ctx.setLineDash([]);
     // line
-    ctx.strokeStyle = curve[curve.length - 1] >= (initial || curve[0]) ? "#16a34a" : "#dc2626";
+    ctx.strokeStyle = curve[curve.length - 1] >= (initial || curve[0]) ? "var(--green)" : "var(--red)";
     ctx.lineWidth = 2 * (window.devicePixelRatio || 1); ctx.beginPath();
     curve.forEach(function (v, i) { if (i === 0) ctx.moveTo(x(i), y(v)); else ctx.lineTo(x(i), y(v)); }); ctx.stroke();
     // fill

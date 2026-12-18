@@ -253,7 +253,7 @@
     ctx.clearRect(0, 0, cssW, cssH);
     var bars = state.bars && state.bars.bars;
     if (!bars || !bars.length) {
-      ctx.fillStyle = "#5C6B62";
+      ctx.fillStyle = "var(--soft)";
       ctx.font = "12px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("Load a complete session to draw it.", cssW / 2, cssH / 2);
@@ -276,8 +276,8 @@
     function y(v) { return top + (max - v) / (max - min) * plotH; }
 
     // grid + labels
-    ctx.strokeStyle = "#DCE4DA"; ctx.lineWidth = 1;
-    ctx.fillStyle = "#5C6B62"; ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "right";
+    ctx.strokeStyle = "var(--line)"; ctx.lineWidth = 1;
+    ctx.fillStyle = "var(--soft)"; ctx.font = "10px 'JetBrains Mono', monospace"; ctx.textAlign = "right";
     for (var g = 0; g <= 4; g++) {
       var v = min + (max - min) * g / 4;
       var yy = y(v);
@@ -288,8 +288,8 @@
     var ticks = [start, start + tSpan / 3, start + 2 * tSpan / 3, end];
     ticks.forEach(function (t) {
       var xx = x(t);
-      ctx.strokeStyle = "#E9EEE6"; ctx.beginPath(); ctx.moveTo(xx, top); ctx.lineTo(xx, top + plotH); ctx.stroke();
-      ctx.fillStyle = "#5C6B62";
+      ctx.strokeStyle = "var(--line2)"; ctx.beginPath(); ctx.moveTo(xx, top); ctx.lineTo(xx, top + plotH); ctx.stroke();
+      ctx.fillStyle = "var(--soft)";
       ctx.fillText(timeHM(new Date(t).toISOString()), xx, cssH - 7);
     });
 
@@ -298,8 +298,8 @@
     for (var i = 0; i <= state.cursor && i < bars.length; i++) {
       var b = bars[i], xx = x(new Date(b.time).getTime() + stepMs / 2);
       var up = Number(b.close) >= Number(b.open);
-      ctx.strokeStyle = up ? "#0A8A4B" : "#D93A4A";
-      ctx.fillStyle = up ? "#0A8A4B" : "#D93A4A";
+      ctx.strokeStyle = up ? "var(--green)" : "var(--red)";
+      ctx.fillStyle = up ? "var(--green)" : "var(--red)";
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(xx, y(Number(b.high))); ctx.lineTo(xx, y(Number(b.low))); ctx.stroke();
       var yo = y(Number(b.open)), yc = y(Number(b.close));
@@ -313,7 +313,7 @@
       ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, top + plotH); ctx.stroke();
       ctx.setLineDash([]);
     }
-    ctx.fillStyle = "#12211A"; ctx.font = "700 10px 'JetBrains Mono', monospace"; ctx.textAlign = "left";
+    ctx.fillStyle = "var(--ink)"; ctx.font = "700 10px 'JetBrains Mono', monospace"; ctx.textAlign = "left";
     ctx.fillText("HISTORICAL REPLAY — NOT LIVE", left + 2, top + 10);
   }
 
