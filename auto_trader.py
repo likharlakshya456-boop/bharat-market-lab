@@ -47,7 +47,8 @@ MAX_NAMES = 25            # never spread across more than this many names per da
 REDEPLOY_MIN = 5000.0     # don't bother deploying less than this (Rs)
 EOD_FLATTEN = (15, 15)    # 15:15 IST flatten
 ENTRY_START = (9, 20)     # allow entries after this IST time
-BEST_OPEN_END = (9, 40)   # best-strategy at-open attempt window (IST)
+OPTIONS_ENTRY_END = (15, 0)  # options may be entered any time after 09:20 until 15:00;
+                              # daily-once guard still keeps it a single at-open basket.
 DAILY_STATE = ROOT / "data" / "auto_trader_daily.json"
 
 
@@ -486,11 +487,11 @@ def run_cycle(dry: bool = False) -> dict:
     if hm >= ENTRY_START:
         today = now.date().isoformat()
         opt_state = _load_daily().get(f"opt_{today}")
-        in_open_window = ENTRY_START <= hm < BEST_OPEN_END
+        in_open_window = ENTRY_START <= hm < OPTIONS_ENTRY_END
         if in_open_window and opt_state is None:
             entries = deploy_options(pf, dry)
         elif not in_open_window:
-            log("entries are options-only at the open; no cash-equity redeploy")
+            log("outside options entry window (09:20-15:00); no cash-equity redeploy")
     
 
     return {"time": now.isoformat(), "status": status,
@@ -502,10 +503,9 @@ def loop(interval: int = 120, dry: bool = False) -> None:
     while True:
         try:
             out = run_cycle(dry=dry)
-            if "skip" in out.get("action", ""):
-                time.sleep(min(interval * 5, 600))
-            else:
-                time.sleep(interval)
+            # Check every `interval` even when closed -- the old 10-minute
+            # skip-sleep could miss the 20-minute 09:20 open-entry window.
+            time.sleep(interval)
         except KeyboardInterrupt:
             log("stopped")
             break

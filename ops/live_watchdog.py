@@ -91,11 +91,23 @@ def sync_pages_origin(origin):
     env["HOME"] = str(Path.home())
     env["WRANGLER_HIDE_BANNER"] = "true"
     try:
-        # Cloudflare Pages binds secrets at DEPLOY time: a bare `pages secret put`
-        # updates the stored value but the already-deployed Function keeps the
-        # OLD origin and keeps returning 530. The production deploy script both
-        # writes API_ORIGIN from live-url.txt and redeploys, so the new origin
-        # actually takes effect. Run it with HOME set so wrangler finds its cache.
+        # Cloudflare Pages binds secrets at DEPLOY time, so a bare secret put
+        # leaves the deployed Function on the old origin (530). The proven
+        # recovery sequence is: explicit secret put FIRST, then a production
+        # deploy so the new value is bound. Do the put here with HOME pinned
+        # (launchd has none), then run the deploy script.
+        npx = shutil.which("npx") or "/opt/homebrew/bin/npx"
+        put = subprocess.run(
+            [npx, "-y", "wrangler@latest", "pages", "secret", "put",
+             "API_ORIGIN", "--project-name", PAGES_PROJECT],
+            input=origin.rstrip("/") + "\n", capture_output=True, text=True,
+            timeout=240, env=env,
+        )
+        if put.returncode != 0:
+            PAGES_PENDING.write_text(origin, encoding="utf-8")
+            err = (put.stderr or put.stdout or "").strip().splitlines()[-3:]
+            log(f"pages origin secret put FAILED: {origin} :: {err}")
+            return
         out = subprocess.run(
             ["bash", str(REPO / "ops" / "deploy_pages.sh"), "--production"],
             capture_output=True, text=True, timeout=300, env=env,

@@ -163,9 +163,17 @@ class TestRunCycleOptionsRouting(unittest.TestCase):
             self.assertIn("entries 3", out["action"])
 
     def test_outside_window_no_equity_entries(self):
+        # 10:00 is INSIDE the widened entry window (09:20-15:00), so options run.
         with patch.object(AT, "deploy_options", return_value=0) as opt, \
              patch.object(AT, "deploy", return_value=0) as eq:
             out = self._cycle(datetime(2026, 12, 17, 10, 0))
+            opt.assert_called_once()
+            eq.assert_not_called()
+
+    def test_after_close_no_entries(self):
+        with patch.object(AT, "deploy_options", return_value=0) as opt, \
+             patch.object(AT, "deploy", return_value=0) as eq:
+            out = self._cycle(datetime(2026, 12, 17, 15, 5))
             opt.assert_not_called()
             eq.assert_not_called()
             self.assertIn("entries 0", out["action"])
