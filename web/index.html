@@ -28,9 +28,9 @@
 <title>Bharat Market Lab · Indian Market Live</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-<link rel="stylesheet" href="/palette.css">
-<script src="/theme.js"></script>
+<script src="/vendor/lightweight-charts.standalone.production.js" integrity="sha384-OK7vELvjHdhUFi31JYioPIcRHTROLdcDa6ZsNWgvgLaKj+9JqhU0Ad8g4wz3CXjA" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="/palette.css?v=1">
+<script src="/theme.js?v=1"></script>
 <style>
 html{scroll-behavior:smooth}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tight",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -88,7 +88,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
 @media (max-width:640px){.layout-row .nm{font-size:12px}.layout-row button{padding:4px 7px}}
 @media (prefers-reduced-motion:reduce){.layout-panel *{scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="/motion.css">
+<link rel="stylesheet" href="/motion.css?v=1">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to content</a>
@@ -1133,6 +1133,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) poll
 })();
 </script>
 <script src="/terminal_layout.js"></script>
-<script src="/motion.js"></script>
+<script src="/motion.js?v=1"></script>
 </body>
 </html>

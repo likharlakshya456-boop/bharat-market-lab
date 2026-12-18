@@ -28,9 +28,9 @@
 <title>Sector Map · Bharat Market Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-<link rel="stylesheet" href="/palette.css">
-<script src="/theme.js"></script>
+<script src="/vendor/lightweight-charts.standalone.production.js" integrity="sha384-OK7vELvjHdhUFi31JYioPIcRHTROLdcDa6ZsNWgvgLaKj+9JqhU0Ad8g4wz3CXjA" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="/palette.css?v=1">
+<script src="/theme.js?v=1"></script>
 <script src="/poll-guard.js"></script>
 <style>
 :root{--bg:var(--bg);--card:var(--panel);--ink:var(--ink);--ink2:var(--muted);--muted:var(--soft);--line:var(--line);--up:var(--green);--up2:var(--green);--upbg:rgba(11,138,75,.10);--down:var(--red);--down2:var(--red);--downbg:rgba(220,38,69,.10);--blue:var(--forest);--gold:var(--amber)}
@@ -217,7 +217,7 @@ option{background:var(--panel);color:var(--ink)}
 .rp-sw.o{background:rgba(11,95,68,.10)!important}
 .rp-sw.t{background:rgba(217,119,6,.10)!important}
 </style>
-<link rel="stylesheet" href="/motion.css">
+<link rel="stylesheet" href="/motion.css?v=1">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to content</a>
@@ -1030,6 +1030,6 @@ function rdraw() {
 
 window.go = go;     // links in the panels call it from their HTML
 </script>
-<script src="/motion.js"></script>
+<script src="/motion.js?v=1"></script>
 </body>
 </html>
