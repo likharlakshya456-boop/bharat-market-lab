@@ -31,6 +31,13 @@ mkdir -p "$PUB/functions/api"
 cp "functions/api/[[path]].js" "$PUB/functions/api/[[path]].js"
 cp web/landing.html "$PUB/index.html"
 
+# Task 7/9 root assets live outside web/ (vendored charts, OG card, icons,
+# manifest). Ship them too, or every <link rel=icon>/og:image/vendor script 404s.
+if [ -d vendor ]; then cp -R vendor "$PUB/vendor"; fi
+for asset in og-1200x630.png favicon.svg favicon-32.png apple-touch-icon.png icon-192.png icon-512.png manifest.webmanifest; do
+  if [ -f "$asset" ]; then cp "$asset" "$PUB/$asset"; fi
+done
+
 # Static paper-book snapshot: a quick-tunnel origin cannot be reached by Pages
 # Functions (verified 530), so the trades page falls back to this file with an
 # explicit "snapshot" label rather than showing no trades at all.
@@ -69,6 +76,16 @@ cat > "$PUB/_headers" <<HDR
 /shots/*
   Cache-Control: public, max-age=86400
 HDR
+
+# Task 9 security headers live in the repo-root _headers; prefer them when
+# present (they carry CSP/HSTS/vendor caching the generated fallback lacks).
+# The noindex robots tag is appended as its own block when not indexable.
+if [ -f _headers ]; then
+  cp _headers "$PUB/_headers"
+  if [ "${SEO_INDEXABLE:-0}" != "1" ]; then
+    printf '/*\n  X-Robots-Tag: noindex, nofollow\n' >> "$PUB/_headers"
+  fi
+fi
 
 {
   echo '<?xml version="1.0" encoding="UTF-8"?>'

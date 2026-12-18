@@ -945,7 +945,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
         </section>
       </div>
     </div>
-    <div class="base"><span>© <span id="year">2026</span> Bharat Market Lab · Indian Market Live</span><span>Built with Python, pandas &amp; a lot of NSE paperwork.</span></div>
+    <div class="base"><span>© <span id="year">2026</span> Bharat Market Lab · Indian Market Live</span><span id="syncBadge">Data sources: Upstox · NSE · Yahoo · Last sync unavailable</span><span>Paper-only · MANUAL_ONLY</span><span>Built with Python, pandas &amp; a lot of NSE paperwork.</span></div>
   </div>
 </footer>
 
@@ -1322,16 +1322,6 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       });
   }
   loadBook(); setInterval(function(){ if(!document.hidden) loadBook(); }, 60000);
-
-  /* footer data snapshot badge */
-  function tickSnapshot(){
-    var el = $("snapshotBadge"); if(!el) return;
-    var now = new Date(new Date().toLocaleString("en-US", {timeZone: "Asia/Kolkata"}));
-    var hh = String(now.getHours()).padStart(2, "0");
-    var mm = String(now.getMinutes()).padStart(2, "0");
-    el.textContent = "Data snapshot · " + hh + ":" + mm + " IST · age 0m";
-  }
-  tickSnapshot(); setInterval(tickSnapshot, 1000);
 
   /* sample-trade walkthrough tabs */
   var walkTabs = Array.prototype.slice.call(document.querySelectorAll(".walk-tab"));

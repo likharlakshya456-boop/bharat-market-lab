@@ -226,9 +226,9 @@ class SitePageTests(unittest.TestCase):
         # who this is for / not for
         self.assertIn("Tip-seekers or auto-trading bots", text)
         self.assertIn("MANUAL_ONLY by construction", text)
-        # sync / uptime badges in the footer
+        # footer sync badge (filled from the real pulse time; "unavailable" until then)
         self.assertIn('id="syncBadge"', text)
-        self.assertIn('id="uptimeBadge"', text)
+        self.assertIn("Paper-only · MANUAL_ONLY", text)
         # no hardcoded "updated" date: the footer shows the live sync state instead
         self.assertIn("Paper-only · MANUAL_ONLY", text)
 

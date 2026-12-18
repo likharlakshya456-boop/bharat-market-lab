@@ -2,8 +2,8 @@
 <html lang="en-IN">
 <head>
 <meta charset="utf-8">
-<meta name="description" content="An India-first market terminal: live Nifty, Bank Nifty and Sensex, sector breadth, smart-money structure, option chain, global cues and a paper-trading lab.">
-<link rel="canonical" href="https://bharat-market-lab.pages.dev/index.html">
+<meta name="description" content="The Bharat Market Lab terminal: live index board, sector pulse, smart-money structure, option chain and paper trading in one view.">
+<link rel="canonical" href="https://bharat-market-lab.pages.dev/terminal.html">
 <link rel="icon" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -11,26 +11,27 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bharat Market Lab">
 <meta property="og:locale" content="en_IN">
-<meta property="og:title" content="Bharat Market Lab · Indian Market Live">
-<meta property="og:description" content="An India-first market terminal: live Nifty, Bank Nifty and Sensex, sector breadth, smart-money structure, option chain, global cues and a paper-trading lab.">
-<meta property="og:url" content="https://bharat-market-lab.pages.dev/index.html">
+<meta property="og:title" content="Live Terminal · Bharat Market Lab">
+<meta property="og:description" content="The Bharat Market Lab terminal: live index board, sector pulse, smart-money structure, option chain and paper trading in one view.">
+<meta property="og:url" content="https://bharat-market-lab.pages.dev/terminal.html">
 <meta property="og:image" content="/og-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Bharat Market Lab · Indian Market Live">
+<meta property="og:image:alt" content="Live Terminal · Bharat Market Lab">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Bharat Market Lab · Indian Market Live">
-<meta name="twitter:description" content="An India-first market terminal: live Nifty, Bank Nifty and Sensex, sector breadth, smart-money structure, option chain, global cues and a paper-trading lab.">
+<meta name="twitter:title" content="Live Terminal · Bharat Market Lab">
+<meta name="twitter:description" content="The Bharat Market Lab terminal: live index board, sector pulse, smart-money structure, option chain and paper trading in one view.">
 <meta name="twitter:image" content="/og-1200x630.png">
 
 <meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bharat Market Lab · Indian Market Live</title>
+<title>Live Terminal · Bharat Market Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="/vendor/lightweight-charts.standalone.production.js" integrity="sha384-OK7vELvjHdhUFi31JYioPIcRHTROLdcDa6ZsNWgvgLaKj+9JqhU0Ad8g4wz3CXjA" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="/palette.css?v=1">
 <script src="/theme.js?v=1"></script>
+<script src="/poll-guard.js"></script>
 <style>
 html{scroll-behavior:smooth}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tight",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -42,8 +43,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
 .brand-mark{width:39px;height:39px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,var(--forest-2),var(--forest));color:var(--bg);font:900 17px "JetBrains Mono",monospace;box-shadow:inset 0 -3px 0 var(--crimson),inset 0 0 0 1px rgba(255,255,255,.28),0 6px 16px -6px var(--forest)}
 .brand h1{font:800 19px/1 Inter,sans-serif;margin:0;letter-spacing:-.35px}.brand h1 span{color:var(--green)}.brand small{display:block;color:var(--muted);margin-top:5px;font-size:10.5px;letter-spacing:.55px;text-transform:uppercase}
 .pulse{display:grid;grid-template-columns:repeat(3,minmax(125px,1fr));gap:7px;flex:1;max-width:610px}
-.pulse-card{border:1px solid var(--input-border);background:rgba(18,29,49,.84);border-radius:9px;padding:7px 10px;min-height:51px;transition:border-color .2s,transform .2s}.pulse-card:hover{transform:translateY(-1px);border-color:var(--muted)}
-.pulse-card .k{color:var(--muted);font-size:9.5px;font-weight:700;letter-spacing:.7px}.pulse-card .v{font:700 14px "JetBrains Mono",monospace;margin-top:3px;font-variant-numeric:tabular-nums}.pulse-card .v span{font-size:10.5px;margin-left:5px}.pos{color:var(--green)}.neg{color:var(--red)}
+.pulse-card{border:1px solid var(--input-border);background:var(--panel);border-radius:9px;padding:7px 10px;min-height:51px;transition:border-color .2s,transform .2s}.pulse-card:hover{transform:translateY(-1px);border-color:var(--muted)}
+.pulse-card .k{color:var(--muted);font-size:9.5px;font-weight:700;letter-spacing:.7px}.pulse-card .v{color:var(--ink);font:700 14px "JetBrains Mono",monospace;margin-top:3px;font-variant-numeric:tabular-nums}.pulse-card .v span{font-size:10.5px;margin-left:5px;color:var(--soft)}.pos{color:var(--green)}.neg{color:var(--red)}
 .session{margin-left:auto;text-align:right;white-space:nowrap}.session .state{display:flex;justify-content:flex-end;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.45px}.session .state i{width:8px;height:8px;border-radius:50%;background:var(--soft)}.session .state.open i{background:var(--green);box-shadow:0 0 0 4px rgba(74,222,128,.12);animation:pulse 1.4s infinite}.session .state.pre-open i{background:var(--amber)}.session .clock{font:700 14px "JetBrains Mono",monospace;margin-top:5px;font-variant-numeric:tabular-nums}.session small{color:var(--muted);font-size:9.5px}
 @keyframes pulse{50%{opacity:.35}}
 .command-bottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px;position:relative;z-index:1}
@@ -111,6 +112,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
     <button class="navbtn" id="layout-open" type="button" title="Reorder or hide dashboard panels">Arrange panels</button>
     <button class="risk-open" id="risk-open">₹ Position Size Calculator</button>
     <button class="navbtn" id="cmdk-open" type="button" title="Command palette — Ctrl/⌘+K or press /">Search <span class="kbd-hint">⌘K</span></button>
+    <button id="bml-lite-toggle" type="button" title="Lite mode — tape + pulse only">Lite: off</button>
   </div>
 </header>
 <main id="main-content">
@@ -359,7 +361,7 @@ function paintMarket(data) {
   renderVolumeLeaders();
 }
 
-let _pulseBusy = false, _pulseTimer = null, _pulseDelay = 12000;
+let _pulseBusy = false;
 async function updatePulse() {
   if (_pulseBusy || document.hidden) return;   // never duplicate or poll a hidden tab
   _pulseBusy = true;
@@ -387,20 +389,17 @@ async function updatePulse() {
       });
     }
     paintMarket(data);
-    _pulseDelay = 12000;
   }
   catch (_) {
     document.getElementById("market-state").querySelector("span").textContent = "DATA RETRYING";
-    _pulseDelay = Math.min(_pulseDelay * 2, 120000);   // back off on errors
   }
   finally {
     _pulseBusy = false;
-    clearTimeout(_pulseTimer);
-    if (!document.hidden) _pulseTimer = setTimeout(updatePulse, _pulseDelay);
   }
 }
+PollGuard.register("pulse", 2000, updatePulse);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) { clearTimeout(_pulseTimer); updatePulse(); }
+  if (!document.hidden) updatePulse();
 });
 
 function calculateRisk() {
@@ -426,7 +425,7 @@ document.getElementById("risk-close").onclick = () => riskPanel.classList.remove
 riskPanel.onclick = event => { if (event.target === riskPanel) riskPanel.classList.remove("on"); };
 document.addEventListener("keydown", event => { if (event.key === "Escape") riskPanel.classList.remove("on"); });
 document.querySelectorAll(".risk-body input").forEach(input => input.addEventListener("input", calculateRisk));
-updateClock(); setInterval(updateClock, 1000); updatePulse();
+updateClock(); setInterval(updateClock, 1000); PollGuard.start();
 
 async function mount(hostId, url) {
   const html = await (await fetch(url, {cache: "no-store"})).text();
@@ -555,7 +554,7 @@ async function loadOptionChain(sym) {
   }
 }
 loadOptionChain('NIFTY');
-setInterval(() => loadOptionChain(), 45000);
+PollGuard.register("optionchain", 45000, loadOptionChain);
 
 async function loadSweepChoch() {
   const reg = document.getElementById('sc-regime');
@@ -581,7 +580,7 @@ async function loadSweepChoch() {
   } catch (e) {}
 }
 loadSweepChoch();
-setInterval(loadSweepChoch, 20000);
+PollGuard.register("sweep-choch", 20000, loadSweepChoch);
 
 async function loadBacktest() {
   const el = document.getElementById('sc-backtest');
@@ -649,7 +648,7 @@ async function toggleAutoAlerts() {
   } catch (e) {}
 }
 loadAlertStatus();
-setInterval(loadAlertStatus, 30000);
+PollGuard.register("alerts", 30000, loadAlertStatus);
 
 async function emailEntryReady() {
   const btn = document.getElementById('sc-email-btn');
@@ -822,8 +821,7 @@ async function pollSignals() {
   }
 }
 pollSignals();
-setInterval(pollSignals, 10000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) pollSignals(); });
+PollGuard.register("signals", 10000, pollSignals);
 </script>
 <script>
 /* ===== Command palette (⌘K / Ctrl+K / "/") + sector deep-link + local watchlist alerts ===== */
@@ -1128,8 +1126,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) poll
   window.wlCheckRules = wlCheck;
   wlRender();
   wlCheck();
-  setInterval(wlCheck, 15000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) wlCheck(); });
+  PollGuard.register("watchlist", 15000, wlCheck);
 })();
 </script>
 <script src="/terminal_layout.js"></script>
