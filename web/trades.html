@@ -61,19 +61,35 @@
     <div class="s"><div class="k">Open positions</div><div class="v" id="ld-open">—</div></div>
   </div>
 
+  <div class="ledger-stats" style="margin-top:-4px">
+    <div class="s"><div class="k">Avg win</div><div class="v" id="ld-avgwin">—</div></div>
+    <div class="s"><div class="k">Avg loss</div><div class="v" id="ld-avgloss">—</div></div>
+    <div class="s"><div class="k">Profit factor</div><div class="v" id="ld-pf">—</div></div>
+    <div class="s"><div class="k">Expectancy / trade</div><div class="v" id="ld-exp">—</div></div>
+    <div class="s"><div class="k">Max drawdown</div><div class="v" id="ld-dd">—</div></div>
+    <div class="s"><div class="k">Best / Worst</div><div class="v" style="font-size:14px"><span id="ld-best">—</span> / <span id="ld-worst">—</span></div></div>
+    <div class="s"><div class="k">Win / Loss streak</div><div class="v" id="ld-streak">—</div></div>
+  </div>
+
+  <p class="tool-kicker" style="margin-top:8px">Equity curve (paper, closed trades)</p>
+  <div class="ledger-wrap" style="padding:10px;background:var(--panel)">
+    <canvas id="ld-curve" style="width:100%;height:220px;display:block"></canvas>
+    <p class="ledger-note" style="margin-top:6px">Line = cumulative equity after each closed trade. Dashed line = starting capital. No projection.</p>
+  </div>
+
   <p class="tool-kicker" style="margin-top:8px">Open positions</p>
   <div class="ledger-wrap">
     <table class="ledger-tbl">
-      <thead><tr><th>Underlying</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Stop</th><th>Target</th><th>LTP</th><th>Unrealised</th></tr></thead>
-      <tbody id="ld-open-body"><tr><td colspan="10" style="color:var(--soft)">Loading open positions…</td></tr></tbody>
+      <thead><tr><th>Underlying</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Stop</th><th>Target</th><th>LTP</th><th>Unrealised</th><th>Reason</th></tr></thead>
+      <tbody id="ld-open-body"><tr><td colspan="11" style="color:var(--soft)">Loading open positions…</td></tr></tbody>
     </table>
   </div>
 
   <p class="tool-kicker">Closed trades (most recent 50)</p>
   <div class="ledger-wrap">
     <table class="ledger-tbl">
-      <thead><tr><th>Opened</th><th>Underlying</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Exit</th><th>Realised</th><th>Reason</th></tr></thead>
-      <tbody id="ld-closed-body"><tr><td colspan="10" style="color:var(--soft)">Loading closed trades…</td></tr></tbody>
+      <thead><tr><th>Opened</th><th>Underlying</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Exit</th><th>Realised</th><th>Closed</th><th>Reason</th></tr></thead>
+      <tbody id="ld-closed-body"><tr><td colspan="11" style="color:var(--soft)">Loading closed trades…</td></tr></tbody>
     </table>
   </div>
 
