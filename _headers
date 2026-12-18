@@ -18,7 +18,7 @@
 /theme.js:
   Cache-Control: immutable, max-age=31536000
 
-/fonts/*:
+/fonts/*
   Cache-Control: immutable, max-age=31536000
 
 /vendor/*:

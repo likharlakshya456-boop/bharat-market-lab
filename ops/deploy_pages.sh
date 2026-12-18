@@ -79,11 +79,15 @@ HDR
 
 # Task 9 security headers live in the repo-root _headers; prefer them when
 # present (they carry CSP/HSTS/vendor caching the generated fallback lacks).
-# The noindex robots tag is appended as its own block when not indexable.
+# The noindex robots tag is merged into the existing /* block when not
+# indexable: a second /* block overrides the first in Pages' _headers
+# handling, silently dropping CSP/HSTS/etc. (verified with wrangler dev).
 if [ -f _headers ]; then
-  cp _headers "$PUB/_headers"
   if [ "${SEO_INDEXABLE:-0}" != "1" ]; then
-    printf '/*\n  X-Robots-Tag: noindex, nofollow\n' >> "$PUB/_headers"
+    awk 'BEGIN{done=0} /^\/\*$/{print; if(!done){print "  X-Robots-Tag: noindex, nofollow"; done=1} next} {print}' \
+      _headers > "$PUB/_headers"
+  else
+    cp _headers "$PUB/_headers"
   fi
 fi
 
