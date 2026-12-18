@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="light">
@@ -72,6 +72,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
 <link rel="stylesheet" href="/motion.css">
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
 <!-- Each part keeps its own styles and code inside its own shadow root, so the two never clash
      and more parts can be added below the same way. -->
 <div id="disc"><b>Educational software · not investment advice.</b> Everything on this page is computed on your own computer from public data. Patterns and backtests are not recommendations. You are responsible for your own trades.</div>
@@ -94,7 +95,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
     <button id="bml-lite-toggle" type="button" title="Lite mode — tape + pulse only">Lite: off</button>
   </div>
 </header>
-<main>
+<main id="main-content">
 <div id="sector-param-note" role="status"></div>
 <div id="boot">Loading the dashboard…</div>
 <div class="section" id="global-host"></div>
@@ -107,7 +108,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
       <input id="sig-filter" placeholder="Search any stock (e.g. SULA, INFY)..." oninput="renderTopSignals()" onkeydown="if(event.key==='Enter')searchAnyStock()" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:200px;">
       <button onclick="searchAnyStock()" style="background:var(--forest);color:var(--panel);border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Search</button>
-      <select id="sig-side" onchange="renderTopSignals()" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;"><option value="ALL">ALL</option><option value="BUY">BUY</option><option value="SHORT">SELL</option></select>
+      <label class="sr-only" for="sig-side">Signal side</label>
+<select id="sig-side" onchange="renderTopSignals()" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;"><option value="ALL">ALL</option><option value="BUY">BUY</option><option value="SHORT">SELL</option></select>
       <select id="sig-cap" onchange="renderTopSignals()" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;"><option value="ALL">All Caps</option><option value="LARGE">Large Cap</option><option value="MID">Mid Cap</option><option value="SMALL">Small Cap</option></select>
     </div>
   </div>

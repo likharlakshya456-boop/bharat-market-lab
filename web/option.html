@@ -1,3 +1,6 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/motion.css">
 <meta charset="utf-8">
@@ -41,11 +44,12 @@
       <button onclick="loadOptionLab('MIDCPNIFTY')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">MIDCPNIFTY</button>
       <button onclick="loadOptionLab('SENSEX')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">SENSEX</button>
       <button onclick="loadOptionLab('BANKEX')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">BANKEX</button>
-      <select id="olab-expiry-sel" onchange="loadOptionLab()" title="Expiry" style="background:var(--input-border);color:var(--ink);border:1px solid var(--line);padding:6px 8px;border-radius:6px;font-size:12px;cursor:pointer;"></select>
+      <label class="sr-only" for="olab-expiry-sel">Expiry</label>
+<select id="olab-expiry-sel" onchange="loadOptionLab()" title="Expiry" style="background:var(--input-border);color:var(--ink);border:1px solid var(--line);padding:6px 8px;border-radius:6px;font-size:12px;cursor:pointer;"></select>
     </div>
   </header>
 
-  <main>
+  <main id="main-content">
   <div id="olab-status" class="olab-status">Loading option chain snapshot…</div>
   <div id="olab-warn" class="olab-warn" role="note" hidden></div>
 
@@ -351,3 +355,5 @@ loadOptionLab('NIFTY');
 PollGuard.register("optionlab", 45000, loadOptionLab);
 </script>
 <script src="/motion.js"></script>
+</body>
+</html>

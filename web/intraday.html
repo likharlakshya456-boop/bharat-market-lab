@@ -1,3 +1,6 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
 <link rel="stylesheet" href="/motion.css">
 <meta charset="utf-8">
 <meta name="color-scheme" content="light">
@@ -5,7 +8,9 @@
 <link rel="stylesheet" href="/palette.css">
 <script src="/theme.js"></script>
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Intraday Lab</h1>
-<div id="intraday-lab" style="padding:16px;font-family:system-ui,-apple-system,sans-serif;color:var(--muted);background:var(--bg);">
+</head><body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  <div id="intraday-lab" style="padding:16px;font-family:system-ui,-apple-system,sans-serif;color:var(--muted);background:var(--bg);" id="main-content">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
     <div>
       <h2 style="margin:0;font-size:18px;font-weight:700;color:var(--ink);">INTRADAY LAB</h2>
@@ -254,3 +259,5 @@ setInterval(safeRefreshIntradayLab, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) safeRefreshIntradayLab(); });
 </script>
 <script src="/motion.js"></script>
+</body>
+</html>

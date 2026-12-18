@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="light">
@@ -184,9 +184,10 @@ option{background:var(--panel);color:var(--ink)}
 <link rel="stylesheet" href="/motion.css">
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
 <header><h1>SMART MONEY</h1><span class="sub">Every F&amp;O stock and NIFTY, BANKNIFTY, SENSEX: displacement, structure, zones and liquidity</span>
   <span class="sp"></span><a href="#sectormap" onclick="document.querySelector('#sector-host').scrollIntoView({behavior:'smooth'});return false">Sector map ↓</a><a href="/health.html">Source health</a><button id="sm-retry" type="button" hidden>Retry now</button><span class="live" id="live" role="status" aria-live="polite"><span class="dot off"></span>CONNECTING…</span></header>
-<main>
+<main id="main-content">
   <div class="cards" id="cards"></div>
   <div id="stage">
     <canvas id="bg"></canvas>

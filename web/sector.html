@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="light">
@@ -199,6 +199,7 @@ option{background:var(--panel);color:var(--ink)}
 <link rel="stylesheet" href="/motion.css">
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
 <header>
   <div><h1>Sector Map</h1><div class="sub">Which sectors are running, what is moving them, and the stocks inside</div></div>
   <div class="sp"></div>
@@ -208,7 +209,7 @@ option{background:var(--panel);color:var(--ink)}
   <a class="pill" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false">Smart money ↑</a>
 </header>
 <div class="crumbs" id="crumbs"></div>
-<main class="wrap">
+<main class="wrap" id="main-content">
   <div class="main"><div id="view"></div><div id="bottom"></div></div>
   <div class="side" id="side"></div>
 </main>
@@ -332,7 +333,8 @@ function horizon(fresh) {
   const v = $("view");
   if (fresh || !$("hsvg")) {
     v.innerHTML = `<div class="vt"><b>Sector horizon · ${RL[ST.range]}</b><div>Higher = stronger · above the glowing NIFTY line = beating the market · click a sector to open it</div></div>
-      ${ST.range === "today" ? `<div class="replay"><button id="play">▶ Replay today</button><span class="muted" id="at">${nowLabel()}</span><input type="range" id="slider" min="0" max="375" value="375"></div>` : ""}
+      ${ST.range === "today" ? `<div class="replay"><button id="play">▶ Replay today</button><span class="muted" id="at">${nowLabel()}</span><label class="sr-only" for="slider">Replay slider</label>
+<input type="range" id="slider" min="0" max="375" value="375"></div>` : ""}
       <svg id="hsvg" class="fade-in" width="100%" height="100%"></svg>
       <div class="legend"><i style="background:var(--up)"></i>Up <i style="background:var(--down)"></i>Down &nbsp; Bigger bubble = bigger sector &nbsp; Light trail = where it was 30 minutes ago &nbsp; <span class="badge">RUNNING</span> = 1%+ ahead of NIFTY ${ST.range === "today" ? "today" : RL[ST.range]}</div>`;
     if (ST.range === "today") { $("slider").oninput = slide; $("play").onclick = play; }
