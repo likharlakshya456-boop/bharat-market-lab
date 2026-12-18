@@ -66,29 +66,30 @@
       '<footer class="site-foot">' +
         '<div class="site-wrap">' +
           '<div class="cols">' +
+            '<section aria-label="Site information"><h2>Site</h2>' +
             "<div>" +
               '<div class="brandline"><span class="mark">₹</span><b>BHARAT MARKET LAB</b></div>' +
               '<p class="disc">Educational software, not investment advice. Patterns, backtests and paper trades are not recommendations. Market data comes from public sources and may be delayed. Every number is computed on this machine; you are responsible for your own decisions.</p>' +
             "</div>" +
-            "<div><h4>Product</h4><ul>" +
+            "<div><h3>Product</h3><ul>" +
               '<li><a href="/features.html">Features</a></li>' +
               '<li><a href="/tour.html">Screenshot tour</a></li>' +
               '<li><a href="/automation.html">Daily automation</a></li>' +
               '<li><a href="/terminal.html">Open terminal</a></li>' +
               '<li><a href="/tools.html">Market tools</a></li>' +
             "</ul></div>" +
-            "<div><h4>Project</h4><ul>" +
+            "<div><h3>Project</h3><ul>" +
               '<li><a href="/about.html">About the work</a></li>' +
               '<li><a href="/contact.html">Contact</a></li>' +
               '<li><a href="https://github.com/likharlakshya456-boop/bharat-market-lab" rel="noopener" target="_blank">GitHub</a></li>' +
               '<li><a href="/health.html">Source health</a></li>' +
             "</ul></div>" +
-            "<div><h4>Honesty</h4><ul>" +
+            "<div><h3>Honesty</h3><ul>" +
               '<li><a href="/about.html#limits">Limitations</a></li>' +
               '<li><a href="/automation.html#guardrails">MANUAL_ONLY</a></li>' +
               '<li><a href="/tour.html#data">Data sources</a></li>' +
             "</ul></div>" +
-          "</div>" +
+            "</section></div>" +
           '<div class="base"><span>© <span id="site-year">2026</span> Bharat Market Lab · Indian Market Live</span><span>Built with Python, pandas &amp; a lot of NSE paperwork.</span></div>' +
         "</div>" +
       "</footer>"
