@@ -82,17 +82,24 @@ def sync_pages_origin(origin):
     """
     if not origin or not PAGES_MARKER.exists():
         return
-    npx = shutil.which("npx") or "/opt/homebrew/bin/npx"
     env = dict(os.environ)
     # launchd gives a minimal PATH; npx's `#!/usr/bin/env node` needs node.
     env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + env.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
+    # launchd provides no HOME, so wrangler looks for /.wrangler/cache (absent)
+    # and every `pages secret put` fails -- leaving the Pages origin stale
+    # forever. Pin HOME to the real user home so the cache/credentials resolve.
+    env["HOME"] = str(Path.home())
     env["WRANGLER_HIDE_BANNER"] = "true"
     try:
+        # Cloudflare Pages binds secrets at DEPLOY time: a bare `pages secret put`
+        # updates the stored value but the already-deployed Function keeps the
+        # OLD origin and keeps returning 530. The production deploy script both
+        # writes API_ORIGIN from live-url.txt and redeploys, so the new origin
+        # actually takes effect. Run it with HOME set so wrangler finds its cache.
         out = subprocess.run(
-            [npx, "-y", "wrangler@latest", "pages", "secret", "put",
-             "API_ORIGIN", "--project-name", PAGES_PROJECT],
-            input=origin.rstrip("/") + "\n", capture_output=True, text=True,
-            timeout=240, env=env,
+            ["bash", str(REPO / "ops" / "deploy_pages.sh"), "--production"],
+            capture_output=True, text=True, timeout=300, env=env,
+            cwd=str(REPO),
         )
         if out.returncode == 0:
             PAGES_SYNCED.write_text(origin, encoding="utf-8")
@@ -100,11 +107,11 @@ def sync_pages_origin(origin):
                 PAGES_PENDING.unlink()
             except OSError:
                 pass
-            log(f"pages origin sync ok: {origin}")
+            log(f"pages origin sync + redeploy ok: {origin}")
         else:
             PAGES_PENDING.write_text(origin, encoding="utf-8")
             err = (out.stderr or out.stdout or "").strip().splitlines()[-3:]
-            log(f"pages origin sync FAILED: {origin} :: {err}")
+            log(f"pages origin sync + redeploy FAILED: {origin} :: {err}")
     except Exception as exc:
         log(f"pages origin sync failed ({origin}): {exc}")
 
