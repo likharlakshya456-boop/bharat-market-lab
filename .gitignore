@@ -12,3 +12,4 @@ data/
 .wrangler
 .dev.vars*
 !.dev.vars.example
+.gravitas/

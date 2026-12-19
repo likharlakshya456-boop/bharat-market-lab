@@ -54,6 +54,14 @@ PAIRS = [
     ("amber-ink", "amber-100", 4.5, "caution text on tint"),
     ("amber-text", "bg", 4.5, "caution body text on ground"),
     ("amber-text", "panel", 4.5, "caution body text on cards"),
+    # constant light labels on always-dark brand surfaces (both themes)
+    ("on-dark", "forest-dark", 7.0, "CTA label on dark forest panel"),
+    ("on-dark", "forest-3", 4.5, "CTA label on forest gradient end"),
+    ("on-brand-accent", "forest-dark", 4.5, "accent word on dark forest panel"),
+    # theme-aware labels on solid fills (must pass in BOTH themes)
+    ("on-brand", "forest", 4.5, "button label on forest fill"),
+    ("on-brand", "green", 3.0, "button label on green fill (large/bold)"),
+    ("on-brand", "crimson", 3.0, "button label on crimson fill (large/bold)"),
 ]
 
 

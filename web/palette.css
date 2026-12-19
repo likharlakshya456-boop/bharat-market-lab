@@ -99,6 +99,13 @@
   --shadow-lg: 0 30px 70px -34px rgba(8, 37, 26, .36);
 }
 
+/* quiet scrollbars in the palette's own colours */
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--soft); background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
 /* keyboard focus stays visible on every surface and theme */
 :focus-visible { outline: 3px solid var(--forest); outline-offset: 2px; }
 ::selection { background: var(--forest-200); color: var(--ink); }
