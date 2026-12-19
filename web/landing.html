@@ -454,6 +454,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       <a class="txt" href="/contact.html">Contact</a>
     </nav>
     <span class="pill" id="pill" title="NIFTY 50, same number as the terminal"><span class="dot"></span><span id="pill-txt">NIFTY ···</span></span>
+    <span data-auth-slot></span>
     <a class="btn primary sm" href="/terminal.html">Terminal <span class="arrow">→</span></a>
     <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mobileNav" aria-label="Open navigation menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="menu-label">Menu</span></button>
   </div>
@@ -465,6 +466,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     <a href="/tools.html">Tools</a>
     <a href="/about.html">About</a>
     <a href="/contact.html">Contact</a>
+    <span data-auth-slot></span>
   </nav>
 </header>
 
@@ -1404,5 +1406,6 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   var y = $("year"); if(y) y.textContent = new Date().getFullYear();
 })();
 </script>
+<script src="/auth.js" defer></script>
 </body>
 </html>

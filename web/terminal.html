@@ -113,6 +113,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
     <button class="risk-open" id="risk-open">₹ Position Size Calculator</button>
     <button class="navbtn" id="cmdk-open" type="button" title="Command palette — Ctrl/⌘+K or press /">Search <span class="kbd-hint">⌘K</span></button>
     <button id="bml-lite-toggle" type="button" title="Lite mode — tape + pulse only">Lite: off</button>
+    <span data-auth-slot></span>
   </div>
 </header>
 <main id="main-content">
@@ -1131,5 +1132,6 @@ PollGuard.register("signals", 5000, pollSignals);
 </script>
 <script src="/terminal_layout.js"></script>
 <script src="/motion.js?v=1"></script>
+<script src="/auth.js" defer></script>
 </body>
 </html>
