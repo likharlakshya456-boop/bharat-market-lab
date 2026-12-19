@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Bharat Market Lab</title>
+<meta name="description" content="What Bharat Market Lab stores when you sign in with Google: your name, email and avatar, a session cookie, and your paper-trading data on this server. No password, no tracking, no ads.">
+<link rel="canonical" href="https://bharat-market-lab.pages.dev/privacy.html">
+<link rel="icon" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0B5F44">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bharat Market Lab">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Privacy · Bharat Market Lab">
+<meta property="og:description" content="What Bharat Market Lab stores when you sign in with Google: your name, email and avatar, a session cookie, and your paper-trading data on this server. No password, no tracking, no ads.">
+<meta property="og:url" content="https://bharat-market-lab.pages.dev/privacy.html">
+<meta property="og:image" content="/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Privacy · Bharat Market Lab">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Privacy · Bharat Market Lab">
+<meta name="twitter:description" content="What Bharat Market Lab stores when you sign in with Google: your name, email and avatar, a session cookie, and your paper-trading data on this server. No password, no tracking, no ads.">
+<meta name="twitter:image" content="/og-1200x630.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/palette.css?v=1">
+<script src="/theme.js?v=1"></script>
+<link rel="stylesheet" href="/motion.css?v=1">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body data-page="privacy">
+  <a href="#main-content" class="skip-link">Skip to content</a>
+<div id="site-header"></div>
+
+<main id="main-content">
+  <section class="page-hero">
+    <div class="site-wrap">
+      <div class="eyebrow"><span class="n">01 /</span> Privacy</div>
+      <h1 class="page" data-stagger>What we store, <em>and what we never see.</em></h1>
+      <p class="lede">Short version: if you sign in with Google, this server stores your name, email address and profile picture, plus a session cookie so you stay signed in. Your Google password never touches this server. There is no advertising, no tracking pixel, and no analytics profile.</p>
+    </div>
+  </section>
+
+  <section class="sect tight">
+    <div class="site-wrap">
+      <h2>Sign-in with Google</h2>
+      <p>When you choose “Sign in with Google”, Google shows you a consent screen asking only for your basic profile: name, email address and profile picture. This server verifies the resulting ID token with Google before creating an account. We store that name, email and picture in a local database on this server, together with sign-in timestamps and your plan (free unless you buy one). We never receive or store your Google password.</p>
+
+      <h2>Cookies</h2>
+      <p>The site sets one cookie, <b>bml_session</b>, only after you sign in. It holds a random session identifier; deleting it (or signing out) ends the session. There are no advertising or tracking cookies.</p>
+
+      <h2>Market-data and paper-trading data</h2>
+      <p>Paper-trading positions, watchlists, journal entries and layout preferences are stored on this server (and, for watchlists/layout/journal, in your own browser’s local storage). Market data comes from public sources and broker APIs where configured. If you enable optional broker-API live trading, your broker keys stay in the server’s private <b>.env</b> file and are never sent to the browser; every live order attempt is written to a server-side audit log.</p>
+
+      <h2>Payments</h2>
+      <p>Plan purchases are processed by Razorpay. Card or UPI details go directly to Razorpay and never touch this server; we only store the order reference and your resulting plan status.</p>
+
+      <h2>What we do not do</h2>
+      <p>No sale of personal data. No advertising trackers. No fingerprinting. No third-party analytics on the terminal pages. Google Identity Services is loaded only to render the sign-in button and complete sign-in.</p>
+
+      <h2>Contact and deletion</h2>
+      <p>Questions, or want your account data deleted? Email <a href="mailto:likharlakshya456@gmail.com">likharlakshya456@gmail.com</a> from the address on the account and it will be removed from this server.</p>
+      <p style="color:var(--soft);font-size:13px;">Last updated: 19 December 2026. Bharat Market Lab is educational, paper-first research software — not investment advice.</p>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+<script src="/site.js"></script>
+<script src="/motion.js?v=1"></script>
+</body>
+</html>
