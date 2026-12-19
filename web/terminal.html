@@ -44,7 +44,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
 .brand h1{font:800 19px/1 Inter,sans-serif;margin:0;letter-spacing:-.35px}.brand h1 span{color:var(--green)}.brand small{display:block;color:var(--muted);margin-top:5px;font-size:10.5px;letter-spacing:.55px;text-transform:uppercase}
 .pulse{display:grid;grid-template-columns:repeat(3,minmax(125px,1fr));gap:7px;flex:1;max-width:610px}
 .pulse-card{border:1px solid var(--input-border);background:var(--panel);border-radius:9px;padding:7px 10px;min-height:51px;transition:border-color .2s,transform .2s}.pulse-card:hover{transform:translateY(-1px);border-color:var(--muted)}
-.pulse-card .k{color:var(--muted);font-size:9.5px;font-weight:700;letter-spacing:.7px}.pulse-card .v{color:var(--ink);font:700 14px "JetBrains Mono",monospace;margin-top:3px;font-variant-numeric:tabular-nums}.pulse-card .v span{font-size:10.5px;margin-left:5px;color:var(--soft)}.pos{color:var(--green)}.neg{color:var(--red)}
+.pulse-card .k{color:var(--muted);font-size:9.5px;font-weight:700;letter-spacing:.7px}.pulse-card .v{color:var(--ink);font:700 14px "JetBrains Mono",monospace;margin-top:3px;font-variant-numeric:tabular-nums}.pulse-card .v span{font-size:10.5px;margin-left:5px;color:var(--soft)}.pos{color:var(--green)}.neg{color:var(--red-text)}
 .session{margin-left:auto;text-align:right;white-space:nowrap}.session .state{display:flex;justify-content:flex-end;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.45px}.session .state i{width:8px;height:8px;border-radius:50%;background:var(--soft)}.session .state.open i{background:var(--green);box-shadow:0 0 0 4px rgba(74,222,128,.12);animation:pulse 1.4s infinite}.session .state.pre-open i{background:var(--amber)}.session .clock{font:700 14px "JetBrains Mono",monospace;margin-top:5px;font-variant-numeric:tabular-nums}.session small{color:var(--muted);font-size:9.5px}
 @keyframes pulse{50%{opacity:.35}}
 .command-bottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px;position:relative;z-index:1}
@@ -53,7 +53,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
 .risk-result{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}.metric{background:var(--panel);border-radius:9px;padding:9px}.metric span{display:block;color:var(--soft);font-size:9.5px;font-weight:700;text-transform:uppercase}.metric b{display:block;margin-top:4px;font:800 15px "JetBrains Mono",monospace}.risk-message{margin-top:10px;border-left:3px solid var(--forest);background:rgba(11,95,68,.13);padding:8px 10px;border-radius:5px;font-size:11px;line-height:1.45;color:var(--muted)}.risk-foot{color:var(--soft);font-size:9.5px;line-height:1.45;margin-top:10px}
 .section{display:block;scroll-margin-top:72px}
 .divider{height:1px;background:var(--line);margin:8px 22px 6px}
-#disc{position:sticky;top:0;z-index:50;background:rgba(217,119,6,.11);border-bottom:1px solid rgba(217,119,6,.30);color:var(--amber);font:12px Inter,system-ui,sans-serif;padding:7px 22px;text-align:center}
+#disc{position:sticky;top:0;z-index:50;background:rgba(217,119,6,.11);border-bottom:1px solid rgba(217,119,6,.30);color:var(--amber-ink);font:12px Inter,system-ui,sans-serif;padding:7px 22px;text-align:center}
 #boot{font:13px Inter,system-ui,sans-serif;color:var(--soft);padding:40px;text-align:center}
 @media(max-width:900px){.command-top{flex-wrap:wrap}.pulse{order:3;min-width:100%;max-width:none}.session{margin-left:auto}.source-note{display:none}}
 @media(max-width:580px){.command{padding:14px 12px}.brand{min-width:0}.pulse{grid-template-columns:1fr}.pulse-card{min-height:auto}.command-bottom{overflow:auto}.navbtn{white-space:nowrap}.risk-open{white-space:nowrap}.risk-grid{grid-template-columns:1fr 1fr}.risk-result{grid-template-columns:1fr}.session small{display:none}}
@@ -128,7 +128,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
     <div style="font-size:14px;font-weight:700;color:var(--ink);">Intraday Stock BUY / SELL Signals (Live · 1% Risk · ₹1L Capital)</div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
       <input id="sig-filter" placeholder="Search any stock (e.g. SULA, INFY)..." oninput="renderTopSignals()" onkeydown="if(event.key==='Enter')searchAnyStock()" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:200px;">
-      <button onclick="searchAnyStock()" style="background:var(--forest);color:var(--panel);border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Search</button>
+      <button onclick="searchAnyStock()" style="background:var(--forest);color:var(--on-brand);border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Search</button>
       <label class="sr-only" for="sig-side">Signal side</label>
 <select id="sig-side" onchange="renderTopSignals()" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;"><option value="ALL">ALL</option><option value="BUY">BUY</option><option value="SHORT">SELL</option></select>
       <select id="sig-cap" onchange="renderTopSignals()" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;"><option value="ALL">All Caps</option><option value="LARGE">Large Cap</option><option value="MID">Mid Cap</option><option value="SMALL">Small Cap</option></select>
@@ -140,7 +140,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
       <div style="font-size:12px;font-weight:700;color:var(--forest-2);">⚡ Liquidity Sweep + Displacement + CHoCH Strategy (MANUAL ONLY)</div>
       <div style="display:flex;align-items:center;gap:8px;">
         <span id="sc-email-status" style="font-size:10px;color:var(--soft);"></span>
-        <button id="sc-email-btn" onclick="emailEntryReady()" title="Email the current ENTRY_READY setups" style="background:var(--forest);color:var(--panel);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:10px;">✉ Email entry-ready</button>
+        <button id="sc-email-btn" onclick="emailEntryReady()" title="Email the current ENTRY_READY setups" style="background:var(--forest);color:var(--on-brand);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:10px;">✉ Email entry-ready</button>
         <button id="sc-auto-btn" onclick="toggleAutoAlerts()" title="Automatic email when a new setup turns ENTRY_READY during market hours" style="background:var(--input-border);color:var(--muted);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:10px;">Auto: …</button>
         <div id="sc-regime" style="font-size:11px;color:var(--soft);">Loading...</div>
       </div>
@@ -160,7 +160,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
   <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px;">
     <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
       <span>🔥 5m RSI 90+ Stocks (All Stocks · Bullish vs Bearish)</span>
-      <button id="rsi-alert-btn" onclick="enableRsiAlerts()" style="background:var(--red);color:var(--panel);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:10px;">🔔 Enable 5m RSI 90+ Alerts</button>
+      <button id="rsi-alert-btn" onclick="enableRsiAlerts()" style="background:var(--red);color:var(--on-brand);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:10px;">🔔 Enable 5m RSI 90+ Alerts</button>
     </div>
     <canvas id="rsi90-chart" height="90" style="width:100%;display:block;"></canvas>
     <div id="rsi90-summary" style="font-size:11px;color:var(--soft);margin-top:6px;"></div>
@@ -189,7 +189,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
       <div style="font-size:12px;font-weight:600;color:var(--ink);">📊 Index Option Chain — provider snapshot (PCR · Support / Resistance)</div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;">
-        <button onclick="loadOptionChain('NIFTY')" style="background:var(--forest);color:var(--panel);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">NIFTY</button>
+        <button onclick="loadOptionChain('NIFTY')" style="background:var(--forest);color:var(--on-brand);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">NIFTY</button>
         <button onclick="loadOptionChain('BANKNIFTY')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">BANKNIFTY</button>
         <button onclick="loadOptionChain('FINNIFTY')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">FINNIFTY</button>
         <button onclick="loadOptionChain('MIDCPNIFTY')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">MIDCPNIFTY</button>
@@ -201,7 +201,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
       <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:right;color:var(--muted);">
         <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
           <th style="padding:4px;">Call OI</th><th style="padding:4px;">Chg OI</th><th style="padding:4px;">Call LTP</th>
-          <th style="padding:4px;text-align:center;color:var(--amber);">Strike</th>
+          <th style="padding:4px;text-align:center;color:var(--amber-ink);">Strike</th>
           <th style="padding:4px;">Put LTP</th><th style="padding:4px;">Chg OI</th><th style="padding:4px;">Put OI</th>
         </tr></thead>
         <tbody id="oc-body"></tbody>
@@ -220,7 +220,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tigh
         <option value="pcrAbove">PCR ≥ level (index in Option Chain panel)</option><option value="pcrBelow">PCR ≤ level (index in Option Chain panel)</option>
       </select></div>
       <div><label style="font-size:11px;color:var(--soft);display:block;">Level</label><input id="wl-level" type="number" step="0.01" placeholder="26000 or 0.8" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:110px;"></div>
-      <button onclick="wlAddRule()" style="background:var(--forest);color:var(--panel);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Add alert</button>
+      <button onclick="wlAddRule()" style="background:var(--forest);color:var(--on-brand);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Add alert</button>
       <button onclick="wlEnableNotifications()" style="background:var(--chip-bg);color:var(--muted);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Enable browser notifications</button>
     </div>
     <div id="wl-list" style="font-size:12px;color:var(--muted);"><span style="color:var(--soft);">No watchlist rules. Example: NIFTY price ≥ 26000, or PCR ≥ 1.2.</span></div>
@@ -518,7 +518,7 @@ async function loadOptionChain(sym) {
     const d = await r.json();
     if (d.error) {
       window._bmlPcr = null; window._bmlPcrSym = d.sym || _ocSym;
-      meta.innerHTML = `<span style="color:var(--red);">${d.error}</span>`;
+      meta.innerHTML = `<span style="color:var(--red-text);">${d.error}</span>`;
       return;
     }
     // PCR alerts may only fire on a numeric PCR from a usable snapshot: never
@@ -537,14 +537,14 @@ async function loadOptionChain(sym) {
       + ` <span style="color:var(--soft);">(${d.spot_status || '—'})</span> · PCR: <b style="color:${pcrClr};">${pcrTxt}</b>`
       + ` · Support: <b style="color:${d.support == null ? 'var(--muted)' : 'var(--green)'};">${d.support == null ? '—' : Number(d.support).toLocaleString('en-IN')}</b>`
       + ` · Resistance: <b style="color:${d.resistance == null ? 'var(--muted)' : 'var(--red)'};">${d.resistance == null ? '—' : Number(d.resistance).toLocaleString('en-IN')}</b>`
-      + ` · Max Pain: <b style="color:var(--amber);">${d.max_pain == null ? '—' : Number(d.max_pain).toLocaleString('en-IN')}</b>`
+      + ` · Max Pain: <b style="color:var(--amber-ink);">${d.max_pain == null ? '—' : Number(d.max_pain).toLocaleString('en-IN')}</b>`
       + ` <span style="color:var(--soft);">· Expiry ${d.expiry || '—'} · ${d.source || ''} snapshot ${updTxt} (${ocAge(d.snapshot_age_sec)}; ${stWord})${warn}</span>`;
     body.innerHTML = (d.chain || []).map(x => `
       <tr style="border-bottom:1px solid var(--line);${x.strike===d.atm?'background:var(--chip-bg);':''}">
         <td style="padding:4px;">${Number(x.ce_oi).toLocaleString('en-IN')}</td>
         <td style="padding:4px;color:${x.ce_chg_oi>=0?'var(--green)':'var(--red)'};">${x.ce_chg_oi>0?'+':''}${Number(x.ce_chg_oi).toLocaleString('en-IN')}</td>
         <td style="padding:4px;">${ocLtp(x.ce_ltp, x.ce_below_intrinsic, x.ce_intrinsic, x.ce_iv_invalid, x.ce_iv_raw)}</td>
-        <td style="padding:4px;text-align:center;font-weight:700;color:var(--amber);" title="Row time basis: ${x.time_basis || 'chain_snapshot'}">${x.strike}</td>
+        <td style="padding:4px;text-align:center;font-weight:700;color:var(--amber-ink);" title="Row time basis: ${x.time_basis || 'chain_snapshot'}">${x.strike}</td>
         <td style="padding:4px;">${ocLtp(x.pe_ltp, x.pe_below_intrinsic, x.pe_intrinsic, x.pe_iv_invalid, x.pe_iv_raw)}</td>
         <td style="padding:4px;color:${x.pe_chg_oi>=0?'var(--green)':'var(--red)'};">${x.pe_chg_oi>0?'+':''}${Number(x.pe_chg_oi).toLocaleString('en-IN')}</td>
         <td style="padding:4px;">${Number(x.pe_oi).toLocaleString('en-IN')}</td>
@@ -568,7 +568,7 @@ async function loadSweepChoch() {
     const rows = d.setups || [];
     body.innerHTML = rows.length ? rows.map(s => `
       <tr style="border-bottom:1px solid var(--line);" title="${s.confluence ? 'FVG confluence' : 'no FVG confluence'}${(s.missing_data||[]).length ? ' · missing: ' + s.missing_data.join(', ') : ''}">
-        <td style="padding:4px;font-weight:600;">${s.sym}${s.confluence ? ' <span style="color:var(--amber);" title="FVG confluence">★</span>' : ''}</td>
+        <td style="padding:4px;font-weight:600;">${s.sym}${s.confluence ? ' <span style="color:var(--amber-ink);" title="FVG confluence">★</span>' : ''}</td>
         <td style="padding:4px;color:${s.direction==='LONG'?'var(--green)':'var(--red)'};font-weight:700;">${s.direction}</td>
         <td style="padding:4px;color:${s.state==='ENTRY_READY'?'var(--green)':'var(--soft)'};">${s.state}</td>
         <td style="padding:4px;" title="Max 110/120: order-flow data is unavailable">${s.quant_score}/120</td>
@@ -594,9 +594,9 @@ async function loadBacktest() {
     el.innerHTML = `<b style="color:var(--ink);">Backtest</b> · ${d.trades} trades · ${d.win_pct}% win · avg `
       + `<b style="color:${neg ? 'var(--red)' : 'var(--green)'};">${d.avg_r}R</b> · PF ${d.profit_factor ?? '∞'} · max DD ${d.max_dd_r}R`
       + ` <span style="color:var(--soft);">(5m · Nifty 100 · ${d.period_from}→${d.period_to} · costs ${d.avg_cost_r}R/trade)</span>`
-      + (d.as_of ? ` <span style="color:${d.stale ? 'var(--amber)' : 'var(--soft)'};">· as of ${String(d.as_of).slice(0,10)} (${d.age_days}d old${d.stale ? ', stale' : ''})</span>` : '')
-      + (f ? ` <span style="color:var(--amber);">· backtest slice |move|≥1%: ${f.trades} trades, ${f.avg_r}R avg</span>` : '')
-      + `<div style="color:${neg ? 'var(--amber)' : 'var(--soft)'};margin-top:2px;">${neg
+      + (d.as_of ? ` <span style="color:${d.stale ? 'var(--amber-ink)' : 'var(--soft)'};">· as of ${String(d.as_of).slice(0,10)} (${d.age_days}d old${d.stale ? ', stale' : ''})</span>` : '')
+      + (f ? ` <span style="color:var(--amber-ink);">· backtest slice |move|≥1%: ${f.trades} trades, ${f.avg_r}R avg</span>` : '')
+      + `<div style="color:${neg ? 'var(--amber-ink)' : 'var(--soft)'};margin-top:2px;">${neg
         ? 'After Indian costs the raw edge is negative — treat these setups as discretionary, not a system.'
         : 'Positive expectancy in this sample, but past data is not a guarantee.'}</div>`;
   } catch (e) { el.textContent = 'Backtest unavailable.'; }
@@ -619,6 +619,8 @@ async function loadAlertStatus() {
     _alertsAuthorized = !!d.authorized;
     btn.textContent = !d.authorized ? 'Auto: locked' : (d.enabled ? 'Auto: ON' : 'Auto: OFF');
     btn.style.background = !d.authorized ? 'var(--soft)' : (d.enabled ? 'var(--forest-dark)' : 'var(--input-border)');
+    // label must contrast with whichever fill was chosen (never muted-on-soft)
+    btn.style.color = !d.authorized ? 'var(--panel)' : (d.enabled ? 'var(--on-brand)' : 'var(--ink)');
     btn.title = `market ${d.market} · delivery ${d.delivery} · sent today: ${d.sent_today}`
       + (d.last_sent ? ` · last: ${d.last_sent}` : '')
       + (d.last_error ? ' · last delivery failed' : '')
@@ -705,7 +707,7 @@ async function searchAnyStock() {
     const d = await r.json();
     const rows = Array.isArray(d) ? d : (d.results || []);
     box.innerHTML = rows.length ? rows.slice(0, 8).map(x => `<span onclick="if(window.openChart){openChart('${x.sym}')}" style="display:inline-block;margin:2px 6px 2px 0;padding:3px 8px;background:var(--chip-bg);border-radius:4px;cursor:pointer;color:var(--forest-2);"><b>${x.sym}</b> ${x.name ? '· '+x.name : ''}</span>`).join('') : '<span style="color:var(--soft);">No matching stocks found.</span>';
-  } catch (e) { box.innerHTML = '<span style="color:var(--red);">Search failed.</span>'; }
+  } catch (e) { box.innerHTML = '<span style="color:var(--red-text);">Search failed.</span>'; }
 }
 
 function renderRsi90Chart() {
@@ -726,14 +728,14 @@ function renderRsi90Chart() {
     ctx.fillStyle = 'var(--soft)';
     ctx.font = '12px system-ui, sans-serif';
     ctx.fillText('Warming up 5m RSI(14) across live stocks...', 12, H / 2);
-    if (sumEl) sumEl.innerHTML = 'Bullish: <b style="color:var(--green);">0</b> · Bearish: <b style="color:var(--red);">0</b>';
+    if (sumEl) sumEl.innerHTML = 'Bullish: <b style="color:var(--green);">0</b> · Bearish: <b style="color:var(--red-text);">0</b>';
     return;
   }
   const bull = hot.filter(s => s.side === 'BUY');
   const bear = hot.filter(s => s.side !== 'BUY');
   if (!fallback) checkRsi90Alerts(hot);
   if (sumEl) {
-    sumEl.innerHTML = `${fallback ? '<b>Top 5m RSI (No 90+ yet):</b> ' : '<b>🔥 90+ RSI:</b> '}Total <b>${hot.length}</b> · <span style="color:var(--green);"><b>Bullish (${bull.length}):</b> ${bull.slice(0,5).map(s=>`${s.sym} (${s.rsi_5m})`).join(', ') || 'None'}</span> · <span style="color:var(--red);"><b>Bearish (${bear.length}):</b> ${bear.slice(0,5).map(s=>`${s.sym} (${s.rsi_5m})`).join(', ') || 'None'}</span>`;
+    sumEl.innerHTML = `${fallback ? '<b>Top 5m RSI (No 90+ yet):</b> ' : '<b>🔥 90+ RSI:</b> '}Total <b>${hot.length}</b> · <span style="color:var(--green);"><b>Bullish (${bull.length}):</b> ${bull.slice(0,5).map(s=>`${s.sym} (${s.rsi_5m})`).join(', ') || 'None'}</span> · <span style="color:var(--red-text);"><b>Bearish (${bear.length}):</b> ${bear.slice(0,5).map(s=>`${s.sym} (${s.rsi_5m})`).join(', ') || 'None'}</span>`;
   }
   const pad = 12, gap = 6, bw = Math.max(16, Math.floor((W - pad * 2) / hot.length) - gap);
   hot.forEach((s, i) => {
@@ -792,8 +794,8 @@ function renderTopSignals() {
   const shown = rows.slice(0, 250);
   const more = rows.length - shown.length;
   tbody.innerHTML = shown.map(s => `
-    <tr style="border-bottom:1px solid var(--line);${s.rsi_90_plus?'background:var(--forest-dark);':''}">
-      <td style="padding:6px 8px;font-weight:600;cursor:pointer;color:var(--forest-2);text-decoration:underline;" onclick="if(window.openChart){openChart('${s.sym}')}else{window.open('/#/smart?sym=${s.sym}','_self')}">${s.sym}${s.rsi_90_plus?' <span style="background:var(--red);color:var(--panel);font-size:10px;padding:1px 5px;border-radius:4px;">🔥 5m RSI '+s.rsi_5m+'</span>':''}</td>
+    <tr style="border-bottom:1px solid var(--line);${s.rsi_90_plus?'background:var(--forest-100);':''}">
+      <td style="padding:6px 8px;font-weight:600;cursor:pointer;color:var(--forest-2);text-decoration:underline;" onclick="if(window.openChart){openChart('${s.sym}')}else{window.open('/#/smart?sym=${s.sym}','_self')}">${s.sym}${s.rsi_90_plus?' <span style="background:var(--red);color:var(--on-brand);font-size:10px;padding:1px 5px;border-radius:4px;">🔥 5m RSI '+s.rsi_5m+'</span>':''}</td>
       <td style="padding:6px 8px;color:${s.side==='BUY'?'var(--green)':'var(--red)'};font-weight:700;">${s.side==='BUY'?'BUY':'SELL'}</td>
       <td style="padding:6px 8px;color:${s.chg_pct>=0?'var(--green)':'var(--red)'};">${s.chg_pct}%</td>
       <td style="padding:6px 8px;">₹${s.entry}</td>
@@ -801,7 +803,7 @@ function renderTopSignals() {
       <td style="padding:6px 8px;">₹${s.t1}</td>
       <td style="padding:6px 8px;">₹${s.t2}</td>
       <td style="padding:6px 8px;">${s.qty}</td>
-      <td style="padding:6px 8px;font-size:11px;color:${s.news_driven?'var(--amber)':'var(--soft)'};" title="${(s.headline||'').replace(/"/g,'&quot;')}">${s.news_driven ? '📰 ' : ''}${s.factor || 'Momentum'}</td>
+      <td style="padding:6px 8px;font-size:11px;color:${s.news_driven?'var(--amber-ink)':'var(--soft)'};" title="${(s.headline||'').replace(/"/g,'&quot;')}">${s.news_driven ? '📰 ' : ''}${s.factor || 'Momentum'}</td>
       <td style="padding:6px 8px;color:var(--soft);font-size:11px;max-width:260px;">${s.logic || ''}</td>
     </tr>`).join('') + (more > 0 ? `<tr><td colspan="10" style="padding:6px 8px;color:var(--soft);font-size:11px;">+${more} more signals — use the search/filter above to narrow.</td></tr>` : '');
 }

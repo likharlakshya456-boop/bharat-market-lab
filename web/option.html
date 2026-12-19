@@ -56,10 +56,10 @@
     <div>
       <h2 style="margin:0;font-size:18px;font-weight:700;color:var(--ink);">OPTION LAB</h2>
       <div style="font-size:12px;color:var(--soft);margin-top:2px;">Index option chain · provider snapshot · OI / PCR · support &amp; resistance · educational review</div>
-      <div style="font-size:11px;color:var(--amber);margin-top:3px;">PCR bias is a positioning heuristic, not a backtested entry signal. Levels are raw max-OI, side-constrained to spot.</div>
+      <div style="font-size:11px;color:var(--amber-ink);margin-top:3px;">PCR bias is a positioning heuristic, not a backtested entry signal. Levels are raw max-OI, side-constrained to spot.</div>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-      <button onclick="loadOptionLab('NIFTY')" style="background:var(--forest);color:var(--panel);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">NIFTY</button>
+      <button onclick="loadOptionLab('NIFTY')" style="background:var(--forest);color:var(--on-brand);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">NIFTY</button>
       <button onclick="loadOptionLab('BANKNIFTY')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">BANKNIFTY</button>
       <button onclick="loadOptionLab('FINNIFTY')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">FINNIFTY</button>
       <button onclick="loadOptionLab('MIDCPNIFTY')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">MIDCPNIFTY</button>
@@ -92,12 +92,12 @@
     </div>
     <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
       <div style="font-size:11px;color:var(--soft);">RESISTANCE (MAX CALL OI)</div>
-      <div id="olab-res" style="font-size:18px;font-weight:700;color:var(--red);margin-top:4px;">—</div>
+      <div id="olab-res" style="font-size:18px;font-weight:700;color:var(--red-text);margin-top:4px;">—</div>
       <div id="olab-res-sub" class="olab-sub"></div>
     </div>
     <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
       <div style="font-size:11px;color:var(--soft);">MAX PAIN</div>
-      <div id="olab-pain" style="font-size:18px;font-weight:700;color:var(--amber);margin-top:4px;">—</div>
+      <div id="olab-pain" style="font-size:18px;font-weight:700;color:var(--amber-ink);margin-top:4px;">—</div>
       <div id="olab-pain-sub" class="olab-sub"></div>
     </div>
     <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
@@ -117,7 +117,7 @@
     <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:right;color:var(--muted);">
       <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
         <th style="padding:6px;">Call OI</th><th style="padding:6px;">Call Chg OI</th><th style="padding:6px;">Call LTP</th>
-        <th style="padding:6px;text-align:center;color:var(--amber);">Strike</th>
+        <th style="padding:6px;text-align:center;color:var(--amber-ink);">Strike</th>
         <th style="padding:6px;">Put LTP</th><th style="padding:6px;">Put Chg OI</th><th style="padding:6px;">Put OI</th>
       </tr></thead>
       <tbody id="olab-body"><tr><td colspan="7" style="padding:10px;text-align:center;color:var(--soft);">Loading Option Chain...</td></tr></tbody>
@@ -211,7 +211,7 @@ async function loadOptionLab(sym) {
     if (d.error) {
       if (statusEl) statusEl.innerHTML = '<b>Option chain unavailable</b> · ' + d.error;
       if (warnEl) { warnEl.hidden = true; }
-      if (strat) strat.innerHTML = `<span style="color:var(--red);">Option Chain unavailable: ${d.error}</span>`;
+      if (strat) strat.innerHTML = `<span style="color:var(--red-text);">Option Chain unavailable: ${d.error}</span>`;
       if (body) body.innerHTML = `<tr><td colspan="7" style="padding:10px;text-align:center;color:var(--soft);">${d.error}</td></tr>`;
       if (document.getElementById('olab-flags')) document.getElementById('olab-flags').textContent = '';
       return;
@@ -350,7 +350,7 @@ async function loadOptionLab(sym) {
         <td style="padding:6px;">${olInt(x.ce_oi)}</td>
         <td style="padding:6px;color:${x.ce_chg_oi>=0?'var(--green)':'var(--red)'};">${x.ce_chg_oi>0?'+':''}${olInt(x.ce_chg_oi)}</td>
         <td style="padding:6px;" title="${x.ce_iv_invalid ? 'Provider IV unavailable; raw ' + x.ce_iv_raw : 'IV ' + x.ce_iv}">${olLtp(x.ce_ltp, x.ce_below_intrinsic, x.ce_intrinsic, x.ce_iv_invalid, x.ce_iv_raw)}</td>
-        <td style="padding:6px;text-align:center;font-weight:700;color:var(--amber);" title="Row time basis: ${x.time_basis || 'chain_snapshot'}">${x.strike}</td>
+        <td style="padding:6px;text-align:center;font-weight:700;color:var(--amber-ink);" title="Row time basis: ${x.time_basis || 'chain_snapshot'}">${x.strike}</td>
         <td style="padding:6px;" title="${x.pe_iv_invalid ? 'Provider IV unavailable; raw ' + x.pe_iv_raw : 'IV ' + x.pe_iv}">${olLtp(x.pe_ltp, x.pe_below_intrinsic, x.pe_intrinsic, x.pe_iv_invalid, x.pe_iv_raw)}</td>
         <td style="padding:6px;color:${x.pe_chg_oi>=0?'var(--green)':'var(--red)'};">${x.pe_chg_oi>0?'+':''}${olInt(x.pe_chg_oi)}</td>
         <td style="padding:6px;">${olInt(x.pe_oi)}</td>
@@ -368,7 +368,7 @@ async function loadOptionLab(sym) {
     }
   } catch (e) {
     if (statusEl) statusEl.innerHTML = '<b>Option chain failed to load</b> · network or server error. No cached values are substituted.';
-    if (strat) strat.innerHTML = '<span style="color:var(--red);">Option chain failed to load.</span>';
+    if (strat) strat.innerHTML = '<span style="color:var(--red-text);">Option chain failed to load.</span>';
     if (body) body.innerHTML = '<tr><td colspan="7" style="padding:10px;text-align:center;color:var(--soft);">Option chain failed to load.</td></tr>';
   }
 }

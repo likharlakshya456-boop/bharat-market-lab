@@ -39,8 +39,8 @@
       <div style="font-size:12px;color:var(--soft);margin-top:2px;">Local-only paper ledger · options from live index chains · 0.5% / 3% risk caps</div>
     </div>
     <div style="display:flex;gap:8px;">
-      <button onclick="ctrlScanAgent(false)" style="background:var(--forest);color:var(--panel);border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">Scan Best OB Setup</button>
-      <button onclick="ctrlScanAgent(true)" style="background:var(--green);color:var(--panel);border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">Auto-Execute AI Trade</button>
+      <button onclick="ctrlScanAgent(false)" style="background:var(--forest);color:var(--on-brand);border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">Scan Best OB Setup</button>
+      <button onclick="ctrlScanAgent(true)" style="background:var(--green);color:var(--on-brand);border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">Auto-Execute AI Trade</button>
       <button onclick="ctrlResetPortfolio()" style="background:var(--input-border);color:var(--muted);border:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:12px;">Reset book</button>
     </div>
   </div>
@@ -146,7 +146,7 @@
     <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink);margin-bottom:8px;"><input id="bk-ack" type="checkbox"> I understand this places a <b>real order</b> with real money on the selected broker.</label>
     <div id="bk-typed-wrap" style="display:none;margin-bottom:8px;max-width:340px;"><label for="bk-confirm" style="font-size:11px;color:var(--soft);display:block;">Type PLACE LIVE ORDER to confirm</label><input id="bk-confirm" autocomplete="off" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <button id="bk-place" onclick="bkPlace()" style="background:var(--crimson);color:var(--panel);border:none;padding:8px 14px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">Place live order</button>
+      <button id="bk-place" onclick="bkPlace()" style="background:var(--crimson);color:var(--on-brand);border:none;padding:8px 14px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">Place live order</button>
       <span id="bk-hint" style="font-size:11px;color:var(--soft);">Disabled until BML_LIVE_TRADING is set in .env (server restart).</span>
     </div>
     <div id="bk-result" style="font-size:12px;color:var(--ink);margin-top:8px;"></div>
@@ -188,7 +188,7 @@
       <div><label style="font-size:11px;color:var(--soft);display:block;">Stop-Loss ₹</label><input id="ord-sl" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
       <div><label style="font-size:11px;color:var(--soft);display:block;">Target ₹</label><input id="ord-tgt" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
       <div><label style="font-size:11px;color:var(--soft);display:block;">Qty</label><input id="ord-qty" type="number" value="10" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
-      <button id="ord-place-btn" onclick="ctrlPlaceOrder()" disabled style="background:var(--forest);color:var(--panel);border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:12px;opacity:.55;">Tick checklist to place order</button>
+      <button id="ord-place-btn" onclick="ctrlPlaceOrder()" disabled style="background:var(--forest);color:var(--on-brand);border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:12px;opacity:.55;">Tick checklist to place order</button>
     </div>
     <div style="border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:12px;background:var(--bg);">
       <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;">Pre-trade checklist — risk before reward</div>
@@ -222,7 +222,7 @@
         <div style="font-size:11px;color:var(--soft);margin-top:2px;">From /api/paper/portfolio · statistics use closed trades only; open positions are excluded.</div>
       </div>
       <div style="display:flex;gap:6px;">
-        <button onclick="ctrlExportCSV()" style="background:var(--forest);color:var(--panel);border:none;padding:6px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:11px;">Export CSV</button>
+        <button onclick="ctrlExportCSV()" style="background:var(--forest);color:var(--on-brand);border:none;padding:6px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:11px;">Export CSV</button>
         <button onclick="ctrlExportJSON()" style="background:var(--chip-bg);color:var(--muted);border:none;padding:6px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:11px;">Export JSON</button>
       </div>
     </div>
@@ -231,7 +231,7 @@
       <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;"><div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">WIN RATE</div><div id="jr-winrate" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--ink);">–</div></div>
       <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;"><div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">EXPECTANCY / TRADE</div><div id="jr-expectancy" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--ink);">–</div></div>
       <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;"><div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">NET P&amp;L</div><div id="jr-net" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--ink);">–</div></div>
-      <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;"><div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">MAX DRAWDOWN</div><div id="jr-maxdd" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--red);">–</div></div>
+      <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;"><div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">MAX DRAWDOWN</div><div id="jr-maxdd" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--red-text);">–</div></div>
     </div>
     <div style="max-height:340px;overflow-y:auto;overflow-x:auto;">
       <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
@@ -251,7 +251,7 @@
       <div style="font-size:13px;font-weight:600;color:var(--ink);">Live Market, Sector &amp; Stock News</div>
       <div style="display:flex;gap:6px;">
         <input id="news-q" placeholder="Search stock/topic (e.g. RELIANCE, RBI)" style="background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:5px 8px;border-radius:4px;font-size:12px;width:220px;">
-        <button onclick="ctrlLoadNews(true)" style="background:var(--forest);color:var(--panel);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:12px;">Search</button>
+        <button onclick="ctrlLoadNews(true)" style="background:var(--forest);color:var(--on-brand);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:12px;">Search</button>
         <button onclick="ctrlLoadNews(false)" style="background:var(--input-border);color:var(--muted);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:12px;">Market</button>
       </div>
     </div>
@@ -384,7 +384,7 @@ async function ctrlRefresh() {
           <td style="padding:6px;">${p.sl ? '₹'+p.sl : '-'}</td>
           <td style="padding:6px;">${p.target ? '₹'+p.target : '-'}</td>
           <td style="padding:6px;font-weight:600;color:${p.unrealised_pnl>=0?'var(--green)':'var(--red)'};">₹${p.unrealised_pnl}</td>
-          <td style="padding:6px;"><button onclick="ctrlClosePos('${p.id}')" style="background:var(--red);color:var(--panel);border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Close</button></td>
+          <td style="padding:6px;"><button onclick="ctrlClosePos('${p.id}')" style="background:var(--red);color:var(--on-brand);border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Close</button></td>
         </tr>`).join('');
     }
   } catch (e) { console.error(e); }
@@ -430,7 +430,7 @@ async function ctrlScanAgent(execute) {
     body: execute ? JSON.stringify({ capital: 100000, risk: 1.0 }) : undefined
   });
   const d = await r.json();
-  if (d.error) { box.innerHTML = `<span style="color:var(--red);">${d.error}</span>`; return; }
+  if (d.error) { box.innerHTML = `<span style="color:var(--red-text);">${d.error}</span>`; return; }
   box.innerHTML = `<b>AI Agent ${execute ? 'EXECUTED' : 'SIGNAL'}:</b> <span style="color:${d.side==='BUY'?'var(--green)':'var(--red)'};font-weight:700;">${d.side} ${d.sym}</span> · Qty: <b>${d.qty}</b> · Entry: <b>₹${d.entry}</b> · SL: <b>₹${d.sl}</b> · Target: <b>₹${d.target}</b> <div style="color:var(--soft);font-size:11px;margin-top:4px;">${d.reason}</div>`;
   if (execute) ctrlRefresh();
 }
@@ -450,7 +450,7 @@ async function ctrlLoadNews(isSearch) {
         <div style="font-weight:600;line-height:1.35;margin-bottom:4px;">${n.title || ''}</div>
         <div style="font-size:11px;color:var(--soft);">${n.source || ''} · ${n.age || n.published || ''}</div>
       </a>`).join('');
-  } catch (e) { box.innerHTML = '<div style="color:var(--red);">Failed to load news.</div>'; }
+  } catch (e) { box.innerHTML = '<div style="color:var(--red-text);">Failed to load news.</div>'; }
 }
 
 let _ctrlAllSignals = [];
@@ -462,7 +462,7 @@ async function ctrlLoadSuggestions() {
     _ctrlAllSignals = [...(d.bullish || []), ...(d.bearish || [])];
     ctrlRenderSuggestions();
   } catch (e) {
-    document.getElementById('ctrl-suggestions').innerHTML = '<tr><td colspan="10" style="padding:10px;color:var(--red);">Failed to load signals.</td></tr>';
+    document.getElementById('ctrl-suggestions').innerHTML = '<tr><td colspan="10" style="padding:10px;color:var(--red-text);">Failed to load signals.</td></tr>';
   }
 }
 
@@ -483,7 +483,7 @@ function ctrlRenderSuggestions() {
       <td style="padding:6px;">₹${s.t2}</td>
       <td style="padding:6px;">${s.qty}</td>
       <td style="padding:6px;color:var(--soft);font-size:11px;max-width:280px;">${s.logic || ''}</td>
-      <td style="padding:6px;"><button onclick="ctrlQuickTrade('${s.sym}','${s.side}',${s.qty},${s.entry},${s.sl},${s.t2})" style="background:var(--forest);color:var(--panel);border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Trade</button></td>
+      <td style="padding:6px;"><button onclick="ctrlQuickTrade('${s.sym}','${s.side}',${s.qty},${s.entry},${s.sl},${s.t2})" style="background:var(--forest);color:var(--on-brand);border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Trade</button></td>
     </tr>`).join('');
 }
 
@@ -609,7 +609,7 @@ async function ctrlLoadDhan(force) {
         ? 'Dhan needs re-authentication (401) · refresh DHAN_ACCESS_TOKEN in .env'
         : 'Dhan not connected · ' + (d.error || (d.errors && Object.values(d.errors)[0]) || 'token missing');
       ['dhan-cash', 'dhan-real', 'dhan-unreal', 'dhan-open'].forEach(id => document.getElementById(id).textContent = '–');
-      document.getElementById('dhan-positions').innerHTML = '<tr><td colspan="7" style="padding:10px;color:var(--amber);">Dhan account unavailable. Refresh the access token in .env.</td></tr>';
+      document.getElementById('dhan-positions').innerHTML = '<tr><td colspan="7" style="padding:10px;color:var(--amber-ink);">Dhan account unavailable. Refresh the access token in .env.</td></tr>';
       document.getElementById('dhan-orders').innerHTML = '<tr><td colspan="6" style="padding:10px;color:var(--soft);">No order data.</td></tr>';
       return;
     }

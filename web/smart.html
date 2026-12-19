@@ -33,7 +33,7 @@
 <script src="/theme.js?v=1"></script>
 <script src="/poll-guard.js"></script>
 <style>
-:root{--bg:var(--bg);--card:var(--panel);--ink:var(--ink);--muted:var(--soft);--line:var(--line);--up:var(--green);--upbg:rgba(11,138,75,.10);--upmid:rgba(11,138,75,.35);--down:var(--red);--downbg:rgba(220,38,69,.10);--downmid:rgba(220,38,69,.35);--blue:var(--forest);--gold:var(--amber)}
+:root{--card:var(--panel);--muted:var(--soft);--up:var(--green);--upbg:rgba(11,138,75,.10);--upmid:rgba(11,138,75,.35);--down:var(--red);--downbg:rgba(220,38,69,.10);--downmid:rgba(220,38,69,.35);--blue:var(--forest);--gold:var(--amber-ink)}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:12px/1.35 "JetBrains Mono",ui-monospace,monospace}
 .cond{font-family:"Barlow Condensed",sans-serif}
@@ -70,7 +70,7 @@ main{padding:4px 22px 24px}
 .icard .lab .istat.bad{color:var(--crimson)}
 .exp{border:1px solid var(--line);border-radius:3px;padding:1px 6px;font-size:10px}
 .tag{display:inline-block;font-size:9.5px;font-weight:700;border:1px solid currentColor;border-radius:3px;padding:0 5px;margin-top:2px;line-height:14px}
-.tag.bull{color:var(--up)}.tag.bear{color:var(--down)}.tag.choch.bull{color:var(--amber)}.tag.choch.bear{color:var(--amber)}
+.tag.bull{color:var(--up)}.tag.bear{color:var(--down)}.tag.choch.bull{color:var(--amber-ink)}.tag.choch.bear{color:var(--amber-ink)}
 /* stage */
 #stage{position:relative;height:640px;margin-top:6px}
 #bg{position:absolute;inset:0;width:100%;height:100%}
@@ -132,7 +132,7 @@ button.on{background:rgba(11,95,68,.10);border-color:var(--blue);color:var(--blu
 #tpanel .tr{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;padding:3px 4px;border-radius:5px;cursor:pointer;transition:background .15s,transform .15s;font-family:"JetBrains Mono",monospace}
 #tpanel .tr:hover{background:var(--chip-bg);transform:translateX(2px)}
 #tpanel .tr.live{animation:tpulse 1.4s infinite}@keyframes tpulse{50%{background:var(--chip-bg)}}
-#tpanel .warn{font-size:10.5px;color:var(--amber);background:rgba(217,119,6,.11);border-radius:6px;padding:5px 7px;margin-top:6px;line-height:1.35}
+#tpanel .warn{font-size:10.5px;color:var(--amber-ink);background:rgba(217,119,6,.11);border-radius:6px;padding:5px 7px;margin-top:6px;line-height:1.35}
 
 #tpanel .st{border-radius:7px;padding:6px 8px;margin:6px 0;font-size:11px;line-height:1.45}
 #tpanel .st b{font-size:10.5px;letter-spacing:.3px}
@@ -185,8 +185,8 @@ button.on{background:rgba(11,95,68,.10);border-color:var(--blue);color:var(--blu
 .rp-ecr{text-align:right;white-space:nowrap;font-size:11px}
 .rp-swot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
 .rp-sw{border-radius:9px;padding:8px 10px;animation:rpin .5s ease both}.rp-sw ul{margin:5px 0 0;padding-left:15px;font-size:11.5px;line-height:1.45}.rp-sw li{margin-bottom:3px}
-.rp-sw.s{background:rgba(11,138,75,.10)}.rp-sw.s .h{color:var(--green)}.rp-sw.w{background:rgba(220,38,69,.10)}.rp-sw.w .h{color:var(--red)}
-.rp-sw.o{background:rgba(11,95,68,.10)}.rp-sw.o .h{color:var(--forest)}.rp-sw.t{background:rgba(217,119,6,.11)}.rp-sw.t .h{color:var(--amber)}
+.rp-sw.s{background:rgba(11,138,75,.10)}.rp-sw.s .h{color:var(--green)}.rp-sw.w{background:rgba(220,38,69,.10)}.rp-sw.w .h{color:var(--red-text)}
+.rp-sw.o{background:rgba(11,95,68,.10)}.rp-sw.o .h{color:var(--forest)}.rp-sw.t{background:rgba(217,119,6,.11)}.rp-sw.t .h{color:var(--amber-ink)}
 .rp-foot{font-size:10px;color:var(--muted);margin-top:10px;line-height:1.45}
 @media (max-width:1100px){.rp-top{grid-template-columns:1fr 96px}.rp-sc{grid-column:1/-1}.rp-grid{grid-template-columns:1fr}.rp-swot{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
@@ -1071,7 +1071,7 @@ function rdraw() {
   const bar = v => `<div class="rp-sb"><i style="width:${v * 10}%;background:${v >= 7 ? "var(--green)" : v >= 5 ? "var(--amber)" : "var(--red)"}"></i></div>`;
   const lo = r.low52, hi = r.high52, pos = lo && hi && r.ltp ? Math.max(0, Math.min(100, (r.ltp - lo) / (hi - lo) * 100)) : null;
   const peVs = r.pe && r.sector_pe ? r.pe / r.sector_pe : null;
-  const push = e => e.push === 1 ? '<b class="up">▲ helping now</b>' : e.push === -1 ? '<b class="down">▼ hurting now</b>' : e.push === 0 ? '<b style="color:var(--amber)">⚠ big swing</b>' : '<span class="muted">steady</span>';
+  const push = e => e.push === 1 ? '<b class="up">▲ helping now</b>' : e.push === -1 ? '<b class="down">▼ hurting now</b>' : e.push === 0 ? '<b style="color:var(--amber-ink)">⚠ big swing</b>' : '<span class="muted">steady</span>';
   const eff = e => e.effect > 0 ? "helps when it rises" : e.effect < 0 ? "hurts when it rises" : "matters both ways";
   const effInr = e => e.factor === "inr" ? (e.effect > 0 ? "helps when the rupee weakens" : e.effect < 0 ? "hurts when the rupee weakens" : "matters both ways") : e.factor === "rates" ? (e.effect > 0 ? "helps when rates fall" : "matters both ways") : eff(e);
   const sw = r.swot || {};

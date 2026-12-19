@@ -58,7 +58,7 @@
 
   /* data — never decoration */
   --green: #097F45;
-  --red: #D93A4A;
+  --red: #C62F3F;
   --amber: #D97706;
 
   /* darker inks for small text on tints (contrast, not new hues) */
@@ -84,6 +84,13 @@
   --down: var(--red);
   --warn: var(--amber);
   --flat: var(--soft);
+
+  /* Labels on fills. --on-dark is constant (always-dark panels like the
+     final CTA); --on-brand flips with the theme because the solid fills it
+     sits on (forest/green/red/crimson) brighten in dark mode. */
+  --on-dark: #FFFFFF;
+  --on-brand: #FFFFFF;
+  --on-brand-accent: #FFC2C8;
 
   --mono: "JetBrains Mono", monospace;
   --sans: "Inter Tight", Inter, system-ui, sans-serif;
@@ -114,7 +121,7 @@
   --line2: #202A23;
 
   --forest: #2E9770;
-  --forest-ink: #8FD9AE;
+  --forest-ink: #A5E3C0;
   --forest-2: #37A87D;
   --forest-3: #1E5C44;
   --forest-dark: #07160F;
@@ -141,6 +148,9 @@
   --red-200: #4A2229;
   --amber-100: #2A2011;
   --amber-200: #4A3A1C;
+
+  /* solid fills are brighter here, so their labels go dark */
+  --on-brand: #07160F;
 
   --shadow: 0 20px 50px -24px rgba(0, 0, 0, .6);
   --shadow-lg: 0 30px 70px -34px rgba(0, 0, 0, .7);
@@ -187,6 +197,13 @@
 [data-theme="dark"] .gcard { background: linear-gradient(180deg, #121A15, #141C17); }
 [data-theme="dark"] .gcard img { background: #0B110D; }
 [data-theme="dark"] .walk-tab { background: var(--panel-2); }
+/* Translucent ivory surfaces hard-coded in page styles: flip them to the
+   dark ground so inherited light text stays readable. */
+[data-theme="dark"] .hero .wrap>div:first-child { background: rgba(20, 28, 23, .85); border-color: rgba(41, 53, 45, .9); }
+[data-theme="dark"] .top .mobile-nav { background: rgba(14, 20, 17, .98); }
+[data-theme="dark"] .icard .lab,
+[data-theme="dark"] .tile .lab { background: rgba(20, 28, 23, .92); color: var(--ink); }
+[data-theme="dark"] .loading { background: rgba(14, 20, 17, .6); color: var(--muted); }
 [data-theme="dark"] dialog::backdrop { background: rgba(0, 0, 0, .62); }
 [data-theme="dark"] .hero { background:
   radial-gradient(900px 420px at 88% -12%, rgba(46, 151, 112, .16), transparent 62%),
