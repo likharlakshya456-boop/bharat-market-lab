@@ -938,7 +938,7 @@ def run(log=print):
                     log(f"NSE list: {e}")
                 last["nse"] = time.time()
             slow = time.time() < STATE["slow_until"]
-            every = 12 if live and not slow else 60 if live else 300
+            every = 4 if live and not slow else 60 if live else 300
             if time.time() - last["stocks"] >= every:
                 st = time.time() - last["struct"] >= 60
                 cycle(True, st)
@@ -949,7 +949,7 @@ def run(log=print):
                 cycle(False, False)
         except Exception as e:
             log(f"feed: {e}")
-        time.sleep(2 if M.is_open() else 60)
+        time.sleep(1 if M.is_open() else 60)
 
 
 def fast_syms(data_dir=None):
@@ -989,7 +989,7 @@ def fast_lane(log=print):
             eq = [s for s in syms if s not in INDICES and s not in ("FINNIFTY", "MIDCPNIFTY")]
             if eq:
                 UX.quotes(eq)
-            time.sleep(2 if M.is_open() else 30)
+            time.sleep(1 if M.is_open() else 30)
         except Exception as e:
             log(f"fast lane: {e}")
             time.sleep(10)

@@ -145,11 +145,11 @@ def run(log=print):
                 S["day"] = json.loads(p.read_text()) if p.exists() else {"snaps": []}
                 last["day"] = today
             live = M.is_open()
-            if time.time() - last["idx"] >= (15 if live else 300):
+            if time.time() - last["idx"] >= (1 if live else 300):
                 S["indices"] = all_indices() or S["indices"]
                 S["idx_at"] = time.time()
                 last["idx"] = time.time()
-            if time.time() - last["watch"] >= (15 if live else 300):
+            if time.time() - last["watch"] >= (2 if live else 300):
                 S["stocks"] = watch("NIFTY 500") or S["stocks"]
                 S["watch_at"] = time.time()
                 last["watch"] = time.time()
@@ -163,7 +163,7 @@ def run(log=print):
                     time.sleep(0.3)
                 S["members"] = mem or S["members"]
                 last["members"] = time.time()
-            if time.time() > S["slow_until"] and (live or time.time() - last["fast"] > 300):
+            if time.time() > S["slow_until"] and time.time() - last["fast"] >= (1 if live else 300):
                 ys = list(dict.fromkeys(U.YAHOO.values()))
                 if time.time() < S["focus_until"]:
                     ys += [s + ".NS" for s in S["focus"]]
@@ -176,4 +176,4 @@ def run(log=print):
             S["time"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         except Exception as e:
             log(f"live: {e}")
-        time.sleep(5 if M.is_open() else 30)
+        time.sleep(1 if M.is_open() else 30)

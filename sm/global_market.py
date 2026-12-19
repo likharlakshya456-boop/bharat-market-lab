@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from . import market as M
 from . import quote_contract as Q
 
-TTL = 15.0                       # seconds a board is reused
+TTL = 1.0                        # seconds a board is reused
 # Yahoo's public global quotes are commonly delayed by several minutes. The
 # board is overnight context, not a tick feed: fresh only within 3 minutes,
 # delayed up to 20 minutes, stale beyond. This window is passed explicitly to

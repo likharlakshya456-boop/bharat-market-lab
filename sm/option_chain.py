@@ -42,7 +42,7 @@ _HEADERS = {
     "Referer": "https://upstox.com/",
     "Origin": "https://upstox.com",
 }
-_TTL = 12.0          # chain cache: keeps the UI snappy without going stale
+_TTL = 1.0           # chain cache: refetch at most once a second
 _EXPIRY_TTL = 3600.0
 _lock = threading.Lock()
 _cache = {}

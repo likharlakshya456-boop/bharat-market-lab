@@ -140,11 +140,11 @@ class TestFeedPrefersNse(unittest.TestCase):
 class TestNsePollCadence(unittest.TestCase):
     def test_poll_interval_default_and_env(self):
         with mock.patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(NSE.poll_interval(), 2.0)
+            self.assertEqual(NSE.poll_interval(), 1.0)
         with mock.patch.dict(os.environ, {"BML_NSE_POLL_SEC": "5"}):
             self.assertEqual(NSE.poll_interval(), 5.0)
         with mock.patch.dict(os.environ, {"BML_NSE_POLL_SEC": "bogus"}):
-            self.assertEqual(NSE.poll_interval(), 2.0)
+            self.assertEqual(NSE.poll_interval(), 1.0)
         with mock.patch.dict(os.environ, {"BML_NSE_POLL_SEC": "9999"}):
             self.assertEqual(NSE.poll_interval(), 60.0)
         with mock.patch.dict(os.environ, {"BML_NSE_POLL_SEC": "0"}):
@@ -153,9 +153,9 @@ class TestNsePollCadence(unittest.TestCase):
     def test_session_ttl_two_seconds_open_thirty_closed(self):
         with mock.patch.dict(os.environ, {}, clear=True):
             with mock.patch.object(NSE._M, "market_status", return_value="open"):
-                self.assertEqual(NSE._session_ttl(), 2.0)
+                self.assertEqual(NSE._session_ttl(), 1.0)
             with mock.patch.object(NSE._M, "market_status", return_value="pre-open"):
-                self.assertEqual(NSE._session_ttl(), 2.0)
+                self.assertEqual(NSE._session_ttl(), 1.0)
             with mock.patch.object(NSE._M, "market_status", return_value="closed"):
                 self.assertEqual(NSE._session_ttl(), 30.0)
             self.assertEqual(NSE._session_ttl(7), 7.0)  # explicit ttl wins

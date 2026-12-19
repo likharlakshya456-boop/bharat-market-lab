@@ -505,7 +505,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           <div class="brow off"><div class="bname"><b>BANK NIFTY</b><span>NSE</span></div><div class="bspark flat"></div><div class="bnum"><b>—</b><span class="flat">connecting</span></div></div>
           <div class="brow off"><div class="bname"><b>SENSEX</b><span>BSE</span></div><div class="bspark flat"></div><div class="bnum"><b>—</b><span class="flat">connecting</span></div></div>
         </div>
-        <div class="board-foot"><span>Watched names <b>≤ 2s</b></span><span id="board-age">fetching…</span></div>
+        <div class="board-foot"><span>Watched names <b>≤ 1s</b></span><span id="board-age">fetching…</span></div>
         <p class="board-note">Colour shows direction only. A down feed says <b>feed offline</b> — no invented sparkline.</p>
       </div>
     </div>
@@ -611,7 +611,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       <div class="stats">
         <div class="stat rv"><div class="k">Terminal pages</div><div class="v">10</div><div class="s">one light theme, one server</div></div>
         <div class="stat rv"><div class="k">Sectors watched</div><div class="v" id="stat-sectors">—</div><div class="s">live breadth, every cycle</div></div>
-        <div class="stat rv"><div class="k">Watched names</div><div class="v">≤ 2s</div><div class="s">indices and open positions</div></div>
+        <div class="stat rv"><div class="k">Watched names</div><div class="v">≤ 1s</div><div class="s">indices and open positions</div></div>
         <div class="stat green rv"><div class="k">Live orders</div><div class="v">Off</div><div class="s">Opt-in broker API, disabled by default</div></div>
       </div>
 
@@ -620,7 +620,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></div>
           <h3>Index tape, India-first</h3>
           <p>Nifty, Bank Nifty and Sensex re-quoted every few seconds while the feed is healthy, with the full F&amp;O universe on a fast rotation. Watched names re-quote in seconds too; when the feed is not healthy the page says so instead of showing a stale number as current.</p>
-          <div class="metric">INDEX + POSITIONS · ≤ 2s REFRESH</div>
+          <div class="metric">INDEX + POSITIONS · ≤ 1s REFRESH</div>
         </article>
         <article class="card rv lift">
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h16"/><path d="M4 16l5-4 4 4 7-8"/><path d="M14 8h6v6"/></svg></div>
@@ -1295,7 +1295,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       });
   }
   loadPulse();
-  setInterval(function(){ if(!document.hidden) loadPulse(); }, 20000);
+  setInterval(function(){ if(!document.hidden) loadPulse(); }, 1000);
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) loadPulse(); });
 
   /* paper book — shown with the drawdown, because hiding it would be the lie */
@@ -1321,7 +1321,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           '<p>The paper book is unreachable right now. No number is shown rather than a guessed one.</p>';
       });
   }
-  loadBook(); setInterval(function(){ if(!document.hidden) loadBook(); }, 60000);
+  loadBook(); setInterval(function(){ if(!document.hidden) loadBook(); }, 5000);
 
   /* sample-trade walkthrough tabs */
   var walkTabs = Array.prototype.slice.call(document.querySelectorAll(".walk-tab"));

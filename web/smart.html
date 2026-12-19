@@ -740,7 +740,7 @@ function fastRender() {
   PREV = Object.fromEntries(D.stocks.map(x => [x.sym, [x.from_open, x.disp]]));
   if (H && H.type === "stock") setH({...H});
 }
-PollGuard.register("smart-render", 2000, function () {
+PollGuard.register("smart-render", 1000, function () {
   if (!RTD || !D) return;
   RTD = false;
   relist();

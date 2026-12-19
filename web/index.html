@@ -397,7 +397,7 @@ async function updatePulse() {
     _pulseBusy = false;
   }
 }
-PollGuard.register("pulse", 2000, updatePulse);
+PollGuard.register("pulse", 1000, updatePulse);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) updatePulse();
 });
@@ -554,7 +554,7 @@ async function loadOptionChain(sym) {
   }
 }
 loadOptionChain('NIFTY');
-PollGuard.register("optionchain", 45000, loadOptionChain);
+PollGuard.register("optionchain", 5000, loadOptionChain);
 
 async function loadSweepChoch() {
   const reg = document.getElementById('sc-regime');
@@ -580,7 +580,7 @@ async function loadSweepChoch() {
   } catch (e) {}
 }
 loadSweepChoch();
-PollGuard.register("sweep-choch", 20000, loadSweepChoch);
+PollGuard.register("sweep-choch", 5000, loadSweepChoch);
 
 async function loadBacktest() {
   const el = document.getElementById('sc-backtest');
@@ -821,7 +821,7 @@ async function pollSignals() {
   }
 }
 pollSignals();
-PollGuard.register("signals", 10000, pollSignals);
+PollGuard.register("signals", 5000, pollSignals);
 </script>
 <script>
 /* ===== Command palette (⌘K / Ctrl+K / "/") + sector deep-link + local watchlist alerts ===== */
@@ -1126,7 +1126,7 @@ PollGuard.register("signals", 10000, pollSignals);
   window.wlCheckRules = wlCheck;
   wlRender();
   wlCheck();
-  PollGuard.register("watchlist", 15000, wlCheck);
+  PollGuard.register("watchlist", 5000, wlCheck);
 })();
 </script>
 <script src="/terminal_layout.js"></script>

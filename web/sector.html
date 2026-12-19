@@ -705,7 +705,7 @@ async function tick() {
   } catch (e) {}
 }
 setInterval(tick, 1000);
-PollGuard.register("sector-load", 30000, function () {
+PollGuard.register("sector-load", 5000, function () {
   if (!PLAY && AT == null && $("modal").style.display !== "flex") load(false);
 });
 new ResizeObserver(() => { if (DATA && ST.view === "horizon") drawHorizon(); }).observe($("view"));

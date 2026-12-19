@@ -68,7 +68,7 @@ SOURCE_THRESHOLDS = {
                "pre-open": {"fresh": 60, "delayed": 300}},
     "yahoo": {"open": {"fresh": 120, "delayed": 600},
               "pre-open": {"fresh": 180, "delayed": 900}},
-    "nse": {"open": {"fresh": 180, "delayed": 900}},
+    "nse": {"open": {"fresh": 10, "delayed": 60}},
 }
 
 VALID_STATUSES = ("fresh", "delayed", "stale", "unavailable", "invalid",

@@ -15,7 +15,7 @@ class QuoteContractTests(unittest.TestCase):
     def test_thresholds_are_per_source_and_session(self):
         self.assertEqual(Q.thresholds_for("upstox", "open"), {"fresh": 30, "delayed": 180})
         self.assertEqual(Q.thresholds_for("yahoo", "open"), {"fresh": 120, "delayed": 600})
-        self.assertEqual(Q.thresholds_for("nse", "open"), {"fresh": 180, "delayed": 900})
+        self.assertEqual(Q.thresholds_for("nse", "open"), {"fresh": 10, "delayed": 60})
         self.assertEqual(Q.thresholds_for("other", "closed"), {"fresh": 900, "delayed": 21600})
         self.assertEqual(Q.thresholds_for(None, "bogus"), {"fresh": 120, "delayed": 900})
         self.assertEqual(Q.thresholds_for("upstox", "pre-open"), {"fresh": 60, "delayed": 300})

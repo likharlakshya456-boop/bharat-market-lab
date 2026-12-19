@@ -55,21 +55,21 @@ DEFAULT_TTL = 30.0
 def poll_interval() -> float:
     """Seconds between allIndices fetches while the market session runs.
 
-    One fetch serves every index, so a 2 s poll is a single request per
-    2 s (18k/hour at most) — but only during open/pre-open. After the
+    One fetch serves every index, so a 1 s poll is a single request per
+    second (3.6k/hour at most) — but only during open/pre-open. After the
     close the prints do not change, so polling stays at 30 s instead of
     hammering NSE around the clock into a bot ban. Override with
     BML_NSE_POLL_SEC (clamped to [1, 60]).
     """
     try:
-        v = float(os.environ.get("BML_NSE_POLL_SEC", 2))
+        v = float(os.environ.get("BML_NSE_POLL_SEC", 1))
     except (TypeError, ValueError):
-        v = 2.0
+        v = 1.0
     return min(60.0, max(1.0, v))
 
 
 def _session_ttl(ttl=None) -> float:
-    """Explicit ttl wins; otherwise 2 s in session, 30 s after the close."""
+    """Explicit ttl wins; otherwise 1 s in session, 30 s after the close."""
     if ttl is not None:
         return float(ttl)
     try:
@@ -215,7 +215,7 @@ def all_rows(ttl=None):
 def indices(ttl=None):
     """{app_symbol: quote-core} for the mapped NSE indices.
 
-    Cache lifetime is session-aware (see _session_ttl): 2 s while the
+    Cache lifetime is session-aware (see _session_ttl): 1 s while the
     market is open/pre-open so prints land every poll cycle, 30 s after
     the close. Pass an explicit ttl to override.
     """
