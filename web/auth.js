@@ -80,7 +80,9 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ credential: resp.credential }),
             }).then(function (r) { return r.json(); }).then(function (d) {
-              if (d.ok) location.reload(); else note("Sign-in failed.");
+              // Signed-out visitors get the landing page; after sign-in the
+              // terminal is the workspace, so go straight there.
+              if (d.ok) location.assign("/terminal.html"); else note("Sign-in failed.");
             }).catch(function () { note("Sign-in failed."); });
           },
         });

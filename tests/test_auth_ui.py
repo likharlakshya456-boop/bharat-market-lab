@@ -14,6 +14,9 @@ class TestGoogleSignInUi(unittest.TestCase):
         self.assertIn("/api/auth/logout", js)
         self.assertIn("https://accounts.google.com/gsi/client", js)
         self.assertIn("data-auth-slot", js)
+        # signed-out visitors stay on landing; a successful sign-in lands on the terminal
+        self.assertIn('location.assign("/terminal.html")', js)
+        self.assertNotIn("location.reload()", js.split("function chip")[0])
 
     def test_landing_and_terminal_mount_the_widget(self):
         for name in ("landing.html", "terminal.html"):
