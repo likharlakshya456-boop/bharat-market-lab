@@ -57,7 +57,31 @@ PAIRS = [
 ]
 
 
+def _strip_media(css):
+    """Remove @media blocks (balanced braces) so conditional overrides do not
+    masquerade as the base theme values."""
+    out, i = [], 0
+    while True:
+        m = re.search(r"@media[^{]*\{", css[i:])
+        if not m:
+            out.append(css[i:])
+            return "".join(out)
+        start = i + m.start()
+        out.append(css[i:start])
+        depth, j = 0, i + m.end() - 1
+        while j < len(css):
+            if css[j] == "{":
+                depth += 1
+            elif css[j] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        i = j + 1
+
+
 def _blocks(css):
+    css = _strip_media(css)
     root = re.search(r":root\s*\{(.*?)\}", css, re.S)
     dark = re.search(r'\[data-theme="dark"\]\s*\{(.*?)\}', css, re.S)
     if not root or not dark:
@@ -119,6 +143,28 @@ def audit(tokens, theme):
     return fails
 
 
+def hygiene():
+    """Static text-visibility traps the token audit cannot see."""
+    issues = []
+    web = ROOT / "web"
+    selfref = re.compile(r"(--[\w-]+)\s*:\s*var\(\s*(--[\w-]+)\s*\)")
+    amber_text = re.compile(r"color:\s*var\(--amber\)")
+    tiny = 0
+    for p in sorted(list(web.glob("*.html")) + list(web.glob("*.css"))):
+        s = p.read_text(errors="ignore")
+        for m in selfref.finditer(s):
+            if m.group(1) == m.group(2):
+                issues.append(f"{p.name}: self-referential {m.group(1)}:var({m.group(2)}) "
+                              "(CSS cycle -> variable becomes invalid -> text falls back to black)")
+        for _ in amber_text.finditer(s):
+            issues.append(f"{p.name}: color:var(--amber) as text (use --amber-ink; --amber is a mark/fill)")
+        tiny += len(re.findall(r"font-size:\s*(?:[0-8](?:\.\d+)?|9|9\.\d|10)px", s))
+    for i in issues:
+        print("FAIL hygiene:", i)
+    print(f"info: {tiny} font-size declaration(s) below 10.5px (dense data pages keep a compact mono scale by design)")
+    return issues
+
+
 def main():
     css = PALETTE.read_text()
     light_block, dark_block = _blocks(css)
@@ -129,10 +175,11 @@ def main():
     for theme, fg, bg, r, minimum, where, err in fails:
         print(f"FAIL [{theme}] --{fg} on --{bg}: {r:.2f}:1 < {minimum}:1 "
               f"({where}){(' ' + err) if err else ''}")
-    if fails:
-        print(f"{len(fails)} contrast pair(s) below the floor")
+    issues = hygiene()
+    if fails or issues:
+        print(f"{len(fails)} contrast pair(s) and {len(issues)} hygiene issue(s)")
         return 1
-    print(f"OK: {len(PAIRS)} text pairs pass in light and dark")
+    print(f"OK: {len(PAIRS)} text pairs pass in light and dark; no visibility traps")
     return 0
 
 

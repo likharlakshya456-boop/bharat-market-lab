@@ -99,6 +99,17 @@
   --shadow-lg: 0 30px 70px -34px rgba(8, 37, 26, .36);
 }
 
+/* keyboard focus stays visible on every surface and theme */
+:focus-visible { outline: 3px solid var(--forest); outline-offset: 2px; }
+::selection { background: var(--forest-200); color: var(--ink); }
+
+/* When the reader asks the OS for more contrast, give them more: darker
+   secondary text and clearer rules instead of the same greys. */
+@media (prefers-contrast: more) {
+  :root { --muted: #2E3A33; --soft: #3C4A42; --line: #B9C6BB; --line2: #CBD6CB; }
+  [data-theme="dark"] { --muted: #D6DFD8; --soft: #C2CDC5; --line: #3A4A3F; --line2: #46564B; }
+}
+
 /* value helpers — apply to a number, never to a heading */
 .up { color: var(--up); }
 .down { color: var(--down); }

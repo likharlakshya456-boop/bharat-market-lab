@@ -89,7 +89,7 @@
         slots.forEach(function (slot) {
           slot.innerHTML = "";
           google.accounts.id.renderButton(slot, {
-            theme: "outline", size: "medium", shape: "pill", text: "signin_with",
+            theme: "outline", size: "medium", shape: "pill", text: "signin", width: 170,
           });
         });
       } catch (e) { note("Sign-in unavailable."); }
