@@ -60,6 +60,7 @@ PAIRS = [
     ("on-brand-accent", "forest-dark", 4.5, "accent word on dark forest panel"),
     # theme-aware labels on solid fills (must pass in BOTH themes)
     ("on-brand", "forest", 4.5, "button label on forest fill"),
+    ("on-brand", "forest-2", 4.5, "button label on forest gradient end"),
     ("on-brand", "green", 3.0, "button label on green fill (large/bold)"),
     ("on-brand", "crimson", 3.0, "button label on crimson fill (large/bold)"),
 ]
@@ -166,10 +167,23 @@ def hygiene():
                               "(CSS cycle -> variable becomes invalid -> text falls back to black)")
         for _ in amber_text.finditer(s):
             issues.append(f"{p.name}: color:var(--amber) as text (use --amber-ink; --amber is a mark/fill)")
-        tiny += len(re.findall(r"font-size:\s*(?:[0-8](?:\.\d+)?|9|9\.\d|10)px", s))
+        tiny += len(re.findall(r"font-size:\s*(?:[0-8](?:\.\d+)?|9|9\.\d)px", s))
+        tiny += len(re.findall(r"font:\d+\s+(?:[0-8](?:\.\d+)?|9|9\.\d)px", s))
     for i in issues:
         print("FAIL hygiene:", i)
-    print(f"info: {tiny} font-size declaration(s) below 10.5px (dense data pages keep a compact mono scale by design)")
+    if tiny:
+        print(f"FAIL hygiene: {tiny} sub-10px text declaration(s) (floor is 10px everywhere)")
+        issues.append("sub-10px text")
+    # labels coloured with the page-panel token flip invisible on brand fills
+    # in one theme or the other; labels on fills must use --on-brand/--on-dark.
+    panel_label = re.compile(r"color:\s*var\(--panel\)")
+    for p in sorted(list(web.glob("*.html")) + list(web.glob("*.css"))):
+        if p.name == "palette.css":
+            continue
+        for _ in panel_label.finditer(p.read_text(errors="ignore")):
+            msg = f"{p.name}: color:var(--panel) label on a fill (use --on-brand/--on-dark)"
+            print("FAIL hygiene:", msg)
+            issues.append(msg)
     return issues
 
 

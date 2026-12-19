@@ -7,11 +7,18 @@ WEB = ROOT / "web"
 
 
 class TestThemeQuality(unittest.TestCase):
-    def test_no_sub_10px_text_on_marketing_pages(self):
-        for name in ("landing.html", "site.css"):
-            s = (WEB / name).read_text()
+    def test_no_sub_10px_text_anywhere(self):
+        for p in sorted(list(WEB.glob("*.html")) + list(WEB.glob("*.css"))):
+            s = p.read_text()
             tiny = re.findall(r"font(?:-size)?:\s*(?:\d+\s+)?(8|8\.5|9|9\.5)px", s)
-            self.assertEqual(tiny, [], f"{name}: {len(tiny)} sub-10px declarations")
+            self.assertEqual(tiny, [], f"{p.name}: {len(tiny)} sub-10px declarations")
+
+    def test_no_panel_token_labels(self):
+        for p in sorted(list(WEB.glob("*.html")) + list(WEB.glob("*.css"))):
+            if p.name == "palette.css":
+                continue
+            self.assertNotIn("color:var(--panel)", p.read_text(),
+                             f"{p.name}: label on a fill must use --on-brand/--on-dark")
 
     def test_palette_accessibility_hooks(self):
         css = (WEB / "palette.css").read_text()

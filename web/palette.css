@@ -215,6 +215,10 @@
 [data-theme="dark"] .gcard { background: linear-gradient(180deg, #121A15, #141C17); }
 [data-theme="dark"] .gcard img { background: #0B110D; }
 [data-theme="dark"] .walk-tab { background: var(--panel-2); }
+/* Solid/gradient brand fills brighten in dark mode; shift gradients to the
+   bright end so the theme-aware --on-brand label keeps >=4.5:1 everywhere. */
+[data-theme="dark"] .btn.primary { background: linear-gradient(135deg, var(--forest-2), var(--forest)); }
+[data-theme="dark"] #tpanel .ton { background: linear-gradient(90deg, var(--forest-2), var(--green)); }
 /* Translucent ivory surfaces hard-coded in page styles: flip them to the
    dark ground so inherited light text stays readable. */
 [data-theme="dark"] .hero .wrap>div:first-child { background: rgba(20, 28, 23, .85); border-color: rgba(41, 53, 45, .9); }
