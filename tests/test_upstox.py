@@ -11,9 +11,14 @@ class TestUpstoxQuote(unittest.TestCase):
     def setUp(self):
         UX._quote_cache.clear()
         self.real = UX.get_json
+        # These tests exercise the Upstox fallback: stub NSE unavailable so
+        # the live nseindia.com feed cannot leak real values into fixtures.
+        self.real_nse_quote = F.NSE.quote
+        F.NSE.quote = lambda sym, ttl=30.0: None
 
     def tearDown(self):
         UX.get_json = self.real
+        F.NSE.quote = self.real_nse_quote
         UX._quote_cache.clear()
 
     def test_quote_parses_official_ohlc(self):
@@ -120,9 +125,13 @@ class TestIndexPrevClose(unittest.TestCase):
     def setUp(self):
         UX._quote_cache.clear()
         self.real = UX.get_json
+        # Upstox fallback path only: stub NSE unavailable (see TestUpstoxQuote).
+        self.real_nse_quote = F.NSE.quote
+        F.NSE.quote = lambda sym, ttl=30.0: None
 
     def tearDown(self):
         UX.get_json = self.real
+        F.NSE.quote = self.real_nse_quote
         UX._quote_cache.clear()
 
     def test_nifty_quote_uses_upstox_prev_not_yahoo(self):

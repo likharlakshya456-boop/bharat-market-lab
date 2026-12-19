@@ -29,9 +29,12 @@ LOCK = threading.Lock()
 
 
 def all_indices():
-    d = M.get_json("https://www.nseindia.com/api/allIndices")
+    # Official NSE prints via the shared sm.nse fetcher (browser headers +
+    # Akamai cookie priming + breaker). The old bare-UA fetch via sx.market
+    # was refused once NSE tightened bot checks.
+    from sm import nse as NSE
     out = {}
-    for r in d["data"]:
+    for r in NSE.all_rows(ttl=15):
         f = lambda k: U._f(r.get(k))
         last, wk = f("last"), f("oneWeekAgoVal")
         out[r["index"]] = {"name": r["index"], "last": last, "pct": f("percentChange"), "chg": f("variation"), "prev": f("previousClose"),

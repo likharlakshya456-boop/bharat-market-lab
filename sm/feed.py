@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from . import market as M
+from . import nse as NSE
 from . import quote_contract as Q
 from . import smc
 from . import upstox as UX
@@ -398,18 +399,33 @@ def cycle(stocks_too, structure):
         ltp, prev = g["ltp"], g.get("prev")
         src, src_time, fetch_time = "yahoo", g.get("time"), time.time()
         source_quality = "provider_live" if g.get("time") else "unavailable"
+        # NSE's own site is the official print for NSE indices and wins when
+        # reachable; Upstox stays the fallback (and the only source for the
+        # BSE indices). Yahoo spark underneath supplies the intraday shape.
         q = None
         try:
-            q = UX.quote(k)
+            q = NSE.quote(k)
         except Exception:
             q = None
-        if q:
-            cl = calibrate_index(cl, q)
+        if q and q.get("last"):
             ltp, prev = q["last"], q["prev"] or prev
-            src = "upstox"
+            src = "nse"
             src_time = q.get("source_time")
             fetch_time = q.get("fetch_time") or fetch_time
             source_quality = q.get("source_time_quality") or "unavailable"
+        else:
+            q = None
+            try:
+                q = UX.quote(k)
+            except Exception:
+                q = None
+            if q:
+                cl = calibrate_index(cl, q)
+                ltp, prev = q["last"], q["prev"] or prev
+                src = "upstox"
+                src_time = q.get("source_time")
+                fetch_time = q.get("fetch_time") or fetch_time
+                source_quality = q.get("source_time_quality") or "unavailable"
         base = float(q["open"]) if q and q.get("open") else (float(cl.iloc[0]) if len(cl) else ltp)
         b = bars5(cl, base)
         old = STATE["indices"].get(k, {})
@@ -750,17 +766,34 @@ def _quote_envelope(sym, ltp, prev, *, source, instrument_type, source_time, fet
 def quote(sym):
     """Fresh last price of one symbol (for the pop-up chart's live candle).
 
-    Indices come from Upstox, whose previous close is the official BSE/NSE print.
-    Yahoo's index `chartPreviousClose` lags a session during the pre-open, which
-    showed Nifty at -1.33% when it was really -0.50%.
+    NSE indices come from nseindia.com itself (allIndices, the official
+    print); BSE indices and any NSE failure fall back to Upstox, whose
+    previous close is the official BSE/NSE print. Yahoo's index
+    `chartPreviousClose` lags a session during the pre-open, which showed
+    Nifty at -1.33% when it was really -0.50%.
 
-    Upstox's public quote endpoint gives no trustworthy exchange timestamp, so
-    those quotes carry source_time=None and freshness_basis=fetch_time_only.
+    Neither NSE allIndices nor Upstox's public quote endpoint gives a
+    trustworthy exchange timestamp, so those quotes carry source_time=None
+    and freshness_basis=fetch_time_only.
     If every provider fails the result is an honest `unavailable` envelope.
     """
     session = M.market_status()
     now = Q.now_epoch()
     is_index = sym in UX.INDEX_KEYS or sym in INDICES and not sym.endswith(".NS")
+    if sym in NSE.INDEX_SYMBOLS:
+        try:
+            q = NSE.quote(sym)
+            if q:
+                ft = q.get("fetch_time") or now
+                return _quote_envelope(
+                    sym, q["last"], q.get("prev"), source="nse",
+                    instrument_type="index", source_time=q.get("source_time"),
+                    fetch_time=ft, session=session,
+                    extra={"open": q.get("open"), "high": q.get("high"),
+                           "low": q.get("low"), "source_time_quality": q.get("source_time_quality"),
+                           "time": int(ft) if ft else None})
+        except Exception:
+            pass
     if sym in UX.INDEX_KEYS:
         try:
             q = UX.quote(sym)
