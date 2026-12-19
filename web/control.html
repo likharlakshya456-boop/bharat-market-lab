@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="/motion.css?v=1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Paper trading control centre: live positions, realised P&L, risk parameters and Dhan panel. Paper only, no real orders.">
+<meta name="description" content="Paper trading control centre: live positions, realised P&L, risk parameters and Dhan panel. Paper book plus optional broker-API live orders (off by default).">
 <link rel="canonical" href="https://bharat-market-lab.pages.dev/control.html">
 <link rel="icon" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -14,7 +14,7 @@
 <meta property="og:site_name" content="Bharat Market Lab">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="Control Centre · Bharat Market Lab">
-<meta property="og:description" content="Paper trading control centre: live positions, realised P&L, risk parameters and Dhan panel. Paper only, no real orders.">
+<meta property="og:description" content="Paper trading control centre: live positions, realised P&L, risk parameters and Dhan panel. Paper book plus optional broker-API live orders (off by default).">
 <meta property="og:url" content="https://bharat-market-lab.pages.dev/control.html">
 <meta property="og:image" content="/og-1200x630.png">
 <meta property="og:image:width" content="1200">
@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="Control Centre · Bharat Market Lab">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Control Centre · Bharat Market Lab">
-<meta name="twitter:description" content="Paper trading control centre: live positions, realised P&L, risk parameters and Dhan panel. Paper only, no real orders.">
+<meta name="twitter:description" content="Paper trading control centre: live positions, realised P&L, risk parameters and Dhan panel. Paper book plus optional broker-API live orders (off by default).">
 <meta name="twitter:image" content="/og-1200x630.png">
 
 <meta name="color-scheme" content="light">
@@ -110,6 +110,46 @@
       </tr></thead>
       <tbody id="dhan-orders"><tr><td colspan="6" style="padding:10px;color:var(--soft);">Loading…</td></tr></tbody>
     </table>
+  </div>
+
+  <!-- Broker-API live trading (opt-in, off by default) -->
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--ink);">Live trading · Broker API</div>
+        <div id="bk-mode" style="font-size:11px;color:var(--soft);margin-top:2px;">Checking broker status…</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button onclick="bkConnect('kite')" style="background:var(--input-border);color:var(--muted);border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Connect Zerodha</button>
+        <button onclick="bkConnect('upstox')" style="background:var(--input-border);color:var(--muted);border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Connect Upstox</button>
+        <button onclick="bkConnect('angel')" style="background:var(--input-border);color:var(--muted);border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Angel login</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;">
+      <div><label for="bk-broker" style="font-size:11px;color:var(--soft);display:block;">Broker</label><select id="bk-broker" onchange="bkBrokerChanged()" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></select></div>
+      <div><label for="bk-symbol" style="font-size:11px;color:var(--soft);display:block;">Symbol</label><input id="bk-symbol" value="RELIANCE" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label for="bk-kind" style="font-size:11px;color:var(--soft);display:block;">Instrument</label><select id="bk-kind" onchange="bkKindChanged()" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="EQ">Equity</option><option value="FUT">Future</option><option value="OPT">Option</option></select></div>
+      <div><label for="bk-exchange" style="font-size:11px;color:var(--soft);display:block;">Exchange</label><select id="bk-exchange" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="NSE">NSE</option><option value="BSE">BSE</option></select></div>
+      <div><label for="bk-side" style="font-size:11px;color:var(--soft);display:block;">Side</label><select id="bk-side" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></div>
+      <div><label for="bk-qty" style="font-size:11px;color:var(--soft);display:block;">Quantity</label><input id="bk-qty" type="number" value="1" min="1" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label for="bk-product" style="font-size:11px;color:var(--soft);display:block;">Product</label><select id="bk-product" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="DELIVERY">Delivery / Carry</option><option value="INTRADAY">Intraday</option></select></div>
+      <div><label for="bk-type" style="font-size:11px;color:var(--soft);display:block;">Order type</label><select id="bk-type" onchange="bkTypeChanged()" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="MARKET">Market</option><option value="LIMIT">Limit</option><option value="SL">Stop-Limit (SL)</option><option value="SLM">Stop-Market (SLM)</option></select></div>
+      <div id="bk-price-wrap" style="display:none;"><label for="bk-price" style="font-size:11px;color:var(--soft);display:block;">Price ₹</label><input id="bk-price" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div id="bk-trigger-wrap" style="display:none;"><label for="bk-trigger" style="font-size:11px;color:var(--soft);display:block;">Trigger ₹</label><input id="bk-trigger" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+    </div>
+    <div id="bk-fno-row" style="display:none;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;">
+      <div><label for="bk-expiry" style="font-size:11px;color:var(--soft);display:block;">Expiry</label><input id="bk-expiry" type="date" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div id="bk-strike-wrap" style="display:none;"><label for="bk-strike" style="font-size:11px;color:var(--soft);display:block;">Strike ₹</label><input id="bk-strike" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div id="bk-opt-wrap" style="display:none;"><label for="bk-opttype" style="font-size:11px;color:var(--soft);display:block;">Call/Put</label><select id="bk-opttype" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="CE">CE (Call)</option><option value="PE">PE (Put)</option></select></div>
+    </div>
+    <div id="bk-status" style="font-size:11px;color:var(--soft);margin-bottom:8px;"></div>
+    <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink);margin-bottom:8px;"><input id="bk-ack" type="checkbox"> I understand this places a <b>real order</b> with real money on the selected broker.</label>
+    <div id="bk-typed-wrap" style="display:none;margin-bottom:8px;max-width:340px;"><label for="bk-confirm" style="font-size:11px;color:var(--soft);display:block;">Type PLACE LIVE ORDER to confirm</label><input id="bk-confirm" autocomplete="off" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <button id="bk-place" onclick="bkPlace()" style="background:var(--crimson);color:var(--panel);border:none;padding:8px 14px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">Place live order</button>
+      <span id="bk-hint" style="font-size:11px;color:var(--soft);">Disabled until BML_LIVE_TRADING is set in .env (server restart).</span>
+    </div>
+    <div id="bk-result" style="font-size:12px;color:var(--ink);margin-top:8px;"></div>
   </div>
 
   <!-- Agent Recommendation Banner -->
@@ -469,7 +509,7 @@ async function ctrlLiveLoop() {
   if (_ctrlBusy || document.hidden) return;
   _ctrlBusy = true;
   try {
-    await Promise.all([ctrlRefresh(), ctrlLoadSuggestions(), ctrlLoadDhan(false)]);
+    await Promise.all([ctrlRefresh(), ctrlLoadSuggestions(), ctrlLoadDhan(false), bkLoadBrokers()]);
   } finally {
     _ctrlBusy = false;
   }
@@ -480,6 +520,85 @@ function _inr(v) {
   return (n < 0 ? '-₹' : '₹') + Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 }
 
+let BK_MODE = 0, BK_LIST = [], BK_PHRASE = "";
+async function bkLoadBrokers() {
+  const modeEl = document.getElementById('bk-mode'), sel = document.getElementById('bk-broker');
+  try {
+    const r = await fetch('/api/brokers'); const d = await r.json();
+    BK_MODE = d.live_mode; BK_LIST = d.brokers || []; BK_PHRASE = d.confirm_phrase || "";
+    sel.innerHTML = BK_LIST.map(b => `<option value="${b.id}">${b.name}${b.configured ? "" : " (not configured)"}</option>`).join('');
+    if (BK_MODE === 0) modeEl.textContent = "Live orders OFF — set BML_LIVE_TRADING=1 (confirm) or 2 (typed confirm) in .env, then restart the server.";
+    else if (BK_MODE === 1) modeEl.textContent = "Live mode 1 (confirm): acknowledgement checkbox required. Every order is audit-logged on the server.";
+    else modeEl.textContent = "Live mode 2 (typed confirm): type PLACE LIVE ORDER. Every order is audit-logged on the server.";
+    document.getElementById('bk-typed-wrap').style.display = BK_MODE === 2 ? 'block' : 'none';
+    document.getElementById('bk-place').disabled = BK_MODE === 0;
+    document.getElementById('bk-hint').textContent = BK_MODE === 0 ? "Disabled until BML_LIVE_TRADING is set in .env (server restart)." : "Real money. Double-check symbol, side and quantity before placing.";
+    bkBrokerChanged();
+  } catch (e) { modeEl.textContent = "Broker status unavailable — is the server running?"; }
+}
+function bkBrokerChanged() {
+  const b = BK_LIST.find(x => x.id === document.getElementById('bk-broker').value);
+  const el = document.getElementById('bk-status');
+  if (!b) { el.textContent = ""; return; }
+  el.textContent = b.configured ? `${b.name} connected (keys on server).` : `${b.name} not configured — missing: ${b.missing.join(", ")}.`;
+}
+function bkKindChanged() {
+  const k = document.getElementById('bk-kind').value;
+  document.getElementById('bk-fno-row').style.display = k === 'EQ' ? 'none' : 'grid';
+  document.getElementById('bk-strike-wrap').style.display = k === 'OPT' ? 'block' : 'none';
+  document.getElementById('bk-opt-wrap').style.display = k === 'OPT' ? 'block' : 'none';
+}
+function bkTypeChanged() {
+  const t = document.getElementById('bk-type').value;
+  document.getElementById('bk-price-wrap').style.display = (t === 'LIMIT' || t === 'SL') ? 'block' : 'none';
+  document.getElementById('bk-trigger-wrap').style.display = (t === 'SL' || t === 'SLM') ? 'block' : 'none';
+}
+async function bkConnect(kind) {
+  const out = document.getElementById('bk-result');
+  try {
+    if (kind === 'angel') {
+      const r = await fetch('/api/brokers/angel/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const d = await r.json();
+      out.textContent = d.ok ? "Angel One logged in (JWT stored server-side)." : ("Angel login failed: " + (d.error || r.status));
+    } else {
+      const r = await fetch('/api/brokers/' + kind + '/login-url'); const d = await r.json();
+      if (!d.url) { out.textContent = "Login unavailable: " + (d.error || r.status); return; }
+      window.open(d.url, '_blank');
+      out.textContent = "Broker login opened in a new tab — approve there, then refresh this page. Token is stored server-side only.";
+    }
+  } catch (e) { out.textContent = "Connect failed: " + e.message; }
+  bkLoadBrokers();
+}
+async function bkPlace() {
+  const out = document.getElementById('bk-result');
+  if (!document.getElementById('bk-ack').checked) { out.textContent = "Tick the acknowledgement first — this places a real order."; return; }
+  const kind = document.getElementById('bk-kind').value;
+  const payload = {
+    broker: document.getElementById('bk-broker').value,
+    symbol: document.getElementById('bk-symbol').value.trim(),
+    kind, exchange: document.getElementById('bk-exchange').value,
+    side: document.getElementById('bk-side').value,
+    quantity: Number(document.getElementById('bk-qty').value),
+    product: document.getElementById('bk-product').value,
+    order_type: document.getElementById('bk-type').value,
+    price: Number(document.getElementById('bk-price').value || 0),
+    trigger_price: Number(document.getElementById('bk-trigger').value || 0),
+    expiry: document.getElementById('bk-expiry').value || undefined,
+    strike: Number(document.getElementById('bk-strike').value || 0),
+    option_type: document.getElementById('bk-opttype').value,
+    confirm: document.getElementById('bk-confirm').value,
+  };
+  if (kind === 'EQ') { delete payload.expiry; delete payload.strike; delete payload.option_type; }
+  const btn = document.getElementById('bk-place');
+  btn.disabled = true; out.textContent = "Placing order…";
+  try {
+    const r = await fetch('/api/brokers/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const d = await r.json();
+    out.textContent = d.ok ? `Placed on ${d.broker}: order ${d.order_id || "(id in broker app)"} · ${d.status} · ${d.symbol} × ${d.quantity}` : ("Error: " + (d.error || ("HTTP " + r.status)));
+    if (d.ok) { ctrlLoadDhan(true); document.getElementById('bk-ack').checked = false; document.getElementById('bk-confirm').value = ""; }
+  } catch (e) { out.textContent = "Request failed: " + e.message; }
+  btn.disabled = false;
+}
 async function ctrlLoadDhan(force) {
   const status = document.getElementById('dhan-book-status');
   try {

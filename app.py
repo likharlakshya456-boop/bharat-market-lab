@@ -25,6 +25,7 @@ from sm import alerts as AL
 from sm import feed as F
 from sm import quote_contract as Q
 from sm import dhan_feed as DF
+from sm import brokers as BR
 from sm import strategy_live as SL
 from sm import global_market as GM
 from sm import health as HM
@@ -1153,6 +1154,31 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(DF.account(force=q.get("refresh") == "1"))
             if u.path == "/api/dhan/ticks":
                 return self.send_json(DF.get_ticks())
+            # Broker-API live trading (off unless BML_LIVE_TRADING=1/2 in .env)
+            if u.path == "/api/brokers":
+                return self.send_json(BR.status_all())
+            if u.path == "/api/brokers/kite/login-url":
+                try:
+                    return self.send_json({"ok": True, "url": BR.KITE.login_url()})
+                except BR.BrokerError as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 400)
+            if u.path == "/api/brokers/kite/callback":
+                try:
+                    out = BR.KITE.exchange_token((q.get("request_token") or "").strip())
+                    return self.send_json({**out, "message": "Kite connected. You can close this tab and refresh Control."})
+                except BR.BrokerError as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 502)
+            if u.path == "/api/brokers/upstox/login-url":
+                try:
+                    return self.send_json({"ok": True, "url": BR.UPSTOX.login_url()})
+                except BR.BrokerError as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 400)
+            if u.path == "/api/brokers/upstox/callback":
+                try:
+                    out = BR.UPSTOX.exchange_token((q.get("code") or "").strip())
+                    return self.send_json({**out, "message": "Upstox connected. You can close this tab and refresh Control."})
+                except BR.BrokerError as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 502)
             if u.path == "/api/optionchain":
                 sym = q.get("sym") or q.get("symbol") or q.get("index") or "NIFTY"
                 return self.send_json(OC.fetch(sym, expiry=q.get("expiry") or None))
@@ -1474,6 +1500,42 @@ class Handler(SimpleHTTPRequestHandler):
                 except Exception:
                     pass
                 return self.send_json({"ok": True, "message": "Confirmation email sent. Check your inbox."})
+            if u.path == "/api/brokers/order":
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                order = {k: v for k, v in body.items() if k not in ("broker", "confirm")}
+                try:
+                    return self.send_json(BR.place(body.get("broker"), order,
+                                                     confirm=body.get("confirm", "")))
+                except BR.LiveDisabled as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 403)
+                except BR.ConfirmRequired as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 400)
+                except ValueError as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 400)
+                except BR.BrokerError as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 502)
+            if u.path == "/api/brokers/kite/token":
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                try:
+                    return self.send_json(BR.KITE.exchange_token(str(body.get("request_token", "")).strip()))
+                except BR.BrokerError as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 502)
+            if u.path == "/api/brokers/upstox/token":
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                try:
+                    return self.send_json(BR.UPSTOX.exchange_token(str(body.get("code", "")).strip()))
+                except BR.BrokerError as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 502)
+            if u.path == "/api/brokers/angel/login":
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                try:
+                    return self.send_json(BR.ANGEL.login())
+                except BR.BrokerError as e:
+                    return self.send_json({"ok": False, "error": str(e)}, 502)
             return self.send_json({"error": "Not found"}, 404)
         except Exception as e:
             import traceback

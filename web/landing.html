@@ -487,7 +487,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           <a class="btn primary" href="/terminal.html">Open the free terminal <span class="arrow">→</span></a>
           <a class="btn ghost" href="/tour.html">Guided tour</a>
         </div>
-        <div class="note"><b>₹</b> Paper-only · educational software · no real orders · not investment advice</div>
+        <div class="note"><b>₹</b> Paper-first · optional broker-API live orders off by default · not investment advice</div>
         <div class="srcrow">
           <span>Upstox · NSE · Yahoo</span>
           <span>Public data, labelled</span>
@@ -612,7 +612,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
         <div class="stat rv"><div class="k">Terminal pages</div><div class="v">10</div><div class="s">one light theme, one server</div></div>
         <div class="stat rv"><div class="k">Sectors watched</div><div class="v" id="stat-sectors">—</div><div class="s">live breadth, every cycle</div></div>
         <div class="stat rv"><div class="k">Watched names</div><div class="v">≤ 2s</div><div class="s">indices and open positions</div></div>
-        <div class="stat green rv"><div class="k">Real orders</div><div class="v">0</div><div class="s">MANUAL_ONLY, by construction</div></div>
+        <div class="stat green rv"><div class="k">Live orders</div><div class="v">Off</div><div class="s">Opt-in broker API, disabled by default</div></div>
       </div>
 
       <div class="grid3">
@@ -1310,7 +1310,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       '<div class="bh"><span>Paper book · live</span><span class="paper">PAPER</span></div>'+
       '<div class="bv">₹'+fmt(eq)+'</div>'+
       '<div class="bs">equity · '+trades+' closed · '+open+' open'+dline+'</div>'+
-      '<p>Shown as it is, drawdown included. Every fill is paper, costs are applied, and no real order exists anywhere in this codebase.</p>';
+      '<p>Shown as it is, drawdown included. Every fill in this book is paper and costs are applied. Optional broker-API live orders are separate, off by default, and audit-logged.</p>';
   }
   function loadBook(){
     fetch("/api/paper/portfolio", { cache: "no-store" })

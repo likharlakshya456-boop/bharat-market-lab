@@ -1,7 +1,7 @@
 {
   "name": "Bharat Market Lab",
   "short_name": "BML Terminal",
-  "description": "India-first market research terminal — paper-only, no real orders, not investment advice.",
+  "description": "India-first market research terminal — paper-first; optional broker-API live orders off by default; not investment advice.",
   "start_url": "/landing.html",
   "display": "standalone",
   "background_color": "#F7F8F4",
