@@ -34,7 +34,7 @@ def all_indices():
     # was refused once NSE tightened bot checks.
     from sm import nse as NSE
     out = {}
-    for r in NSE.all_rows(ttl=15):
+    for r in NSE.all_rows():
         f = lambda k: U._f(r.get(k))
         last, wk = f("last"), f("oneWeekAgoVal")
         out[r["index"]] = {"name": r["index"], "last": last, "pct": f("percentChange"), "chg": f("variation"), "prev": f("previousClose"),

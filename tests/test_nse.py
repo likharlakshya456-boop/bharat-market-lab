@@ -1,3 +1,4 @@
+import os
 import time
 import unittest
 from unittest import mock
@@ -112,6 +113,20 @@ class TestFeedPrefersNse(unittest.TestCase):
         self.assertEqual(env["source"], "upstox")
         self.assertEqual(env["ltp"], 83839.77)
 
+    def test_stale_nse_cache_falls_back_to_upstox_in_session(self):
+        # Breaker-open stale cache (>30s old while open) must not mask Upstox.
+        stale_q = {"last": 1.0, "prev": 1.0, "open": 1.0, "high": 1.0, "low": 1.0,
+                   "fetch_time": time.time() - 120, "source_time": None,
+                   "source_time_quality": "unavailable"}
+        ux_q = {"last": 25728.55, "prev": 25660.25, "open": 25709.6,
+                "high": 25819.6, "low": 25543.3, "fetch_time": time.time(),
+                "source_time": None, "source_time_quality": "unavailable"}
+        with mock.patch.object(F.M, "market_status", return_value="open"), \
+                mock.patch.object(F.NSE, "quote", return_value=stale_q), \
+                mock.patch.object(F.UX, "quote", return_value=ux_q):
+            env = F.quote("NIFTY")
+        self.assertEqual(env["source"], "upstox")
+
     def test_quote_falls_back_when_nse_raises(self):
         ux_q = {"last": 25728.55, "prev": 25660.25, "open": 25709.6,
                 "high": 25819.6, "low": 25543.3, "fetch_time": time.time(),
@@ -120,6 +135,30 @@ class TestFeedPrefersNse(unittest.TestCase):
                 mock.patch.object(F.UX, "quote", return_value=ux_q):
             env = F.quote("NIFTY")
         self.assertEqual(env["source"], "upstox")
+
+
+class TestNsePollCadence(unittest.TestCase):
+    def test_poll_interval_default_and_env(self):
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(NSE.poll_interval(), 2.0)
+        with mock.patch.dict(os.environ, {"BML_NSE_POLL_SEC": "5"}):
+            self.assertEqual(NSE.poll_interval(), 5.0)
+        with mock.patch.dict(os.environ, {"BML_NSE_POLL_SEC": "bogus"}):
+            self.assertEqual(NSE.poll_interval(), 2.0)
+        with mock.patch.dict(os.environ, {"BML_NSE_POLL_SEC": "9999"}):
+            self.assertEqual(NSE.poll_interval(), 60.0)
+        with mock.patch.dict(os.environ, {"BML_NSE_POLL_SEC": "0"}):
+            self.assertEqual(NSE.poll_interval(), 1.0)
+
+    def test_session_ttl_two_seconds_open_thirty_closed(self):
+        with mock.patch.dict(os.environ, {}, clear=True):
+            with mock.patch.object(NSE._M, "market_status", return_value="open"):
+                self.assertEqual(NSE._session_ttl(), 2.0)
+            with mock.patch.object(NSE._M, "market_status", return_value="pre-open"):
+                self.assertEqual(NSE._session_ttl(), 2.0)
+            with mock.patch.object(NSE._M, "market_status", return_value="closed"):
+                self.assertEqual(NSE._session_ttl(), 30.0)
+            self.assertEqual(NSE._session_ttl(7), 7.0)  # explicit ttl wins
 
 
 if __name__ == "__main__":

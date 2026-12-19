@@ -20,12 +20,14 @@ stay on Upstox.
 
 import http.cookiejar
 import json
+import os
 import threading
 import time
 import urllib.error
 import urllib.request
 
 from . import breakers as B
+from . import market as _M
 
 BASE = "https://www.nseindia.com"
 ALL_INDICES_URL = BASE + "/api/allIndices"
@@ -48,6 +50,33 @@ _lock = threading.RLock()  # RLock: indices() holds it while _fresh_rows updates
 _opener = None
 _cache = {"at": 0.0, "rows": [], "fetch_time": None, "parsed": {}}
 DEFAULT_TTL = 30.0
+
+
+def poll_interval() -> float:
+    """Seconds between allIndices fetches while the market session runs.
+
+    One fetch serves every index, so a 2 s poll is a single request per
+    2 s (18k/hour at most) — but only during open/pre-open. After the
+    close the prints do not change, so polling stays at 30 s instead of
+    hammering NSE around the clock into a bot ban. Override with
+    BML_NSE_POLL_SEC (clamped to [1, 60]).
+    """
+    try:
+        v = float(os.environ.get("BML_NSE_POLL_SEC", 2))
+    except (TypeError, ValueError):
+        v = 2.0
+    return min(60.0, max(1.0, v))
+
+
+def _session_ttl(ttl=None) -> float:
+    """Explicit ttl wins; otherwise 2 s in session, 30 s after the close."""
+    if ttl is not None:
+        return float(ttl)
+    try:
+        session = _M.market_status()
+    except Exception:
+        session = "unknown"
+    return poll_interval() if session in ("open", "pre-open") else DEFAULT_TTL
 
 
 def _num(v):
@@ -156,8 +185,9 @@ def fetch_all(timeout=15):
         raise
 
 
-def _fresh_rows(ttl):
+def _fresh_rows(ttl=None):
     """Cached (rows, fetch_time); refetched when older than ttl or empty."""
+    ttl = _session_ttl(ttl)
     now = time.time()
     if _cache["rows"] and (now - _cache["at"]) < ttl:
         return _cache["rows"], _cache["fetch_time"]
@@ -175,15 +205,20 @@ def _fresh_rows(ttl):
     return rows, now
 
 
-def all_rows(ttl=DEFAULT_TTL):
+def all_rows(ttl=None):
     """Raw allIndices rows (for richer consumers like sx.live)."""
     with _lock:
         rows, _ = _fresh_rows(ttl)
         return list(rows)
 
 
-def indices(ttl=DEFAULT_TTL):
-    """{app_symbol: quote-core} for the mapped NSE indices, cached ttl seconds."""
+def indices(ttl=None):
+    """{app_symbol: quote-core} for the mapped NSE indices.
+
+    Cache lifetime is session-aware (see _session_ttl): 2 s while the
+    market is open/pre-open so prints land every poll cycle, 30 s after
+    the close. Pass an explicit ttl to override.
+    """
     with _lock:
         rows, fetch_time = _fresh_rows(ttl)
         if _cache["parsed"] and _cache["fetch_time"] == fetch_time:
@@ -193,7 +228,7 @@ def indices(ttl=DEFAULT_TTL):
         return dict(parsed)
 
 
-def quote(sym, ttl=DEFAULT_TTL):
+def quote(sym, ttl=None):
     """One index quote-core dict or None. Never raises ({} when unavailable)."""
     if sym not in INDEX_SYMBOLS:
         return None

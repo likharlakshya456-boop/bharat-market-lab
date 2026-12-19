@@ -407,7 +407,10 @@ def cycle(stocks_too, structure):
             q = NSE.quote(k)
         except Exception:
             q = None
-        if q and q.get("last"):
+        # During the session a >30s-old NSE cache (breaker open after a
+        # throttle) must not mask a fresh Upstox print: fall through.
+        if q and q.get("last") and not (session == "open"
+                                        and time.time() - (q.get("fetch_time") or 0) > 30):
             ltp, prev = q["last"], q["prev"] or prev
             src = "nse"
             src_time = q.get("source_time")
@@ -783,7 +786,7 @@ def quote(sym):
     if sym in NSE.INDEX_SYMBOLS:
         try:
             q = NSE.quote(sym)
-            if q:
+            if q and not (session == "open" and now - (q.get("fetch_time") or 0) > 30):
                 ft = q.get("fetch_time") or now
                 return _quote_envelope(
                     sym, q["last"], q.get("prev"), source="nse",
@@ -946,7 +949,7 @@ def run(log=print):
                 cycle(False, False)
         except Exception as e:
             log(f"feed: {e}")
-        time.sleep(4 if M.is_open() else 60)
+        time.sleep(2 if M.is_open() else 60)
 
 
 def fast_syms(data_dir=None):
@@ -974,6 +977,12 @@ def fast_lane(log=print):
     while True:
         try:
             syms = fast_syms()
+            # Warm the official NSE cache on the same 2 s cadence: one
+            # allIndices fetch serves every NSE index the cycle boards.
+            try:
+                NSE.indices()
+            except Exception:
+                pass
             for s in syms:
                 if s in INDICES or s in ("FINNIFTY", "MIDCPNIFTY"):
                     UX.quote(s, ttl=0)
