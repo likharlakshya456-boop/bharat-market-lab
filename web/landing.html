@@ -43,7 +43,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans)
 *{box-sizing:border-box}
 :focus-visible{outline:3px solid var(--forest);outline-offset:2px}
 a{color:inherit}
-img{max-width:100%;display:block}
+img{max-width:100%;display:block;height:auto}
 .wrap{max-width:1180px;margin:0 auto;padding:0 26px}
 
 /* ---------- top bar ---------- */
@@ -261,7 +261,7 @@ h2 em{font-style:normal;color:var(--green)}
 .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
 .gcard{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:linear-gradient(180deg,var(--chip-bg),var(--panel));cursor:zoom-in;transition:transform .2s,box-shadow .2s;margin:0}
 .gcard:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
-.gcard img{width:100%;aspect-ratio:16/10.6;object-fit:cover;object-position:top;background:var(--chip-bg)}
+.gcard img{width:100%;height:auto;object-fit:contain;background:var(--chip-bg)}
 .cta-card{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:26px;background:linear-gradient(135deg,var(--forest-dark),var(--forest-dark) 55%,var(--forest-3));color:var(--panel);text-decoration:none;cursor:pointer;min-height:100%}
 .cta-card .cta-k{font:800 10px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--forest-ink)}
 .cta-card .cta-t{display:block;font:800 26px/1.08 var(--sans);letter-spacing:-.8px}
@@ -287,7 +287,7 @@ h2 em{font-style:normal;color:var(--green)}
 .row .txt li:before{content:"▸";color:var(--green);font-family:var(--mono);font-weight:700}
 .row .pic{position:relative}
 .shot{border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:var(--shadow);overflow:hidden}
-.shot img{width:100%}
+.shot img{width:100%;height:auto}
 .row .pic .shot{transform:rotate(.6deg)}
 .row.flip .pic .shot{transform:rotate(-.6deg)}
 
@@ -341,7 +341,7 @@ footer .base{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);d
 /* lightbox */
 dialog{border:0;border-radius:14px;padding:54px 18px 18px;background:var(--panel);max-width:min(1180px,94vw);box-shadow:0 40px 100px rgba(0,0,0,.45)}
 dialog::backdrop{background:rgba(8,31,23,.68);backdrop-filter:blur(3px)}
-dialog img{display:block;width:100%;max-height:calc(86vh - 72px);object-fit:contain;background:var(--panel)}
+dialog img{display:block;width:100%;height:auto;max-height:calc(86vh - 72px);object-fit:contain;background:var(--panel)}
 dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;background:rgba(8,37,26,.8);color:var(--panel);font:700 13px var(--mono);padding:7px 10px;cursor:pointer;z-index:2}
 
 @media(max-width:1120px){
