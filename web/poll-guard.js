@@ -55,7 +55,7 @@
       el.classList.toggle("on", isLite);
     }
     // Re-evaluate all job intervals under the new mode.
-    for (const job of JOBS.values()) scheduleNext(job);
+    for (const job of JOBS.values()) job.schedule();
   }
   function toggleLite() { setLite(!isLite); }
 
