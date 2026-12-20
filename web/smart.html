@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0B5F44">
+<meta name="theme-color" content="#0B4D38">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bharat Market Lab">
 <meta property="og:locale" content="en_IN">
@@ -228,7 +228,7 @@ option{background:var(--panel);color:var(--ink)}
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span id="mtfs"></span><span style="width:10px"></span><span id="mlay"></span><span class="tctl"><select id="tstrat" title="Whose trades are drawn"></select><select id="texit" title="Exit rule"><option value="">Default exit</option><option value="rr15">Target 1.5R</option><option value="rr2">Target 2R</option><option value="rr3">Target 3R</option><option value="trail">Trailing stop</option><option value="eod">Hold to 15:15</option></select></span></div>
   <p id="msum" class="sr-only" aria-live="polite"></p>
   <div class="mg"><div><div id="mcw" role="img" aria-describedby="msum" aria-label="Price chart. A text summary of the latest structure and zones follows."><div id="mc"></div><canvas id="mo"></canvas></div><div class="evs" id="mev"></div><div id="rpt"></div></div><div class="lv"><div id="tpanel"></div><div id="mlv"></div></div></div>
-  <div class="note">Scroll or pinch to zoom · drag to move · switch each layer above · the last candle updates live every 3 seconds.</div>
+  <div class="note">Scroll or pinch to zoom · drag to move · switch each layer above · the last candle polls live every 1 second while open (provider quote age is labelled separately).</div>
 </div></div>
 <script src="/panels/smart.js"></script>
 <script src="/panels/boot.js" data-panel="smart"></script>

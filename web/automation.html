@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0B5F44">
+<meta name="theme-color" content="#0B4D38">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bharat Market Lab">
 <meta property="og:locale" content="en_IN">
@@ -82,7 +82,7 @@
         <div class="tl-item">
           <div class="tl-time">09:15 · OPEN</div>
           <h3>The tape wakes up</h3>
-          <p>Fast lane re-quotes the indices and open positions every 2 seconds. The deep screen starts reading 5-minute bars — only closed bars, never the forming one.</p>
+          <p>Fast lane polls the indices and open paper positions every 1 second while open (provider quote age is labelled separately on screen). The deep screen reads closed 5-minute bars — never the forming one.</p>
         </div>
         <div class="tl-item">
           <div class="tl-time">09:20 · DEPLOY</div>
@@ -149,11 +149,11 @@
       <div class="cols">
         <div class="rv">
           <div class="eyebrow" style="color:var(--green)">04 / Guardrails</div>
-          <h2 class="sect-t" style="margin-top:8px">MANUAL_ONLY is not a setting. <em>It is the architecture.</em></h2>
+          <h2 class="sect-t" style="margin-top:8px">Paper automation is <em>MANUAL_ONLY.</em></h2>
           <p>There is no order-placement client for Dhan or Upstox anywhere in this codebase. The automation can only write to the local paper book. A real trade is a decision you make, in your broker, with your own hands.</p>
         </div>
         <div class="checks rv">
-          <div class="check"><div class="dot">✓</div><div><b>No live order path</b><span>Broker modules are read-only market data; execution returns MANUAL_ONLY.</span></div></div>
+          <div class="check"><div class="dot">✓</div><div><b>No automatic live orders</b><span>Paper automation always runs in MANUAL_ONLY mode. Optional broker-API adapters in <code>sm/brokers.py</code> are separate and disabled by default (<code>BML_LIVE_TRADING=0</code>).</span></div></div>
           <div class="check"><div class="dot">✓</div><div><b>Paper is labelled paper</b><span>Every fill, P&amp;L and win rate carries the paper label.</span></div></div>
           <div class="check"><div class="dot">✓</div><div><b>No overnight exposure</b><span>The 15:15 flatten is unconditional on trading days.</span></div></div>
           <div class="check"><div class="dot">✓</div><div><b>Failures stop the day</b><span>If the server or a feed is down, the cycle skips and logs it — it never fills a guess.</span></div></div>
@@ -176,7 +176,7 @@
           <div><i>120 s</i> exits · structural stops</div>
           <div><i>15:15</i> flatten · zero exposure</div>
           <div class="ln"># never</div>
-          <div>real orders · <b>MANUAL_ONLY</b></div>
+          <div>live broker API · <b>OFF by default (BML_LIVE_TRADING=0)</b></div>
         </div>
       </div>
     </div>

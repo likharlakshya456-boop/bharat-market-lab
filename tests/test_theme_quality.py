@@ -35,7 +35,7 @@ class TestThemeQuality(unittest.TestCase):
 
     def test_hero_is_quiet(self):
         landing = (WEB / "landing.html").read_text()
-        m = re.search(r"#hero-canvas\{[^}]*opacity:([\d.]+)\}", landing)
+        m = re.search(r"(?:#hero-canvas|\.hero-decor-svg)\{[^}]*opacity:([\d.]+)\}", landing)
         self.assertIsNotNone(m)
         self.assertLessEqual(float(m.group(1)), 0.5)
 

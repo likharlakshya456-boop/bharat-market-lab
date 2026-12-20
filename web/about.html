@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0B5F44">
+<meta name="theme-color" content="#0B4D38">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bharat Market Lab">
 <meta property="og:locale" content="en_IN">
@@ -62,10 +62,10 @@
   <section class="sect tight">
     <div class="site-wrap">
       <div class="stats">
-        <div class="stat rv"><div class="k">Pages</div><div class="v" data-count="10">10</div><div class="s">one server, one light theme</div></div>
-        <div class="stat rv"><div class="k">F&amp;O names</div><div class="v" data-count="2400" data-suffix="+">2,400+</div><div class="s">screened on a rotating window</div></div>
+        <div class="stat rv"><div class="k">Pages</div><div class="v">10</div><div class="s">one server, one warm cream theme</div></div>
+        <div class="stat rv"><div class="k">F&amp;O names</div><div class="v">2,400+</div><div class="s">screened on a rotating window</div></div>
         <div class="stat rv"><div class="k">Watched names</div><div class="v">≤ 2 s</div><div class="s">indices and open positions</div></div>
-        <div class="stat rv"><div class="k">Real orders</div><div class="v">0</div><div class="s">MANUAL_ONLY, by construction</div></div>
+        <div class="stat rv"><div class="k">Live orders</div><div class="v">Off</div><div class="s">MANUAL_ONLY default · BML_LIVE_TRADING=0</div></div>
       </div>
     </div>
   </section>
@@ -123,7 +123,7 @@
           <div class="check"><div class="dot">!</div><div><b>It cannot predict the market</b><span>Signals are rule outputs on past bars. They are not forecasts and have no guaranteed edge.</span></div></div>
           <div class="check"><div class="dot">!</div><div><b>It cannot beat delay</b><span>Public feeds can lag seconds to minutes; free Yahoo intraday data is often ~15 min delayed.</span></div></div>
           <div class="check"><div class="dot">!</div><div><b>It cannot remove survivorship bias</b><span>Backtests use today's universe, so dead or delisted names are missing from history.</span></div></div>
-          <div class="check"><div class="dot">!</div><div><b>It cannot place a real order</b><span>Execution is MANUAL_ONLY. Any real trade happens in your own broker, by your own hand.</span></div></div>
+          <div class="check"><div class="dot">!</div><div><b>Paper trading by default; broker API off</b><span>Paper research and automation run in MANUAL_ONLY mode. Optional broker-API execution in <code>sm/brokers.py</code> stays disabled by default (<code>BML_LIVE_TRADING=0</code>) and requires explicit server config and confirmation.</span></div></div>
           <div class="check"><div class="dot">!</div><div><b>It cannot promise fills</b><span>Paper fills are simulated at the quote; real markets can slip, gap or not trade at all.</span></div></div>
         </div>
       </div>

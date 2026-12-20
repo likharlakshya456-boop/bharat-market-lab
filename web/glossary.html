@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0B5F44">
+<meta name="theme-color" content="#0B4D38">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bharat Market Lab">
 <meta property="og:locale" content="en_IN">
@@ -233,7 +233,7 @@
       <dt>Tags</dt><dd>Up to 10 local tags, deduplicated case-insensitively; used only for filtering.</dd>
       <dt>Frozen snapshot</dt><dd>At first save the page may request one quote for the symbol and store its envelope (last, change, status, source, provider time, fetch time, freshness basis). It is immutable: editing the entry never refreshes it. A symbol outside the quote catalogue triggers no request and is labelled <b>not_requested</b>.</dd>
       <dt>Privacy</dt><dd>Entries live in this browser's localStorage. There is no account, server database, analytics event or remote log. Export files contain private notes — handle them accordingly.</dd>
-      <dt>Paper only</dt><dd>Nothing here places, simulates or recommends a real order.</dd>
+      <dt>Paper only</dt><dd>Paper tools and the paper engine run in MANUAL_ONLY mode and never place real orders. Optional server-side broker adapters are separate and disabled by default (BML_LIVE_TRADING=0).</dd>
       <dt>Where</dt><dd><a href="/journal.html">Private Journal</a>.</dd>
     </dl>
   </article>

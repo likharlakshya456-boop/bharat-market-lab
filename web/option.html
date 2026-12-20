@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0B5F44">
+<meta name="theme-color" content="#0B4D38">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bharat Market Lab">
 <meta property="og:locale" content="en_IN">
@@ -56,14 +56,17 @@
   .olab-kpi-v{font:800 22px/1.15 var(--mono,"JetBrains Mono",monospace);letter-spacing:-.6px;margin-top:6px;color:var(--ink);font-variant-numeric:tabular-nums}
   .olab-sub{font-size:10.5px;color:var(--soft);line-height:1.45;margin-top:5px}
   .olab-strat{background:var(--panel);border:1px solid var(--forest-200);border-left:3px solid var(--forest);border-radius:10px;padding:13px 15px;margin-bottom:14px;font-size:12.5px;line-height:1.55;color:var(--ink)}
-  .olab-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 15px;overflow-x:auto;box-shadow:0 1px 2px rgba(8,37,26,.04)}
+  .olab-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 15px;box-shadow:var(--shadow)}
+  .olab-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-height:68vh;border-radius:8px}
+  .olab-scroll-cue{display:none;align-items:center;justify-content:space-between;font:600 11px var(--mono,"JetBrains Mono",monospace);color:var(--soft);background:var(--panel-2);border:1px solid var(--line2);border-radius:7px;padding:5px 10px;margin-bottom:8px}
   .olab-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
   .olab-table{width:100%;border-collapse:separate;border-spacing:0;font:500 12.5px/1.35 var(--mono,"JetBrains Mono",monospace);text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
-  .olab-table thead th{padding:8px 10px;border-bottom:1px solid var(--line);font:700 10.5px var(--sans,Inter,sans-serif);letter-spacing:.04em;text-transform:uppercase;color:var(--soft);background:var(--panel-2);white-space:nowrap}
+  .olab-table thead th{position:sticky;top:0;z-index:2;padding:9px 10px;border-bottom:1px solid var(--line);font:700 10.5px var(--sans,Inter,sans-serif);letter-spacing:.04em;text-transform:uppercase;color:var(--soft);background:var(--panel-2);white-space:nowrap}
   .olab-table tbody td{padding:7px 10px;border-bottom:1px solid var(--line2);white-space:nowrap}
   .olab-table tbody tr:hover td{background:var(--surface-hover)}
   .olab-table tbody tr.is-atm td{background:var(--chip-bg);font-weight:600}
   .olab-table th.col-strike,.olab-table td.col-strike{text-align:center;font-weight:800;color:var(--amber-ink);background:var(--panel-2);border-left:1px solid var(--line);border-right:1px solid var(--line);position:sticky;left:0;z-index:1}
+  .olab-table thead th.col-strike{z-index:3}
   .olab-table tbody tr.is-atm td.col-strike{background:var(--amber-100);color:var(--amber-ink)}
   .olab-oi-cell{position:relative;overflow:hidden;min-width:96px}
   .olab-oi-bar{position:absolute;top:2px;bottom:2px;border-radius:3px;pointer-events:none;transition:width 240ms var(--ease-bml,ease)}
@@ -78,6 +81,9 @@
   .olab-details li{margin-bottom:4px}
   .olab-details code{font:600 10.5px var(--mono,"JetBrains Mono",monospace);color:var(--ink);background:var(--panel-2);padding:0 4px;border-radius:3px}
   .olab-foot{font-size:10.5px;color:var(--soft);line-height:1.5;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  @media(max-width:760px){
+    .olab-scroll-cue{display:flex}
+  }
   @media(max-width:640px){
     #option-lab{padding:14px 12px}
     .olab-kpi-v{font-size:20px}
@@ -150,6 +156,8 @@
       <div style="font-size:13.5px;font-weight:700;color:var(--ink);">Option chain window <span style="font-weight:400;color:var(--soft);">(±8 strikes around ATM · OI bars scaled to window max)</span></div>
       <div id="olab-scope" style="font-size:11px;color:var(--soft);font-family:var(--mono,'JetBrains Mono',monospace);"></div>
     </div>
+    <div class="olab-scroll-cue" aria-hidden="true"><span>Swipe to view more columns</span><span>→</span></div>
+    <div class="olab-table-wrap">
     <table class="olab-table">
       <thead><tr>
         <th>Call OI</th><th>Call Chg OI</th><th>Call LTP</th>
@@ -158,6 +166,7 @@
       </tr></thead>
       <tbody id="olab-body"><tr><td colspan="7" style="padding:14px;text-align:center;color:var(--soft);font-family:var(--sans,Inter,sans-serif);">Loading Option Chain…</td></tr></tbody>
     </table>
+    </div>
     <div id="olab-flags" class="olab-note"></div>
   </div>
 

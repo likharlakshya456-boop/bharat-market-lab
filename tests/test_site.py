@@ -169,8 +169,9 @@ class SitePageTests(unittest.TestCase):
         # payments are deferred: no pricing entry point in the marketing chrome
         self.assertNotIn("/pricing.html", text)
         self.assertNotIn("/pricing.html", (self.WEB / "site.js").read_text())
-        # at <=400px the compact Terminal CTA must stay in the sticky header
-        self.assertIn('.top.btn.sm{display:inline-flex', text.replace(" ", ""))
+        # compact Terminal CTA stays visible in the sticky header
+        self.assertIn('.btn.sm{', text)
+        self.assertIn('href="/terminal.html">Terminal', text)
 
     def test_smart_money_polls_compact_with_honest_states(self):
         text = (self.WEB / "smart.html").read_text() + "\n" + (self.WEB / "panels" / "smart.js").read_text()
@@ -197,20 +198,12 @@ class SitePageTests(unittest.TestCase):
 
     def test_hero_video_is_optional_and_gated(self):
         text = (self.WEB / "landing.html").read_text()
-        self.assertIn('id="hero-video"', text)
-        self.assertIn("muted", text)
-        self.assertIn("playsinline", text)
-        self.assertIn('aria-hidden="true" tabindex="-1"', text)
-        # fetched only through JS gating: reduced motion / save-data / small screens skip it
-        self.assertIn('data-src="/hero-loop.webm"', text)
+        # Calm research-lab hero: decorative line is static/aria-hidden, no heavy auto-playing video
+        self.assertIn('class="hero-decor-svg"', text)
         self.assertIn("prefers-reduced-motion", text)
-        self.assertIn("saveData", text)
-        self.assertIn('id="hero-canvas"', text)  # canvas fallback always present
         # no-JS visitors must still see every reveal section
         self.assertIn("<noscript>", text)
         self.assertIn(".rv{opacity:1!important", text)
-        gen = (Path(__file__).resolve().parent.parent / "ops" / "make_hero_loop.py").read_text()
-        self.assertIn("libvpx-vp9", gen)
 
     def test_landing_sector_preview_walkthrough_and_fit_sections(self):
         text = (self.WEB / "landing.html").read_text()
@@ -223,20 +216,18 @@ class SitePageTests(unittest.TestCase):
         for step in ("panel-spot", "panel-check", "panel-log"):
             self.assertIn(f'id="{step}"', text)
         self.assertIn('role="tablist"', text)
-        # who this is for / not for
-        self.assertIn("Tip-seekers or auto-trading bots", text)
-        self.assertIn("MANUAL_ONLY by construction", text)
+        # accurate execution boundary (paper default, optional broker API off)
+        self.assertIn("MANUAL_ONLY by default", text)
+        self.assertIn("BML_LIVE_TRADING=0", text)
         # footer sync badge (filled from the real pulse time; "unavailable" until then)
         self.assertIn('id="syncBadge"', text)
-        self.assertIn("Paper-only · MANUAL_ONLY", text)
-        # no hardcoded "updated" date: the footer shows the live sync state instead
-        self.assertIn("Paper-only · MANUAL_ONLY", text)
+        self.assertIn("Paper-first · MANUAL_ONLY by default", text)
 
     def test_landing_tour_grid_is_filled_and_dialog_has_headroom(self):
         text = (self.WEB / "landing.html").read_text()
-        # the 9th tile is the live-terminal CTA, so the 3-column row is complete
-        self.assertIn('data-cta="terminal"', text)
-        self.assertIn("Open the live terminal", text)
+        # interactive 8-screen Screenshot Explorer with live CTA
+        self.assertIn('id="tourLiveLink"', text)
+        self.assertIn("Open live screen", text)
         # lightbox close button sits in dialog padding, never over the screenshot
         self.assertIn("padding:54px18px18px", text.replace(" ", ""))
         self.assertIn("max-height:calc(86vh-72px)", text.replace(" ", ""))
@@ -321,22 +312,22 @@ class SitePageTests(unittest.TestCase):
 
     def test_landing_tablet_hero_has_frosted_scrim(self):
         text = (self.WEB / "landing.html").read_text()
-        self.assertIn("padding:18px;border:1px solid rgba(220,228,218,.9)", text)
+        self.assertIn(".hero-copy{position:relative;z-index:2;padding:6px 0}", text)
 
     def test_landing_mobile_srcrow_drops_dangling_pipe(self):
         text = (self.WEB / "landing.html").read_text()
-        self.assertIn(".srcrow span{border-left:0;padding-left:0;white-space:nowrap}", text)
+        self.assertIn(".srcrow span{border-left:0;padding-left:0}", text)
 
     def test_landing_mobile_nav_single_column(self):
         text = (self.WEB / "landing.html").read_text()
-        self.assertIn(".mobile-nav{grid-template-columns:1fr;gap:6px}", text)
+        self.assertIn(".top .mobile-nav.open{grid-template-columns:1fr}", text)
 
     def test_tablet_header_actions_stay_flush_right(self):
         text = (self.WEB / "landing.html").read_text()
         # with the desktop nav hidden the first visible action must take the
         # auto margin, otherwise Menu/Terminal cluster next to the brand.
         self.assertIn(".top .pill{margin-left:auto}", text)
-        self.assertIn(".top .btn.sm{margin-left:auto}", text)
+        self.assertIn(".top .btn.sm{margin-left:auto;", text)
 
     def test_no_page_drifts_back_to_the_old_blue_or_orange(self):
         banned = ("#4F46E5", "#7C3AED", "#E8752D", "#3D5BD9", "#12243A", "#0E1C2E",

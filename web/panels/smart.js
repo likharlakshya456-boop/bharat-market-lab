@@ -929,7 +929,7 @@ function rdraw() {
   el.querySelectorAll(".rp-t tr[data-s]").forEach(tr => tr.onclick = () => { MSYM = tr.dataset.s; typeof loadChart === "function" ? loadChart() : mload(); });
 }
 
-window.labShow = (sym, strat, tf) => { TSTRAT = strat || "candidate"; TEXIT = ""; LAY.trades = true; MSYM = sym; MTF = tf || (isIdx(sym) ? "5m" : "1d"); $("modal").style.display = "flex"; $("tip").style.display = "none"; $("msum").textContent = `Loading chart for ${sym}.`; loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 3000); $("mx").focus(); };
+window.labShow = (sym, strat, tf) => { TSTRAT = strat || "candidate"; TEXIT = ""; LAY.trades = true; MSYM = sym; MTF = tf || (isIdx(sym) ? "5m" : "1d"); $("modal").style.display = "flex"; $("tip").style.display = "none"; $("msum").textContent = `Loading chart for ${sym}.`; loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 1000); $("mx").focus(); };
 window.openChart = openChart;     // tiles and cards call it from their HTML
 window.addEventListener("bml-themechange", () => { if (typeof D !== "undefined" && D) { draw(); beads(); if (typeof cards === "function") cards(); } applyChartTheme(); });
 };

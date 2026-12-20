@@ -1,83 +1,95 @@
 /* Bharat Market Lab — one palette for the whole website.
-   These are the terminal's own colours, named by meaning so a page can never
-   drift into a second, prettier set of numbers. The rule:
+   Warm cream research-lab aesthetic:
 
-     forest green = the product / structure / navigation / primary action
-     crimson red  = the Indian-market accent (eyebrows, section numbers, emphasis)
-     green        = an advance, a pass, a verified state   (data only)
-     red          = a decline, a failed probe              (data only)
-     amber        = caution, pending, pre-open
-     slate-green  = neutral text and rules
+     warm ivory & soft cream  = calm reading canvas (#F8F6F0 / #F1EEE5)
+     warm white               = elevated data cards (#FFFEFA)
+     deep forest green        = product identity, primary actions, active states (#0B4D38)
+     soft sage                = gentle selection & subtle highlights (#DCE9DF)
+     deep charcoal & slate    = crisp typography (#17251F / #43524A / #53635A)
+     muted antique gold       = restrained editorial accent (#B58A4A / #805C24)
+     green / red / amber      = market data & status ONLY (never decoration)
 
-   The two brand hues are deliberately darker than the two data hues, so a
-   green button never reads as "up" and a red label never reads as "down".
-   Data colour is used for data. If a number has no value, it stays grey. */
+   Data colour is used for data. If a number has no value, it stays neutral grey. */
 :root {
-  --bg: #F7F8F4;
-  --panel: #FFFFFF;
-  --panel-2: #FAFBF6;
-  --ink: #12211A;
-  --muted: #44514A;
-  --soft: #5C6B62;
-  --line: #DCE4DA;
-  --line2: #E9EEE6;
+  --bg: #F8F6F0;
+  --bg-2: #F1EEE5;
+  --panel: #FFFEFA;
+  --panel-2: #F4F1E8;
+  --surface-hover: #F1EEE5;
+  --chip-bg: #EFECE3;
+  --ink: #17251F;
+  --muted: #43524A;
+  --soft: #53635A;
+  --soft-2: #5B6B62;
+  --line: #DFE5DA;
+  --line2: #EAECE4;
+  --input-border: #CFD7CA;
 
-  /* brand — deep market green */
-  --forest: #0B5F44;
-  --forest-ink: #07402E;
-  --forest-2: #127A56;
-  --forest-3: #10503A;
-  --forest-dark: #08251A;
-  --forest-100: #E9F4EE;
-  --forest-200: #CBE5D7;
+  /* brand — deep forest green */
+  --forest: #0B4D38;
+  --forest-hover: #073B2B;
+  --forest-ink: #073B2B;
+  --forest-2: #12694C;
+  --forest-3: #0D4231;
+  --forest-dark: #07281D;
+  --forest-100: #DCE9DF;
+  --forest-200: #BDD5C3;
 
-  /* accent — deep market red */
-  --crimson: #A8172A;
-  --crimson-ink: #7E1020;
-  --crimson-100: #FBEDEE;
-  --crimson-200: #F1C9CE;
+  /* restrained premium accent — muted antique gold (borders, small labels, editorial details) */
+  --gold: #B58A4A;
+  --gold-ink: #805C24;
+  --gold-100: #FAF4E8;
+  --gold-200: #E5D4B3;
+
+  /* legacy crimson token remapped cleanly to deep forest / muted gold for brand chrome
+     while keeping accessible dark red strictly for negative market data */
+  --crimson: #805C24;
+  --crimson-ink: #66481A;
+  --crimson-100: #FAF4E8;
+  --crimson-200: #E5D4B3;
 
   /* explicit aliases (new code should use these) */
   --brand: var(--forest);
   --brand-ink: var(--forest-ink);
-  --accent: var(--crimson);
-  --accent-ink: var(--crimson-ink);
+  --accent: var(--gold);
+  --accent-ink: var(--gold-ink);
 
-  /* compatibility names kept so every existing page picks up the new hues */
+  /* compatibility names kept so every existing page picks up the cream & forest system */
   --indigo: var(--forest);
+  --saffron: var(--crimson);
   --indigo-ink: var(--forest-ink);
   --indigo-100: var(--forest-100);
   --indigo-200: var(--forest-200);
   --violet: var(--forest-2);
   --navy: var(--forest-dark);
   --navy-2: var(--forest-3);
-  --saffron: var(--crimson);
-  --saffron-ink: var(--crimson-ink);
-  --saffron-100: var(--crimson-100);
-  --saffron-200: var(--crimson-200);
+  --saffron: var(--gold);
+  --saffron-ink: var(--gold-ink);
+  --saffron-100: var(--gold-100);
+  --saffron-200: var(--gold-200);
 
-  /* data — never decoration */
-  --green: #097F45;
-  --red: #C62F3F;
-  --amber: #D97706;
+  /* financial data — accessible, never decoration */
+  --green: #146C43;
+  --red: #B4232C;
+  --amber: #B4690E;
 
-  /* darker inks for small text on tints (contrast, not new hues) */
-  --green-ink: #0A6B3A;
-  --red-ink: #A12A38;
-  --amber-ink: #8A4B00;
+  /* darker inks for small text on tints (WCAG AA/AAA contrast) */
+  --green-ink: #0E5835;
+  --red-ink: #991B22;
+  --amber-ink: #854D0E;
+  --caution-text: #854D0E;
 
-  /* semantic text colours for data hues used as body text (not dots/fills) */
-  --red-text: #B0142A;
-  --amber-text: #A55A05;
-  --soft-2: #5F7267;
+  /* semantic text colours for data hues used as body text */
+  --red-text: #A51D26;
+  --amber-text: #854D0E;
 
   /* tints */
-  --green-100: #EFFAF3;
-  --green-200: #BFE7CE;
-  --red-100: #FFF3F4;
-  --red-200: #F6CDD2;
-  --amber-100: #FFF8EB;
-  --amber-200: #F3DFB6;
+  --green-100: #EDF7F1;
+  --green-200: #C2E2CF;
+  --red-100: #FDF2F2;
+  --red-200: #F2C9CC;
+  --amber-100: #FDF6E7;
+  --amber-200: #EED8AC;
 
   /* semantic aliases used by live data */
   --up: var(--green);
@@ -86,17 +98,20 @@
   --flat: var(--soft);
 
   /* Labels on fills. --on-dark is constant (always-dark panels like the
-     final CTA); --on-brand flips with the theme because the solid fills it
-     sits on (forest/green/red/crimson) brighten in dark mode. */
-  --on-dark: #FFFFFF;
-  --on-brand: #FFFFFF;
-  --on-brand-accent: #FFC2C8;
+     final CTA); --on-brand flips with the theme because solid fills brighten
+     in dark mode. */
+  --on-dark: #FFFEFA;
+  --on-brand: #FFFEFA;
+  --on-brand-accent: #E5C992;
 
-  --mono: "JetBrains Mono", monospace;
-  --sans: "Inter Tight", Inter, system-ui, sans-serif;
-  --display: "Barlow Condensed", "Inter Tight", sans-serif;
-  --shadow: 0 20px 50px -24px rgba(8, 37, 26, .28);
-  --shadow-lg: 0 30px 70px -34px rgba(8, 37, 26, .36);
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --sans: "Inter", "Inter Tight", system-ui, -apple-system, sans-serif;
+  --display: "Inter", "Inter Tight", system-ui, sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow: 0 10px 28px -16px rgba(23, 37, 31, .16);
+  --shadow-lg: 0 18px 42px -20px rgba(23, 37, 31, .22);
 }
 
 /* quiet scrollbars in the palette's own colours */
@@ -107,14 +122,14 @@
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* keyboard focus stays visible on every surface and theme */
-:focus-visible { outline: 3px solid var(--forest); outline-offset: 2px; }
+:focus-visible { outline: 2.5px solid var(--forest); outline-offset: 2px; }
 ::selection { background: var(--forest-200); color: var(--ink); }
 
 /* When the reader asks the OS for more contrast, give them more: darker
    secondary text and clearer rules instead of the same greys. */
 @media (prefers-contrast: more) {
-  :root { --muted: #2E3A33; --soft: #3C4A42; --line: #B9C6BB; --line2: #CBD6CB; }
-  [data-theme="dark"] { --muted: #D6DFD8; --soft: #C2CDC5; --line: #3A4A3F; --line2: #46564B; }
+  :root { --muted: #2B3831; --soft: #38463F; --line: #B8C4B6; --line2: #CBD5C8; }
+  [data-theme="dark"] { --muted: #D8E0DA; --soft: #C4CFC7; --line: #3C4C42; --line2: #48584E; }
 }
 
 /* value helpers — apply to a number, never to a heading */
@@ -123,43 +138,53 @@
 .flat { color: var(--flat); }
 
 /* ---------- dark theme ----------
-   Same meanings, remapped for a dark ground: brand greens and the crimson
-   accent lighten for contrast, while data green/red/amber stay clearly
-   brighter than any decoration. Only values change; every rule above still
-   applies. Set with <html data-theme="dark"> by /theme.js. */
+   Same meanings, remapped for a dark ground: brand forest and antique gold
+   lighten for contrast, while data green/red/amber stay clearly readable.
+   Set with <html data-theme="dark"> by /theme.js. */
 [data-theme="dark"] {
   color-scheme: dark;
   --bg: #0E1411;
-  --panel: #141C17;
-  --panel-2: #111813;
-  --ink: #E9EFEA;
-  --muted: #B4C0B8;
-  --soft: #93A29A;
-  --line: #29352D;
-  --line2: #202A23;
+  --bg-2: #121A16;
+  --panel: #151E19;
+  --panel-2: #111814;
+  --surface-hover: #1A241E;
+  --chip-bg: #1B251F;
+  --ink: #EDEFE9;
+  --muted: #B6C2BA;
+  --soft: #96A59C;
+  --soft-2: #84948B;
+  --line: #29362E;
+  --line2: #202B24;
+  --input-border: #334239;
 
   --forest: #2E9770;
+  --forest-hover: #38AB80;
   --forest-ink: #A5E3C0;
   --forest-2: #37A87D;
   --forest-3: #1E5C44;
   --forest-dark: #07160F;
-  --forest-100: #12281E;
+  --forest-100: #132A20;
   --forest-200: #1F4632;
 
-  --crimson: #E0606F;
-  --crimson-ink: #F2A2AA;
-  --crimson-100: #2A1418;
-  --crimson-200: #4A2228;
+  --gold: #D1A96A;
+  --gold-ink: #E5C992;
+  --gold-100: #251F14;
+  --gold-200: #453820;
 
-  --green: #2E9E5F;
+  --crimson: #D1A96A;
+  --crimson-ink: #E5C992;
+  --crimson-100: #251F14;
+  --crimson-200: #453820;
+
+  --green: #38B06F;
   --red: #E57373;
   --amber: #E9A23F;
-  --green-ink: #7FD9A8;
+  --green-ink: #84DDA9;
   --red-ink: #F59AA6;
   --amber-ink: #F0C080;
+  --caution-text: #F0C080;
   --red-text: #E57373;
-  --amber-text: #C98A2E;
-  --soft-2: #7A8E84;
+  --amber-text: #E9A23F;
   --green-100: #12261B;
   --green-200: #1E4230;
   --red-100: #2A1519;
@@ -170,11 +195,11 @@
   /* solid fills are brighter here, so their labels go dark */
   --on-brand: #07160F;
 
-  --shadow: 0 20px 50px -24px rgba(0, 0, 0, .6);
-  --shadow-lg: 0 30px 70px -34px rgba(0, 0, 0, .7);
+  --shadow: 0 18px 44px -22px rgba(0, 0, 0, .58);
+  --shadow-lg: 0 28px 64px -28px rgba(0, 0, 0, .68);
 }
 
-/* Components that hard-code white/ivory surfaces in the landing and site
+/* Components that hard-code light surfaces in the landing and site
    pages are remapped here so the dark theme stays one coherent system. */
 [data-theme="dark"] .top,
 [data-theme="dark"] .site-top { background: rgba(14, 20, 17, .92); }
@@ -209,18 +234,15 @@
 [data-theme="dark"] .field textarea,
 [data-theme="dark"] .order a,
 [data-theme="dark"] .toolkit a { background: var(--panel); color: var(--ink); }
-[data-theme="dark"] .band { background: linear-gradient(180deg, #10170F, var(--bg)); }
+[data-theme="dark"] .band { background: linear-gradient(180deg, #111914, var(--bg)); }
 [data-theme="dark"] footer,
-[data-theme="dark"] .site-foot { background: #101711; }
+[data-theme="dark"] .site-foot { background: #101712; }
 [data-theme="dark"] .gcard { background: linear-gradient(180deg, #121A15, #141C17); }
 [data-theme="dark"] .gcard img { background: #0B110D; }
 [data-theme="dark"] .walk-tab { background: var(--panel-2); }
-/* Solid/gradient brand fills brighten in dark mode; shift gradients to the
-   bright end so the theme-aware --on-brand label keeps >=4.5:1 everywhere. */
-[data-theme="dark"] .btn.primary { background: linear-gradient(135deg, var(--forest-2), var(--forest)); }
+[data-theme="dark"] .btn.primary { background: var(--forest); color: var(--on-brand); }
+[data-theme="dark"] .btn.primary:hover { background: var(--forest-hover); }
 [data-theme="dark"] #tpanel .ton { background: linear-gradient(90deg, var(--forest-2), var(--green)); }
-/* Translucent ivory surfaces hard-coded in page styles: flip them to the
-   dark ground so inherited light text stays readable. */
 [data-theme="dark"] .hero .wrap>div:first-child { background: rgba(20, 28, 23, .85); border-color: rgba(41, 53, 45, .9); }
 [data-theme="dark"] .top .mobile-nav { background: rgba(14, 20, 17, .98); }
 [data-theme="dark"] .icard .lab,
@@ -228,23 +250,19 @@
 [data-theme="dark"] .loading { background: rgba(14, 20, 17, .6); color: var(--muted); }
 [data-theme="dark"] dialog::backdrop { background: rgba(0, 0, 0, .62); }
 [data-theme="dark"] .hero { background:
-  radial-gradient(900px 420px at 88% -12%, rgba(46, 151, 112, .16), transparent 62%),
-  radial-gradient(760px 440px at -8% 112%, rgba(224, 96, 111, .10), transparent 62%); }
+  radial-gradient(820px 380px at 88% -10%, rgba(46, 151, 112, .12), transparent 62%),
+  radial-gradient(640px 360px at -8% 110%, rgba(209, 169, 106, .08), transparent 62%); }
 
-/* Pages that hard-code #F7F8F4/#12211A on html,body in an inline <style>
-   loaded after palette.css (terminal, sector map, lab, smart money, control).
-   The attribute selector carries higher specificity, so the ground flips in
-   dark mode without touching light mode or any chart library. */
 [data-theme="dark"] html,
 [data-theme="dark"] body { background: var(--bg); color: var(--ink); }
 [data-theme="dark"] .command { background: var(--bg); color: var(--ink); }
-[data-theme="dark"] .app-foot { background: #101711; color: var(--soft); }
+[data-theme="dark"] .app-foot { background: #101712; color: var(--soft); }
 
 /* ---------- theme toggle (injected by /theme.js) ---------- */
-.theme-toggle{position:fixed;right:14px;bottom:14px;z-index:140;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:grid;place-items:center;box-shadow:var(--shadow);padding:0;line-height:0}
-.theme-toggle:hover{border-color:var(--forest)}
-.theme-toggle:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
-@media(max-width:640px){.theme-toggle{right:10px;bottom:10px;width:34px;height:34px}}
+.theme-toggle{position:fixed;right:14px;bottom:14px;z-index:140;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:grid;place-items:center;box-shadow:var(--shadow);padding:0;line-height:0;transition:border-color .18s ease,transform .18s ease}
+.theme-toggle:hover{border-color:var(--forest);transform:translateY(-1px)}
+.theme-toggle:focus-visible{outline:2.5px solid var(--forest);outline-offset:2px}
+@media(max-width:640px){.theme-toggle{right:10px;bottom:10px;width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){.theme-toggle{transition:none}}
 
 /* Skip to content — first focusable element on every page. */
@@ -289,11 +307,8 @@
 
 /* ---------- mobile shared (all pages) ---------- */
 @media(max-width:700px){
-  /* Tap targets ≥44px */
-  a,button,select{display:inline-block;min-height:44px}
-  /* Wide tables scroll horizontally instead of shrinking type */
-  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
-  /* No horizontal page scroll */
-  html{overflow-x:hidden}
-  body{overflow-x:hidden}
+  /* Wide tables scroll horizontally without breaking sticky headers */
+  .table-wrap, .olab-card { -webkit-overflow-scrolling: touch; }
+  /* Clip horizontal page overflow while preserving position:sticky */
+  html, body { overflow-x: clip; }
 }

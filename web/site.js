@@ -63,13 +63,12 @@
   var foot = document.getElementById("site-footer");
   if (foot) {
     foot.appendChild(el(
-      '<footer class="site-foot">' +
+      '<footer class="site-foot" aria-label="Site information">' +
         '<div class="site-wrap">' +
           '<div class="cols">' +
-            '<section aria-label="Site information"><h2>Site</h2>' +
             "<div>" +
               '<div class="brandline"><span class="mark">₹</span><b>BHARAT MARKET LAB</b></div>' +
-              '<p class="disc">Educational software, not investment advice. Patterns, backtests and paper trades are not recommendations. Market data comes from public sources and may be delayed. Every number is computed on this machine; you are responsible for your own decisions.</p>' +
+              '<p class="disc">Educational market-research software, not investment advice. Paper trading is the default (MANUAL_ONLY); optional broker-API execution is disabled by default (BML_LIVE_TRADING=0) and never triggered automatically. Market data comes from public sources and may be delayed.</p>' +
             "</div>" +
             "<div><h3>Product</h3><ul>" +
               '<li><a href="/features.html">Features</a></li>' +
@@ -86,11 +85,11 @@
             "</ul></div>" +
             "<div><h3>Honesty</h3><ul>" +
               '<li><a href="/about.html#limits">Limitations</a></li>' +
-              '<li><a href="/automation.html#guardrails">MANUAL_ONLY</a></li>' +
+              '<li><a href="/automation.html#guardrails">Execution guardrails</a></li>' +
               '<li><a href="/tour.html#data">Data sources</a></li>' +
             "</ul></div>" +
-            "</section></div>" +
-          '<div class="base"><span>© <span id="site-year">2026</span> Bharat Market Lab · Indian Market Live</span><span>Built with Python, pandas &amp; a lot of NSE paperwork.</span></div>' +
+          "</div>" +
+          '<div class="base"><span>© <span id="site-year">2026</span> Bharat Market Lab · Indian Market Live</span><span>Paper-first · MANUAL_ONLY by default · optional broker API off</span></div>' +
         "</div>" +
       "</footer>"
     ));
@@ -113,7 +112,8 @@
           txt.innerHTML = "<b>NIFTY " + fmt(n.ltp) + "</b> " +
             (pct == null ? "" : '<span class="' + (pct >= 0 ? "up" : "dn") + '">' +
               (pct >= 0 ? "▲" : "▼") + " " + Math.abs(pct).toFixed(2) + "%</span>");
-          pill.classList.toggle("live", d.market === "open");
+          var isFreshLive = d.market === "open" && (d.age == null || d.age < 180);
+          pill.classList.toggle("live", isFreshLive);
           pill.title = "NIFTY 50 · " + (d.market || "unknown") +
             (d.age == null ? "" : " · feed " + d.age + "s old") +
             " · the same number as the terminal";
@@ -132,21 +132,31 @@
   var dlg = document.getElementById("shot-lightbox");
   var imgs = document.querySelectorAll(".shot-card[data-full]");
   if (imgs.length) {
+    imgs.forEach(function (card) {
+      if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "0");
+      if (!card.hasAttribute("role")) card.setAttribute("role", "button");
+    });
     if (!dlg) {
-      dlg = el('<dialog class="lb" id="shot-lightbox"><button class="x" type="button" aria-label="Close">ESC ✕</button><img alt="Enlarged screenshot"></dialog>');
+      dlg = el('<dialog class="lb" id="shot-lightbox" aria-label="Full-size screenshot"><button class="x" type="button" aria-label="Close screenshot">ESC ✕</button><img alt="Enlarged screenshot"></dialog>');
       document.body.appendChild(dlg);
     }
     var img = dlg.querySelector("img");
+    function openShot(card) {
+      img.src = card.getAttribute("data-full");
+      var alt = card.querySelector("img");
+      img.alt = alt ? alt.alt : "Screenshot";
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    }
     document.addEventListener("click", function (e) {
       var card = e.target.closest(".shot-card[data-full]");
-      if (card) {
-        img.src = card.getAttribute("data-full");
-        var alt = card.querySelector("img");
-        img.alt = alt ? alt.alt : "Screenshot";
-        if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
-        return;
-      }
+      if (card) { openShot(card); return; }
       if (e.target === dlg) dlg.close ? dlg.close() : dlg.removeAttribute("open");
+    });
+    document.addEventListener("keydown", function (e) {
+      if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest(".shot-card[data-full]")) {
+        e.preventDefault();
+        openShot(e.target.closest(".shot-card[data-full]"));
+      }
     });
     dlg.querySelector(".x").addEventListener("click", function () { dlg.close(); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && dlg.open) dlg.close(); });

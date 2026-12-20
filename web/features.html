@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0B5F44">
+<meta name="theme-color" content="#0B4D38">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bharat Market Lab">
 <meta property="og:locale" content="en_IN">
@@ -53,7 +53,7 @@
     <div class="ticker">
       <div class="marquee">
         <div class="mq-track">
-          <span><i>●</i> NSE · BSE · India-first</span><span><b data-count="10">10</b> terminal pages</span><span><b data-count="23">23</b> sectors watched</span><span class="warn"><i>●</i> MANUAL_ONLY</span><span><i>●</i> NSE · BSE · India-first</span><span><b data-count="10">10</b> terminal pages</span><span><b data-count="23">23</b> sectors watched</span><span class="warn"><i>●</i> MANUAL_ONLY</span>
+          <span><i>●</i> NSE · BSE · India-first</span><span><b>10</b> terminal pages</span><span><b>23</b> sectors watched</span><span class="warn"><i>●</i> Paper-first · MANUAL_ONLY default</span><span><i>●</i> NSE · BSE · India-first</span><span><b>10</b> terminal pages</span><span><b>23</b> sectors watched</span><span class="warn"><i>●</i> Paper-first · MANUAL_ONLY default</span>
         </div>
       </div>
     </div>
@@ -164,8 +164,8 @@
       <div class="cols">
         <div class="rv">
           <div class="eyebrow" style="color:var(--green)">03 / Guardrail</div>
-          <h2 class="sect-t" style="margin-top:8px">Nothing here can place a real order. <em>By construction.</em></h2>
-          <p>The execution layer is <b>MANUAL_ONLY</b>. There is no order-placement code path to Dhan or Upstox, no API keys used for trading, and the paper engine writes to a local JSON book. If you want to act, you act in your own broker terminal.</p>
+          <h2 class="sect-t" style="margin-top:8px">Paper trading by default. <em>Live broker API off.</em></h2>
+          <p>The paper engine and daily paper automation run in <b>MANUAL_ONLY</b> mode and write only to a local paper book. Optional server-side broker adapters (Dhan, Zerodha Kite, Upstox, Angel One) exist in <code>sm/brokers.py</code>, but live order placement is disabled by default (<code>BML_LIVE_TRADING=0</code>) and requires explicit server configuration, UI acknowledgement, and audit logging.</p>
           <div class="hero-actions"><a class="btn ghost" href="/automation.html#guardrails">Read the guardrails</a></div>
         </div>
         <div class="checks rv">

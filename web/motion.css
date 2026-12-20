@@ -58,7 +58,7 @@ html.bml-motion .hero-draw-line {
 
 /* buttons: subtle sheen sweep */
 .btn { position: relative; overflow: hidden; transition: transform var(--dur-fast) var(--ease-bml), box-shadow var(--dur-fast) var(--ease-bml), border-color var(--dur-fast) var(--ease-bml), background-color var(--dur-fast) var(--ease-bml); }
-.btn:after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.38) 50%, transparent 70%); background-size: 220% 100%; background-position: 200% 0; transition: none; pointer-events: none; }
+.btn:after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.32) 50%, transparent 70%); background-size: 220% 100%; background-position: 200% 0; transition: none; pointer-events: none; }
 .btn:hover:after { animation: bml-shimmer .75s var(--ease-bml); }
 
 /* live board: sparkline draws itself, index rows & heat tiles rise in once (no re-jump on poll) */
@@ -99,6 +99,22 @@ details[open] > *:not(summary) { animation: bml-crossfade-in var(--dur-mid) var(
 .flash-up { border-radius: 4px; animation: bml-flash-up var(--dur-flash) var(--ease-bml); }
 .flash-down { border-radius: 4px; animation: bml-flash-down var(--dur-flash) var(--ease-bml); }
 
+/* horizontal scroll cue for mobile tables and tab strips */
+.bml-scroll-cue {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 600 11px var(--mono);
+  color: var(--soft);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line2);
+  margin-bottom: 8px;
+}
+.bml-scroll-cue.is-needed { display: flex; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *:before, *:after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .rv, html.bml-motion .rv { opacity: 1 !important; transform: none !important; }
@@ -106,5 +122,6 @@ details[open] > *:not(summary) { animation: bml-crossfade-in var(--dur-mid) var(
   .hero-draw-line { stroke-dasharray: none !important; stroke-dashoffset: 0 !important; }
   .marquee .mq-track { animation: none !important; flex-wrap: wrap; }
   .bml-skeleton { animation: none !important; }
+  .livedot { animation: none !important; }
   html { scroll-behavior: auto; }
 }
