@@ -248,12 +248,277 @@ async function loadOptionLab(sym) {
       parts.push('Rows carry no provider timestamp; time basis is the chain snapshot above.');
       flagsEl.textContent = parts.join(' ');
     }
+
+    _olabLastData = d;
+    renderProbabilityDesk(d);
+    renderPayoffBuilder(d, _olabPreset);
   } catch (e) {
     if (statusEl) statusEl.innerHTML = '<b>Option chain failed to load</b> · network or server error. No cached values are substituted.';
     if (strat) strat.innerHTML = '<span style="color:var(--red-text);">Option chain failed to load.</span>';
     if (body) body.innerHTML = '<tr><td colspan="7" style="padding:12px;text-align:center;color:var(--soft);">Option chain failed to load.</td></tr>';
   }
 }
+
+/* ===== Expiry & Probability Desk + Interactive Spread Payoff Builder ===== */
+let _olabLastData = null;
+let _olabPreset = 'bull_call';
+let _olabBuiltSpread = null;
+
+function olFmtLakh(n) {
+  if (n == null || !isFinite(n)) return '—';
+  if (n >= 10000000) return (n / 10000000).toFixed(2) + ' Cr';
+  if (n >= 100000) return (n / 100000).toFixed(1) + ' L';
+  return olInt(n);
+}
+
+function renderProbabilityDesk(d) {
+  const badge = document.getElementById('olab-prob-badge');
+  const moveEl = document.getElementById('olab-prob-move');
+  const moveSub = document.getElementById('olab-prob-move-sub');
+  const strEl = document.getElementById('olab-prob-straddle');
+  const strSub = document.getElementById('olab-prob-straddle-sub');
+  const pinEl = document.getElementById('olab-prob-pin');
+  const pinSub = document.getElementById('olab-prob-pin-sub');
+  const putWalls = document.getElementById('olab-put-walls');
+  const callWalls = document.getElementById('olab-call-walls');
+  if (!moveEl) return;
+
+  const chain = d.chain || [];
+  const spot = Number(d.spot);
+  const atmRow = chain.find(x => x.strike === d.atm) || chain[Math.floor(chain.length / 2)];
+  const ceLtp = atmRow && atmRow.ce_ltp != null ? Number(atmRow.ce_ltp) : null;
+  const peLtp = atmRow && atmRow.pe_ltp != null ? Number(atmRow.pe_ltp) : null;
+  const straddle = (ceLtp != null && peLtp != null) ? (ceLtp + peLtp) : null;
+
+  if (straddle != null && isFinite(spot)) {
+    const lo = Math.round(d.atm - straddle);
+    const hi = Math.round(d.atm + straddle);
+    moveEl.textContent = olInt(lo) + ' – ' + olInt(hi);
+    const pct = ((straddle / spot) * 100).toFixed(2);
+    moveSub.textContent = '±' + olNum(straddle, 1) + ' pts (±' + pct + '%) ATM straddle band';
+    strEl.textContent = '₹' + olNum(straddle, 2);
+    strSub.textContent = olInt(d.atm) + ' CE ₹' + olNum(ceLtp, 1) + ' + PE ₹' + olNum(peLtp, 1);
+  } else {
+    moveEl.textContent = '—';
+    moveSub.textContent = 'ATM straddle unavailable';
+    strEl.textContent = '—';
+    strSub.textContent = 'CE + PE LTP required';
+  }
+
+  if (d.max_pain != null && isFinite(spot)) {
+    const diff = d.max_pain - spot;
+    pinEl.textContent = olInt(d.max_pain);
+    pinSub.textContent = (diff >= 0 ? '+' : '') + olNum(diff, 0) + ' pts (' + ((diff / spot) * 100).toFixed(2) + '%) vs spot';
+  } else {
+    pinEl.textContent = '—';
+    pinSub.textContent = 'Max Pain unavailable';
+  }
+
+  if (badge) {
+    const pcr = d.pcr;
+    if (pcr == null || !isFinite(pcr)) badge.textContent = 'PCR unavailable';
+    else if (pcr >= 1.1) badge.textContent = 'Mild Upside Tilt · PCR ' + Number(pcr).toFixed(2);
+    else if (pcr <= 0.85) badge.textContent = 'Mild Downside Tilt · PCR ' + Number(pcr).toFixed(2);
+    else badge.textContent = 'Range / Pin Zone · PCR ' + Number(pcr).toFixed(2);
+  }
+
+  const topPuts = chain.filter(x => x.strike <= spot && (x.pe_oi || 0) > 0)
+    .sort((a, b) => (b.pe_oi || 0) - (a.pe_oi || 0)).slice(0, 3);
+  const topCalls = chain.filter(x => x.strike >= spot && (x.ce_oi || 0) > 0)
+    .sort((a, b) => (b.ce_oi || 0) - (a.ce_oi || 0)).slice(0, 3);
+  const maxWall = Math.max(1,
+    ...(topPuts.map(x => Number(x.pe_oi) || 0)),
+    ...(topCalls.map(x => Number(x.ce_oi) || 0))
+  );
+
+  if (putWalls) {
+    putWalls.innerHTML = topPuts.length ? topPuts.map(x => {
+      const w = Math.max(8, Math.round((Number(x.pe_oi) / maxWall) * 100));
+      return `<div class="olab-wall-row"><span>${x.strike}</span><div class="olab-wall-track"><div class="olab-wall-fill pe" style="width:${w}%"></div></div><span style="text-align:right;color:var(--green-ink)">${olFmtLakh(x.pe_oi)}</span></div>`;
+    }).join('') : '<div class="olab-pm-s">No put OI walls below spot</div>';
+  }
+  if (callWalls) {
+    callWalls.innerHTML = topCalls.length ? topCalls.map(x => {
+      const w = Math.max(8, Math.round((Number(x.ce_oi) / maxWall) * 100));
+      return `<div class="olab-wall-row"><span>${x.strike}</span><div class="olab-wall-track"><div class="olab-wall-fill ce" style="width:${w}%"></div></div><span style="text-align:right;color:var(--red-ink)">${olFmtLakh(x.ce_oi)}</span></div>`;
+    }).join('') : '<div class="olab-pm-s">No call OI walls above spot</div>';
+  }
+}
+
+function buildSpreadLegs(d, preset) {
+  const chain = (d && d.chain) ? d.chain.slice().sort((a, b) => a.strike - b.strike) : [];
+  if (chain.length < 3) return null;
+  const atmIdx = Math.max(1, Math.min(chain.length - 2, chain.findIndex(x => x.strike === d.atm)));
+  const atm = chain[atmIdx];
+  const stepUp = chain[Math.min(chain.length - 1, atmIdx + 2)] || chain[chain.length - 1];
+  const stepDn = chain[Math.max(0, atmIdx - 2)] || chain[0];
+  const wingUp = chain[Math.min(chain.length - 1, atmIdx + 4)] || stepUp;
+  const wingDn = chain[Math.max(0, atmIdx - 4)] || stepDn;
+  const lot = Number(d.lot_size || 1);
+
+  if (preset === 'bull_call') {
+    if (atm.ce_ltp == null || stepUp.ce_ltp == null) return null;
+    return { name: 'Bull Call Spread', lot: lot, legs: [
+      { side: 'BUY', type: 'CE', strike: atm.strike, prem: Number(atm.ce_ltp) },
+      { side: 'SELL', type: 'CE', strike: stepUp.strike, prem: Number(stepUp.ce_ltp) }
+    ]};
+  }
+  if (preset === 'bear_put') {
+    if (atm.pe_ltp == null || stepDn.pe_ltp == null) return null;
+    return { name: 'Bear Put Spread', lot: lot, legs: [
+      { side: 'BUY', type: 'PE', strike: atm.strike, prem: Number(atm.pe_ltp) },
+      { side: 'SELL', type: 'PE', strike: stepDn.strike, prem: Number(stepDn.pe_ltp) }
+    ]};
+  }
+  if (preset === 'iron_condor') {
+    if (stepUp.ce_ltp == null || wingUp.ce_ltp == null || stepDn.pe_ltp == null || wingDn.pe_ltp == null) return null;
+    return { name: 'Iron Condor', lot: lot, legs: [
+      { side: 'SELL', type: 'PE', strike: stepDn.strike, prem: Number(stepDn.pe_ltp) },
+      { side: 'BUY', type: 'PE', strike: wingDn.strike, prem: Number(wingDn.pe_ltp) },
+      { side: 'SELL', type: 'CE', strike: stepUp.strike, prem: Number(stepUp.ce_ltp) },
+      { side: 'BUY', type: 'CE', strike: wingUp.strike, prem: Number(wingUp.ce_ltp) }
+    ]};
+  }
+  if (preset === 'long_straddle') {
+    if (atm.ce_ltp == null || atm.pe_ltp == null) return null;
+    return { name: 'Long Straddle', lot: lot, legs: [
+      { side: 'BUY', type: 'CE', strike: atm.strike, prem: Number(atm.ce_ltp) },
+      { side: 'BUY', type: 'PE', strike: atm.strike, prem: Number(atm.pe_ltp) }
+    ]};
+  }
+  return null;
+}
+
+function evalPayoff(legs, lot, px) {
+  let pnl = 0;
+  legs.forEach(l => {
+    const intr = l.type === 'CE' ? Math.max(0, px - l.strike) : Math.max(0, l.strike - px);
+    pnl += (l.side === 'BUY' ? (intr - l.prem) : (l.prem - intr)) * lot;
+  });
+  return pnl;
+}
+
+function renderPayoffBuilder(d, preset) {
+  const svg = document.getElementById('olab-payoff-svg');
+  const netEl = document.getElementById('olab-po-net');
+  const maxpEl = document.getElementById('olab-po-maxp');
+  const maxlEl = document.getElementById('olab-po-maxl');
+  const beEl = document.getElementById('olab-po-be');
+  const sumEl = document.getElementById('olab-po-summary');
+  const lblEl = document.getElementById('olab-payoff-legs-label');
+  if (!svg) return;
+
+  const built = buildSpreadLegs(d, preset);
+  _olabBuiltSpread = null;
+  if (!built) {
+    svg.innerHTML = '<text x="210" y="78" text-anchor="middle" fill="#53635A" font-size="12" font-family="Inter,sans-serif">Waiting for live option chain strikes…</text>';
+    if (netEl) netEl.textContent = '—';
+    if (maxpEl) maxpEl.textContent = '—';
+    if (maxlEl) maxlEl.textContent = '—';
+    if (beEl) beEl.textContent = '—';
+    return;
+  }
+
+  const spot = Number(d.spot);
+  const strikes = built.legs.map(l => l.strike);
+  const span = Math.max(300, (Math.max(...strikes) - Math.min(...strikes)) * 1.6, spot * 0.025);
+  const minX = Math.min(...strikes, spot) - span * 0.55;
+  const maxX = Math.max(...strikes, spot) + span * 0.55;
+  const N = 80;
+  const pts = [];
+  for (let i = 0; i <= N; i++) {
+    const px = minX + (i / N) * (maxX - minX);
+    pts.push({ px: px, pnl: evalPayoff(built.legs, built.lot, px) });
+  }
+
+  const pnls = pts.map(p => p.pnl);
+  const maxPnl = Math.max(...pnls, 1);
+  const minPnl = Math.min(...pnls, -1);
+  const netFlow = built.legs.reduce((acc, l) => acc + (l.side === 'BUY' ? -l.prem : l.prem), 0) * built.lot;
+
+  const bes = [];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if ((a.pnl <= 0 && b.pnl > 0) || (a.pnl >= 0 && b.pnl < 0)) {
+      const t = Math.abs(a.pnl) / Math.max(1e-6, Math.abs(a.pnl) + Math.abs(b.pnl));
+      bes.push(Math.round(a.px + t * (b.px - a.px)));
+    }
+  }
+
+  const W = 420, H = 150, padL = 14, padR = 14, padT = 16, padB = 22;
+  const xMap = px => padL + ((px - minX) / (maxX - minX)) * (W - padL - padR);
+  const yMap = v => padT + ((maxPnl - v) / Math.max(1, maxPnl - minPnl)) * (H - padT - padB);
+  const yZero = yMap(0);
+  const xSpot = xMap(spot);
+
+  const lineD = pts.map((p, i) => (i === 0 ? 'M' : 'L') + xMap(p.px).toFixed(1) + ',' + yMap(p.pnl).toFixed(1)).join(' ');
+  const posPts = pts.map(p => `${xMap(p.px).toFixed(1)},${Math.min(yZero, yMap(p.pnl)).toFixed(1)}`).join(' ');
+  const negPts = pts.map(p => `${xMap(p.px).toFixed(1)},${Math.max(yZero, yMap(p.pnl)).toFixed(1)}`).join(' ');
+  const posPoly = `${xMap(pts[0].px).toFixed(1)},${yZero.toFixed(1)} ${posPts} ${xMap(pts[pts.length - 1].px).toFixed(1)},${yZero.toFixed(1)}`;
+  const negPoly = `${xMap(pts[0].px).toFixed(1)},${yZero.toFixed(1)} ${negPts} ${xMap(pts[pts.length - 1].px).toFixed(1)},${yZero.toFixed(1)}`;
+
+  const beDots = bes.map(b => {
+    const bx = xMap(b).toFixed(1);
+    return `<circle cx="${bx}" cy="${yZero.toFixed(1)}" r="3.5" fill="#B58A4A" stroke="#FFFEFA" stroke-width="1.2"/><text x="${bx}" y="${(H - 6)}" text-anchor="middle" fill="#805C24" font-size="9.5" font-weight="700" font-family="JetBrains Mono,monospace">${olInt(b)}</text>`;
+  }).join('');
+
+  svg.innerHTML =
+    `<polygon points="${posPoly}" fill="rgba(20,108,67,0.16)"/>` +
+    `<polygon points="${negPoly}" fill="rgba(180,35,44,0.14)"/>` +
+    `<line x1="${padL}" y1="${yZero.toFixed(1)}" x2="${W - padR}" y2="${yZero.toFixed(1)}" stroke="#94A39B" stroke-dasharray="3,3" stroke-width="1"/>` +
+    `<line x1="${xSpot.toFixed(1)}" y1="${padT}" x2="${xSpot.toFixed(1)}" y2="${H - padB}" stroke="#0B4D38" stroke-dasharray="2,2" stroke-width="1"/>` +
+    `<path d="${lineD}" fill="none" stroke="#17251F" stroke-width="2" stroke-linejoin="round"/>` +
+    `<text x="${xSpot.toFixed(1)}" y="11" text-anchor="middle" fill="#0B4D38" font-size="9" font-weight="700" font-family="JetBrains Mono,monospace">Spot ${olInt(spot)}</text>` +
+    beDots;
+
+  const isUnlimitedProfit = preset === 'long_straddle';
+  const netTxt = (netFlow >= 0 ? 'Cr ₹' : 'Dr ₹') + olInt(Math.abs(netFlow));
+  const maxPTxt = isUnlimitedProfit ? 'Unlimited' : '+₹' + olInt(maxPnl);
+  const maxLTxt = '−₹' + olInt(Math.abs(minPnl));
+  const beTxt = bes.length ? bes.map(olInt).join(' / ') : '—';
+  const legsText = built.legs.map(l => `${l.side[0]} ${l.strike}${l.type} @₹${olNum(l.prem, 1)}`).join(' · ');
+
+  if (lblEl) lblEl.textContent = built.legs.length + ' legs · lot ' + built.lot;
+  if (netEl) netEl.textContent = netTxt;
+  if (maxpEl) maxpEl.textContent = maxPTxt;
+  if (maxlEl) maxlEl.textContent = maxLTxt;
+  if (beEl) beEl.textContent = beTxt;
+  if (sumEl) sumEl.textContent = legsText;
+
+  _olabBuiltSpread = {
+    sym: d.sym, strategy: built.name, expiry: d.expiry || '—',
+    legsText: legsText, netText: netTxt, maxProfit: maxPTxt, maxLoss: maxLTxt, breakevens: beTxt
+  };
+}
+
+const presetBar = document.getElementById('olab-payoff-presets');
+if (presetBar) {
+  presetBar.addEventListener('click', function (e) {
+    const btn = e.target.closest('.olab-preset-btn[data-preset]');
+    if (!btn) return;
+    _olabPreset = btn.getAttribute('data-preset');
+    presetBar.querySelectorAll('.olab-preset-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+    if (_olabLastData) renderPayoffBuilder(_olabLastData, _olabPreset);
+  });
+}
+
+const saveBtn = document.getElementById('olab-po-save');
+if (saveBtn) {
+  saveBtn.addEventListener('click', function () {
+    if (!_olabBuiltSpread) return;
+    const KEY = 'bml_paper_spreads_v1';
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { list = []; }
+    const now = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) + ' IST';
+    list.push(Object.assign({ id: Date.now().toString(36), savedAt: now }, _olabBuiltSpread));
+    try { localStorage.setItem(KEY, JSON.stringify(list.slice(-30))); } catch (e) {}
+    const orig = saveBtn.textContent;
+    saveBtn.textContent = '✓ Saved · View in Trades';
+    saveBtn.onclick = function () { location.href = '/trades.html'; };
+    setTimeout(function () { saveBtn.textContent = orig; saveBtn.onclick = null; }, 3500);
+  });
+}
+
 window.loadOptionLab = loadOptionLab;
 loadOptionLab('NIFTY');
 PollGuard.register("optionlab", 45000, loadOptionLab);

@@ -132,4 +132,35 @@
       if (!x.live) snapshotLabel(x.at);
     })
     .catch(offline);
+
+  /* Render Option Lab paper spreads saved in localStorage */
+  var SPREAD_KEY = "bml_paper_spreads_v1";
+  function renderSavedSpreads() {
+    var sb = document.getElementById("ld-spreads-body");
+    if (!sb) return;
+    var items = [];
+    try { items = JSON.parse(localStorage.getItem(SPREAD_KEY) || "[]") || []; } catch (e) { items = []; }
+    if (!items.length) {
+      sb.innerHTML = '<tr><td colspan="10" style="color:var(--soft)">No saved spreads yet. Build one in <a href="/option.html">Option Lab →</a></td></tr>';
+      return;
+    }
+    sb.innerHTML = items.slice().reverse().map(function (s) {
+      return "<tr><td>" + txt(s.savedAt) + "</td><td><b>" + txt(s.sym) + "</b></td><td>" + txt(s.strategy) +
+        "</td><td>" + txt(s.expiry) + "</td><td>" + txt(s.legsText) + "</td><td>" + txt(s.netText) +
+        "</td><td class='up'>" + txt(s.maxProfit) + "</td><td class='dn'>" + txt(s.maxLoss) +
+        "</td><td>" + txt(s.breakevens) + "</td><td><button type='button' data-del-spread='" + txt(s.id) +
+        "' style='border:1px solid var(--line);background:var(--panel-2);color:var(--muted);border-radius:5px;padding:2px 7px;cursor:pointer;font-size:11px'>Remove</button></td></tr>";
+    }).join("");
+    sb.querySelectorAll("[data-del-spread]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-del-spread");
+        try {
+          var cur = JSON.parse(localStorage.getItem(SPREAD_KEY) || "[]") || [];
+          localStorage.setItem(SPREAD_KEY, JSON.stringify(cur.filter(function (x) { return String(x.id) !== String(id); })));
+        } catch (e) {}
+        renderSavedSpreads();
+      });
+    });
+  }
+  renderSavedSpreads();
 })();

@@ -81,13 +81,49 @@
   .olab-details li{margin-bottom:4px}
   .olab-details code{font:600 10.5px var(--mono,"JetBrains Mono",monospace);color:var(--ink);background:var(--panel-2);padding:0 4px;border-radius:3px}
   .olab-foot{font-size:10.5px;color:var(--soft);line-height:1.5;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  /* Expiry & Probability Desk + Spread Payoff Builder */
+  .olab-prob-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;margin-bottom:14px}
+  .olab-prob-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 15px;box-shadow:0 1px 2px rgba(8,37,26,.04)}
+  .olab-prob-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .olab-prob-head h3{margin:0;font:700 13px var(--sans,Inter,sans-serif);color:var(--ink);letter-spacing:-.1px}
+  .olab-prob-tag{font:700 10px var(--mono,"JetBrains Mono",monospace);letter-spacing:.05em;text-transform:uppercase;color:var(--gold-ink);background:var(--amber-100);border:1px solid var(--amber-200);border-radius:999px;padding:2px 8px}
+  .olab-prob-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .olab-pm{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 10px}
+  .olab-pm-k{font:700 10px var(--mono,"JetBrains Mono",monospace);letter-spacing:.05em;text-transform:uppercase;color:var(--soft)}
+  .olab-pm-v{font:800 14.5px/1.25 var(--mono,"JetBrains Mono",monospace);color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums}
+  .olab-pm-s{font-size:10.5px;color:var(--soft);margin-top:2px;line-height:1.35}
+  .olab-walls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .olab-wall-col h4{margin:0 0 6px;font:700 10.5px var(--mono,"JetBrains Mono",monospace);letter-spacing:.04em;text-transform:uppercase;color:var(--soft)}
+  .olab-wall-row{display:grid;grid-template-columns:56px 1fr 64px;align-items:center;gap:6px;margin-bottom:5px;font:600 11.5px var(--mono,"JetBrains Mono",monospace);color:var(--ink)}
+  .olab-wall-track{height:8px;background:var(--bg-2);border-radius:4px;overflow:hidden}
+  .olab-wall-fill{height:100%;border-radius:4px;transition:width 240ms var(--ease-bml,ease)}
+  .olab-wall-fill.pe{background:var(--green)}
+  .olab-wall-fill.ce{background:var(--red)}
+  .olab-payoff-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .olab-preset-btn{background:var(--bg);color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:5px 9px;font:700 11px var(--sans,Inter,sans-serif);cursor:pointer;transition:all 160ms ease}
+  .olab-preset-btn:hover{border-color:var(--forest);color:var(--ink)}
+  .olab-preset-btn.is-active{background:var(--forest);color:var(--on-brand);border-color:var(--forest)}
+  .olab-payoff-svg{width:100%;height:150px;display:block;background:var(--bg);border:1px solid var(--line2);border-radius:8px;margin-bottom:10px}
+  .olab-payoff-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+  .olab-ps{background:var(--bg);border:1px solid var(--line2);border-radius:7px;padding:6px 8px}
+  .olab-ps span{display:block;font:700 10px var(--mono,"JetBrains Mono",monospace);text-transform:uppercase;color:var(--soft)}
+  .olab-ps b{display:block;margin-top:3px;font:800 12.5px var(--mono,"JetBrains Mono",monospace);color:var(--ink);font-variant-numeric:tabular-nums}
+  .olab-payoff-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--soft)}
+  .olab-save-btn{background:var(--forest);color:var(--on-brand);border:1px solid var(--forest);border-radius:7px;padding:6px 11px;font:700 11.5px var(--sans,Inter,sans-serif);cursor:pointer;transition:background-color 160ms ease}
+  .olab-save-btn:hover{background:var(--forest-hover)}
+  @media(max-width:960px){
+    .olab-prob-grid{grid-template-columns:1fr}
+  }
   @media(max-width:760px){
     .olab-scroll-cue{display:flex}
+    .olab-prob-metrics{grid-template-columns:1fr}
+    .olab-payoff-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   @media(max-width:640px){
     #option-lab{padding:14px 12px}
     .olab-kpi-v{font-size:20px}
     .olab-table{font-size:12px}
+    .olab-walls{grid-template-columns:1fr}
   }
 </style>
 </head>
@@ -109,6 +145,7 @@
       <button type="button" class="olab-sym-btn" data-sym="BANKEX" aria-pressed="false" onclick="loadOptionLab('BANKEX')">BANKEX</button>
       <label class="sr-only" for="olab-expiry-sel">Expiry</label>
       <select id="olab-expiry-sel" class="olab-select" onchange="loadOptionLab()" title="Expiry"></select>
+      <button type="button" class="olab-sym-btn" onclick="window.bmlExportSnapshot && window.bmlExportSnapshot()" title="Download a clean warm-cream PNG snapshot of this screen">📷 Snapshot</button>
     </div>
   </header>
 
@@ -151,6 +188,66 @@
 
   <div id="olab-strat" class="olab-strat">Loading option chain context…</div>
 
+  <section class="olab-prob-grid" aria-label="Expiry probability desk and spread payoff builder">
+    <div class="olab-prob-card" id="olab-prob-desk">
+      <div class="olab-prob-head">
+        <h3>Expiry &amp; Probability Desk</h3>
+        <span id="olab-prob-badge" class="olab-prob-tag">Waiting for chain</span>
+      </div>
+      <div class="olab-prob-metrics">
+        <div class="olab-pm">
+          <div class="olab-pm-k">Expected Range</div>
+          <div id="olab-prob-move" class="olab-pm-v">—</div>
+          <div id="olab-prob-move-sub" class="olab-pm-s">ATM straddle / 1-SD band</div>
+        </div>
+        <div class="olab-pm">
+          <div class="olab-pm-k">ATM Straddle</div>
+          <div id="olab-prob-straddle" class="olab-pm-v">—</div>
+          <div id="olab-prob-straddle-sub" class="olab-pm-s">CE + PE combined premium</div>
+        </div>
+        <div class="olab-pm">
+          <div class="olab-pm-k">Pin Gravity</div>
+          <div id="olab-prob-pin" class="olab-pm-v">—</div>
+          <div id="olab-prob-pin-sub" class="olab-pm-s">Max Pain vs Spot</div>
+        </div>
+      </div>
+      <div class="olab-walls">
+        <div class="olab-wall-col">
+          <h4>Top Put Support Walls</h4>
+          <div id="olab-put-walls"><div class="olab-pm-s">Waiting for chain…</div></div>
+        </div>
+        <div class="olab-wall-col">
+          <h4>Top Call Resistance Walls</h4>
+          <div id="olab-call-walls"><div class="olab-pm-s">Waiting for chain…</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="olab-prob-card" id="olab-payoff-card">
+      <div class="olab-prob-head">
+        <h3>Spread &amp; Payoff Builder (Paper)</h3>
+        <span id="olab-payoff-legs-label" class="olab-prob-tag">2-Leg / 4-Leg</span>
+      </div>
+      <div class="olab-payoff-bar" id="olab-payoff-presets" role="group" aria-label="Strategy presets">
+        <button type="button" class="olab-preset-btn is-active" data-preset="bull_call">Bull Call Spread</button>
+        <button type="button" class="olab-preset-btn" data-preset="bear_put">Bear Put Spread</button>
+        <button type="button" class="olab-preset-btn" data-preset="iron_condor">Iron Condor</button>
+        <button type="button" class="olab-preset-btn" data-preset="long_straddle">Long Straddle</button>
+      </div>
+      <svg id="olab-payoff-svg" class="olab-payoff-svg" viewBox="0 0 420 150" role="img" aria-label="Option spread expiry payoff curve"></svg>
+      <div class="olab-payoff-stats">
+        <div class="olab-ps"><span>Net Debit/Cr</span><b id="olab-po-net">—</b></div>
+        <div class="olab-ps"><span>Max Profit</span><b id="olab-po-maxp" style="color:var(--green-ink)">—</b></div>
+        <div class="olab-ps"><span>Max Loss</span><b id="olab-po-maxl" style="color:var(--red-ink)">—</b></div>
+        <div class="olab-ps"><span>Breakeven(s)</span><b id="olab-po-be">—</b></div>
+      </div>
+      <div class="olab-payoff-foot">
+        <span id="olab-po-summary">Loads live strikes from the chain above. Paper simulation only.</span>
+        <button type="button" class="olab-save-btn" id="olab-po-save">Save to Paper Trades</button>
+      </div>
+    </div>
+  </section>
+
   <div class="olab-card">
     <div class="olab-card-head">
       <div style="font-size:13.5px;font-weight:700;color:var(--ink);">Option chain window <span style="font-weight:400;color:var(--soft);">(±8 strikes around ATM · OI bars scaled to window max)</span></div>
@@ -187,6 +284,8 @@
   <footer class="olab-foot">Educational software · paper-only research · no orders, no advice.</footer>
 </div>
 
+<script src="/snapshot.js?v=1"></script>
+<script src="/cmdk.js?v=1"></script>
 <script src="/panels/option.js"></script>
 <script src="/panels/boot.js" data-panel="option"></script>
 <script src="/motion.js?v=1"></script>

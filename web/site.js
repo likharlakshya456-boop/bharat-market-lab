@@ -161,4 +161,12 @@
     dlg.querySelector(".x").addEventListener("click", function () { dlg.close(); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && dlg.open) dlg.close(); });
   }
+
+  /* Global ⌘K / Ctrl+K command palette on standalone/marketing pages */
+  if (!document.getElementById("cmdk") && !document.getElementById("bml-global-cmdk")) {
+    var cs = document.createElement("script");
+    cs.src = "/cmdk.js?v=1";
+    cs.defer = true;
+    document.head.appendChild(cs);
+  }
 })();

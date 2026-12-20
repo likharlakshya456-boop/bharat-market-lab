@@ -137,6 +137,8 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
     <div class="nav-group"><span class="nav-glabel">Options &amp; Map</span><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a></div>
     <div class="nav-group"><span class="nav-glabel">Tools</span><a class="navbtn" href="#health-host">Source Health</a><a class="navbtn" href="/tools.html">Tools &amp; Calendar</a></div>
     <div class="cmd-actions">
+      <button class="navbtn" id="alerts-jump-btn" type="button" title="Jump to local price &amp; PCR alerts">Alerts <span id="alerts-count-badge" class="kbd-hint">0</span></button>
+      <button class="navbtn" id="snapshot-export-btn" type="button" onclick="window.bmlExportSnapshot && window.bmlExportSnapshot()" title="Download a clean warm-cream PNG snapshot of current terminal readings">📷 Snapshot</button>
       <button class="navbtn" id="layout-open" type="button" title="Reorder or hide dashboard panels">Arrange panels</button>
       <button class="risk-open" id="risk-open">₹ Position Size Calculator</button>
       <button class="navbtn" id="cmdk-open" type="button" title="Command palette — Ctrl/⌘+K or press /">Search <span class="kbd-hint">⌘K</span></button>
@@ -147,6 +149,36 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
 </header>
 <main id="main-content">
 <div id="sector-param-note" role="status"></div>
+<section class="section" id="premarket-host" aria-label="09:00 IST Pre-Market Readiness Brief" style="padding:14px 24px 0;background:var(--bg)">
+  <details id="premarket-brief" class="bml-card" open style="margin-bottom:4px;border-left:3px solid var(--forest)">
+    <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;list-style:none;font:700 13px Inter,system-ui,sans-serif;color:var(--ink)">
+      <span>09:00 IST Pre-Market &amp; Session Readiness Brief <span style="font-weight:500;color:var(--soft);font-size:11.5px">· live feed &amp; option-chain snapshot</span></span>
+      <span id="pmb-badge" style="font:700 10px 'JetBrains Mono',monospace;letter-spacing:.05em;padding:2px 8px;border-radius:999px;background:var(--forest-100);color:var(--forest-ink);border:1px solid var(--forest-200)">MANUAL_ONLY · BML_LIVE_TRADING=0</span>
+    </summary>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;margin-top:11px">
+      <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
+        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Nifty Key Levels (OI)</div>
+        <div id="pmb-levels" style="font:700 13px/1.4 'JetBrains Mono',monospace;color:var(--ink);margin-top:4px">Loading…</div>
+        <div id="pmb-levels-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px">Support · Max Pain · Resistance</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
+        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Option Chain Bias (PCR)</div>
+        <div id="pmb-pcr" style="font:700 13px/1.4 'JetBrains Mono',monospace;color:var(--ink);margin-top:4px">Loading…</div>
+        <div id="pmb-pcr-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px">Nearest expiry positioning</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
+        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Global Macro Backdrop</div>
+        <div id="pmb-global" style="font:700 13px/1.4 'JetBrains Mono',monospace;color:var(--ink);margin-top:4px">Loading…</div>
+        <div id="pmb-global-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px">US · Crude · Yields · FX</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
+        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Execution Safeguards</div>
+        <div style="font:700 12.5px/1.4 'JetBrains Mono',monospace;color:var(--forest-ink);margin-top:4px">Paper-first · Manual</div>
+        <div style="font-size:10.5px;color:var(--soft);margin-top:2px">No auto-orders · <a href="/option.html" style="color:var(--forest)">Open Spread Builder →</a></div>
+      </div>
+    </div>
+  </details>
+</section>
 <div id="boot">Loading the dashboard…</div>
 <div class="section" id="global-host"></div>
 <div class="divider"></div>
@@ -1022,6 +1054,10 @@ PollGuard.register("signals", 5000, pollSignals);
 
   /* --- command palette --- */
   var LABS = [
+    { label: "09:00 IST Pre-Market Brief", host: "premarket-host", keys: "premarket morning brief checklist pivots" },
+    { label: "Export Market Snapshot PNG", action: "snapshot", keys: "export snapshot png image linkedin share" },
+    { label: "Watchlist & Level Alerts", action: "alerts", keys: "alerts notifications price pcr watchlist" },
+    { label: "Paper Trade Ledger & Saved Spreads", action: "trades", keys: "paper trades ledger spreads payoff" },
     { label: "Global Markets — backdrop & impact score", host: "global-host", keys: "global backdrop india world" },
     { label: "News Pulse", host: "news-host", keys: "news pulse headlines" },
     { label: "Intraday Signals panel", host: "signals-host", keys: "signals intraday buy sell sweep choch" },
@@ -1099,6 +1135,9 @@ PollGuard.register("signals", 5000, pollSignals);
     closePalette();
     if (!it) return;
     if (it.action === "risk") { var b = document.getElementById("risk-open"); if (b) b.click(); return; }
+    if (it.action === "snapshot") { if (window.bmlExportSnapshot) window.bmlExportSnapshot(); return; }
+    if (it.action === "alerts") { var al = document.getElementById("wl-level"); if (al) { al.scrollIntoView({ behavior: "smooth", block: "center" }); al.focus(); } return; }
+    if (it.action === "trades") { location.href = "/trades.html"; return; }
     if (it.action === "control") { location.href = "/control.html"; return; }
     if (it.action === "sectorHome") { location.hash = "#/"; gotoHost("sector-host"); return; }
     if (it.kind === "sector") { gotoSector(it.sector); return; }
@@ -1178,6 +1217,8 @@ PollGuard.register("signals", 5000, pollSignals);
   function wlRender() {
     var list = document.getElementById("wl-list");
     var status = document.getElementById("wl-status");
+    var badge = document.getElementById("alerts-count-badge");
+    if (badge) badge.textContent = String(wlRules.length);
     if (status) status.textContent = wlRules.length ? wlRules.length + " rule" + (wlRules.length > 1 ? "s" : "") + " · this browser only" : "No rules yet";
     if (!list) return;
     list.innerHTML = wlRules.length ? wlRules.map(function (r) {
@@ -1278,6 +1319,51 @@ PollGuard.register("signals", 5000, pollSignals);
   PollGuard.register("watchlist", 5000, wlCheck);
 })();
 </script>
+<script>
+(function () {
+  "use strict";
+  var jBtn = document.getElementById("alerts-jump-btn");
+  if (jBtn) {
+    jBtn.addEventListener("click", function () {
+      var el = document.getElementById("wl-level");
+      if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus(); }
+    });
+  }
+  function refreshPreMarketBrief() {
+    fetch("/api/optionchain?sym=NIFTY", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var lv = document.getElementById("pmb-levels"), lvs = document.getElementById("pmb-levels-sub");
+        var pc = document.getElementById("pmb-pcr"), pcs = document.getElementById("pmb-pcr-sub");
+        if (!d || d.error) { if (lv) lv.textContent = "Feed offline"; if (pc) pc.textContent = "—"; return; }
+        var fmt = function (v) { return v == null ? "—" : Number(v).toLocaleString("en-IN"); };
+        if (lv) lv.textContent = fmt(d.support) + " · " + fmt(d.max_pain) + " · " + fmt(d.resistance);
+        if (lvs) lvs.textContent = "Support · Max Pain · Resistance (" + (d.expiry || "nearest") + ")";
+        if (pc) {
+          pc.textContent = d.pcr == null ? "—" : Number(d.pcr).toFixed(2) + (d.pcr >= 1.1 ? " · Upside" : d.pcr <= 0.85 ? " · Downside" : " · Range");
+          pc.style.color = d.pcr == null ? "var(--ink)" : (d.pcr >= 1 ? "var(--green-ink)" : "var(--red-ink)");
+        }
+        if (pcs) pcs.textContent = "Snapshot " + String(d.snapshot_status || "—").toUpperCase() + (d.india_vix != null ? " · VIX " + Number(d.india_vix).toFixed(2) : "");
+      }).catch(function () {
+        var lv = document.getElementById("pmb-levels"); if (lv) lv.textContent = "Unavailable";
+      });
+    fetch("/api/global", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (g) {
+        var gl = document.getElementById("pmb-global"), gls = document.getElementById("pmb-global-sub");
+        if (!g || g.error) { if (gl) gl.textContent = "Global feed offline"; return; }
+        var score = g.impact_score != null ? g.impact_score : (g.score != null ? g.score : null);
+        var lbl = g.impact_label || g.tone || g.verdict || (score != null ? (score > 0 ? "Supportive" : score < 0 ? "Cautious" : "Neutral") : "Loaded");
+        if (gl) gl.textContent = lbl + (score != null ? " (" + (score > 0 ? "+" : "") + score + ")" : "");
+        if (gls) gls.textContent = "Live global cues from /api/global · check Global Markets below";
+      }).catch(function () {
+        var gl = document.getElementById("pmb-global"); if (gl) gl.textContent = "Global feed offline";
+      });
+  }
+  refreshPreMarketBrief();
+})();
+</script>
+<script src="/snapshot.js?v=1"></script>
 <script src="/terminal_layout.js"></script>
 <script src="/motion.js?v=1"></script>
 <script src="/auth.js" defer></script>

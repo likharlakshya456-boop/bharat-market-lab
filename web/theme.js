@@ -32,4 +32,11 @@
     var val = getComputedStyle(html).getPropertyValue(tok).trim();
     return val || (m && m[2] ? m[2].trim() : (fallback || ""));
   };
+
+  /* Register lightweight PWA service worker (network-first HTML, uncached /api/). */
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("/sw.js").catch(function () {});
+    }, { once: true });
+  }
 })();
