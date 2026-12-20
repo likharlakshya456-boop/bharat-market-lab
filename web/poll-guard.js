@@ -49,6 +49,12 @@
   function setLite(v) {
     isLite = !!v;
     saveLite(isLite);
+    const toggle = document.getElementById("bml-lite-toggle");
+    if (toggle) {
+      toggle.textContent = isLite ? "Lite: on" : "Lite: off";
+      toggle.classList.toggle("on", isLite);
+      toggle.setAttribute("aria-pressed", isLite ? "true" : "false");
+    }
     const el = document.getElementById("bml-lite-indicator");
     if (el) {
       el.textContent = isLite ? "Lite" : "";
@@ -93,9 +99,9 @@
     return nowMin >= openMin && nowMin < closeMin;
   }
 
-  function baseIntervalMs(everyMs) {
+  function baseIntervalMs(everyMs, name) {
     // Lite mode: only pulse/tape jobs run; everything else pauses.
-    if (isLite) return Infinity;
+    if (isLite && name !== "pulse" && name !== "clock") return Infinity;
     if (!isMarketHours()) {
       const now = nowIST();
       const dow = now.getDay();
@@ -131,16 +137,26 @@
       this.enabled = true;
     }
 
+    effectiveInterval() {
+      const base = baseIntervalMs(this.everyMs, this.name);
+      if (!isFinite(base)) return Infinity;
+      const factor = connectionFactor();
+      const scaled = base * factor;
+      return Math.min(Math.max(scaled, this.intervalMs > this.everyMs ? this.intervalMs : scaled), MAX_BACKOFF_MS * Math.max(1, factor === 60 ? 5 : 1));
+    }
+
     run() {
-      if (!this.enabled || this.inFlight) return;
+      if (!this.enabled || this.inFlight || document.hidden) return;
       if (isLite && this.name !== "pulse" && this.name !== "clock") return;
       this.inFlight = true;
       const started = Date.now();
       Promise.resolve()
         .then(() => this.fn())
         .then(() => {
+          const hadFailures = this.failures > 0;
           this.failures = 0;
           this.intervalMs = this.everyMs; // reset backoff on success
+          if (hadFailures) this.recover();
         })
         .catch((e) => {
           this.failures += 1;
@@ -149,14 +165,17 @@
             this.feedDown(e);
           } else {
             // double interval, cap at MAX_BACKOFF_MS
-            this.intervalMs = Math.min(this.intervalMs * 2, MAX_BACKOFF_MS);
+            this.intervalMs = Math.min(Math.max(this.intervalMs, this.everyMs) * 2, MAX_BACKOFF_MS);
           }
         })
         .finally(() => {
           this.inFlight = false;
+          if (!this.enabled || document.hidden) return;
+          const nextMs = this.effectiveInterval();
+          if (!isFinite(nextMs)) return;
           const elapsed = Date.now() - started;
-          // schedule next run respecting min interval
-          const delay = Math.max(this.intervalMs - elapsed, 100);
+          const delay = Math.max(nextMs - elapsed, 100);
+          if (this.timer) clearTimeout(this.timer);
           this.timer = setTimeout(() => this.tick(), delay);
         });
     }
@@ -166,8 +185,12 @@
     }
 
     schedule() {
-      if (this.timer) clearTimeout(this.timer);
-      this.timer = setTimeout(() => this.tick(), this.intervalMs);
+      if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+      if (!this.enabled || document.hidden) return;
+      if (isLite && this.name !== "pulse" && this.name !== "clock") return;
+      const nextMs = this.effectiveInterval();
+      if (!isFinite(nextMs)) return;
+      this.timer = setTimeout(() => this.tick(), nextMs);
     }
 
     feedDown(err) {
@@ -219,9 +242,10 @@
         toggle.textContent = isLite ? "Lite: on" : "Lite: off";
       }
 
-      // Refresh session, then start all jobs
+      // Refresh session, then run each job once immediately (so cards never
+      // sit on "Loading…" for 60s–300s when closed/weekend) and schedule next.
       refreshSession().then(() => {
-        for (const job of JOBS.values()) job.schedule();
+        for (const job of JOBS.values()) job.run();
       });
 
       // Re-check session every minute (market open/close transitions)
@@ -229,10 +253,16 @@
 
       // Visibility change: pause when hidden, fire immediately when visible
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) {
-          // Fire foreground jobs immediately on return
+        if (document.hidden) {
+          for (const job of JOBS.values()) {
+            if (job.timer) { clearTimeout(job.timer); job.timer = null; }
+          }
+        } else {
+          // Fire foreground jobs immediately on return (and retry disabled jobs once)
           for (const job of JOBS.values()) {
             if (job.timer) clearTimeout(job.timer);
+            if (!job.enabled) { job.enabled = true; job.failures = 0; job.intervalMs = job.everyMs; }
+            if (isLite && job.name !== "pulse" && job.name !== "clock") continue;
             job.timer = setTimeout(() => job.tick(), 0);
           }
         }
@@ -243,7 +273,8 @@
         const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
         if (c) c.addEventListener("change", () => {
           for (const job of JOBS.values()) {
-            job.intervalMs = baseIntervalMs(job.everyMs) * connectionFactor();
+            const next = baseIntervalMs(job.everyMs, job.name) * connectionFactor();
+            job.intervalMs = isFinite(next) ? next : job.everyMs;
             job.schedule();
           }
         });

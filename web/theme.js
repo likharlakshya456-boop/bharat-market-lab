@@ -33,6 +33,18 @@
     }
   }
 
+  /* Resolve a CSS custom property ("--green" or "var(--green)") for APIs such
+     as Canvas 2D fillStyle/strokeStyle that cannot parse var() strings. */
+  window.bmlCss = function (name, fallback) {
+    if (!name) return fallback || "";
+    var s = String(name).trim();
+    var m = s.match(/^var\(\s*(--[a-zA-Z0-9_-]+)(?:\s*,\s*([^)]+))?\s*\)$/);
+    var tok = m ? m[1] : s;
+    if (tok.indexOf("--") !== 0) return name;
+    var val = getComputedStyle(html).getPropertyValue(tok).trim();
+    return val || (m && m[2] ? m[2].trim() : (fallback || ""));
+  };
+
   function saved() {
     try {
       return localStorage.getItem(STORAGE_KEY);
@@ -86,7 +98,7 @@
     toggle.className = "theme-toggle";
     toggle.setAttribute("aria-pressed", "false");
     toggle.innerHTML = '<span class="theme-icon" aria-hidden="true"></span>' +
-      '<span class="visually-hidden">Switch theme</span>';
+      '<span class="sr-only">Switch theme</span>';
 
     function render() {
       var dark = html.getAttribute("data-theme") === "dark";

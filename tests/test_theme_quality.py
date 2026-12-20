@@ -39,6 +39,27 @@ class TestThemeQuality(unittest.TestCase):
         self.assertIsNotNone(m)
         self.assertLessEqual(float(m.group(1)), 0.5)
 
+    def test_no_canvas_css_var_literals(self):
+        # Match direct fillStyle/strokeStyle assignments to "var(--...)" that
+        # are not passed through bmlCss()/cssCol()/cc()/_cc().
+        pat = re.compile(r'(?:fillStyle|strokeStyle)\s*=\s*[^;\n]*["\']var\(--')
+        safe = re.compile(r'(?:bmlCss|cssCol|_?cc)\s*\([^;\n]*["\']var\(--')
+        hits = []
+        for p in sorted(list(WEB.rglob("*.html")) + list(WEB.rglob("*.js"))):
+            for i, line in enumerate(p.read_text(errors="ignore").splitlines(), 1):
+                if pat.search(line) and not safe.search(line):
+                    hits.append(f"{p.relative_to(WEB)}:{i}")
+        self.assertEqual(hits, [], f"Canvas 2D cannot parse var(): {hits}")
+
+    def test_terminal_avoids_unsafe_eval_and_uses_sr_only(self):
+        term = (WEB / "terminal.html").read_text()
+        self.assertNotIn("new Function(", term)
+        self.assertIn("safeMount(", term)
+        self.assertIn("background:var(--amber-100)", term)
+        self.assertNotIn("visually-hidden", (WEB / "theme.js").read_text())
+        self.assertIn("sr-only", (WEB / "theme.js").read_text())
+        self.assertIn("window.bmlCss", (WEB / "theme.js").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

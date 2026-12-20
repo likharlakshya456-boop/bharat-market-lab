@@ -25,6 +25,13 @@ class TerminalStateTests(unittest.TestCase):
         self.assertIn('if (!res.ok) throw new Error("live " + res.status)', src)
         self.assertIn("r.ok ? r.json() : null", src)
 
+    def test_failed_feed_clears_loading_placeholders(self):
+        src = (WEB / "terminal.html").read_text()
+        self.assertIn("FEED UNAVAILABLE · RETRYING", src)
+        self.assertIn("unavailable · retrying", src)
+        self.assertIn("Live signal feed unavailable — no values are substituted.", src)
+        self.assertIn("No setups can be evaluated while the feed is unavailable.", src)
+
     def test_terminal_mirror_is_identical(self):
         self.assertEqual((WEB / "terminal.html").read_text(), (WEB / "index.html").read_text())
 

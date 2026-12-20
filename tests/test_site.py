@@ -173,7 +173,7 @@ class SitePageTests(unittest.TestCase):
         self.assertIn('.top.btn.sm{display:inline-flex', text.replace(" ", ""))
 
     def test_smart_money_polls_compact_with_honest_states(self):
-        text = (self.WEB / "smart.html").read_text()
+        text = (self.WEB / "smart.html").read_text() + "\n" + (self.WEB / "panels" / "smart.js").read_text()
         # routine refresh is the compact smart feed, never the old 4s full snapshot
         self.assertIn("/api/sm/live?smart=1&paths=0", text)
         self.assertIn("/api/sm/live?smart=1&paths=1", text)
