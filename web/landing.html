@@ -49,7 +49,7 @@ img{max-width:100%;display:block;height:auto}
 
 /* ---------- top bar ---------- */
 .top{position:sticky;top:0;z-index:50;background:rgba(247,248,244,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(168,23,42,.16)}
-.top .wrap{display:flex;align-items:center;gap:14px;height:66px}
+.top .wrap{display:flex;align-items:center;gap:10px;height:66px}
 .brand{display:flex;align-items:center;gap:11px;text-decoration:none;min-width:0;flex:none}
 .brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,var(--forest-2),var(--forest));color:var(--on-brand);font:900 17px var(--mono);box-shadow:inset 0 -3px 0 var(--crimson),inset 0 0 0 1px rgba(255,255,255,.22),0 6px 16px -8px rgba(8,37,26,.45);flex:none}
 .brand b{font:800 17px/1 Inter,sans-serif;letter-spacing:-.35px;white-space:nowrap}
@@ -69,7 +69,7 @@ img{max-width:100%;display:block;height:auto}
 .btn:hover{transform:translateY(-1px)}
 .btn.primary{background:linear-gradient(135deg,var(--forest-dark),var(--forest));color:var(--on-brand);box-shadow:0 10px 24px -12px rgba(8,37,26,.45)}
 .btn.ghost{background:var(--panel);border-color:var(--line);color:var(--ink)}
-.btn.sm{padding:7px 12px;font-size:12.5px}
+.btn.sm{padding:7px 12px;font-size:12.5px;flex:none;white-space:nowrap}
 .arrow{font-family:var(--mono);font-weight:700}
 .menu-btn{display:none;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:8px 12px;font:700 13px var(--sans);cursor:pointer;flex:none}
 .menu-btn:focus-visible,.mobile-nav a:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
@@ -796,35 +796,35 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
 
         <div class="tour-thumbs" id="tourThumbs" role="tablist" aria-label="Explore the Lab screens">
           <button class="tour-thumb" type="button" role="tab" aria-selected="true" data-tour-idx="0">
-            <img src="/shots/home-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <img src="/shots/home-400.webp" alt="" width="120" height="84" loading="lazy">
             <div><b>Command Centre</b><span>Home</span></div>
           </button>
           <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="1">
-            <img src="/shots/option-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <img src="/shots/option-400.webp" alt="" width="120" height="84" loading="lazy">
             <div><b>Option Lab</b><span>PCR · Max Pain</span></div>
           </button>
           <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="2">
-            <img src="/shots/sector-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <img src="/shots/sector-400.webp" alt="" width="120" height="84" loading="lazy">
             <div><b>Sector Map</b><span>Rotation</span></div>
           </button>
           <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="3">
-            <img src="/shots/smart-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <img src="/shots/smart-400.webp" alt="" width="120" height="84" loading="lazy">
             <div><b>Smart Money</b><span>Order blocks</span></div>
           </button>
           <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="4">
-            <img src="/shots/intraday-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <img src="/shots/intraday-400.webp" alt="" width="120" height="84" loading="lazy">
             <div><b>Intraday Lab</b><span>5-min structure</span></div>
           </button>
           <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="5">
-            <img src="/shots/global-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <img src="/shots/global-400.webp" alt="" width="120" height="84" loading="lazy">
             <div><b>Global Markets</b><span>Impact score</span></div>
           </button>
           <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="6">
-            <img src="/shots/lab-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <img src="/shots/lab-400.webp" alt="" width="120" height="84" loading="lazy">
             <div><b>Swing Lab</b><span>Signals · backtest</span></div>
           </button>
           <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="7">
-            <img src="/shots/control-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <img src="/shots/control-400.webp" alt="" width="120" height="84" loading="lazy">
             <div><b>Control Centre</b><span>Risk · paper book</span></div>
           </button>
         </div>
@@ -1211,7 +1211,8 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     if(n && n.ltp != null && pill && pt){
       var pd = n.pct > 0 ? "up" : (n.pct < 0 ? "dn" : "");
       var nNote = idxNote(n, market);
-      var nTag = nNote ? ' <span style="font-weight:600;font-size:10px;letter-spacing:.4px;">· '+esc(nNote)+'</span>' : "";
+      var nShort = n.status === "closed" ? "CLOSED" : (n.status === "delayed" ? "DELAYED" : (BAD_ST[n.status] ? String(n.status).toUpperCase() : ""));
+      var nTag = nShort ? ' <span style="font-weight:600;font-size:10px;letter-spacing:.4px;">· '+esc(nShort)+'</span>' : "";
       pt.innerHTML = "<b>NIFTY " + fmt(n.ltp) + "</b> " +
         (n.pct == null ? "" : '<span class="'+pd+'">'+(n.pct > 0 ? "▲" : n.pct < 0 ? "▼" : "•")+" "+Math.abs(n.pct).toFixed(2)+"%</span>") + nTag;
       pill.classList.toggle("live", market === "open" && n.status === "fresh" && !!n.is_live);
