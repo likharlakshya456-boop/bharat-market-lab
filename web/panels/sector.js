@@ -471,11 +471,24 @@ new ResizeObserver(() => { if (DATA && ST.view === "horizon") drawHorizon(); }).
 route();
 
 // ---------- chart pop-up ----------
-let MC, MS, MV, MD = null, MTF = "5m", MSYM = null, MQ = null;
+let MC, MS, MV, MVOL, MD = null, MTF = "5m", MSYM = null, MQ = null, MPREV_LINE = null;
+let SX_CANDLE_BUSY = false, SX_LAST_SYNC = 0, SX_SYNC_BUSY = false, SX_CHART_SEQ = 0;
 const LAY = {ob: true, fvg: true, structure: true, liquidity: true, vwap: true};
-function openChart(sym) { MSYM = sym; MTF = isIdx(sym) ? "5m" : "1d"; $("modal").style.display = "flex"; mload(); clearInterval(MQ); MQ = setInterval(mlive, 1000); }
-function mclose() { $("modal").style.display = "none"; clearInterval(MQ); }
+function openChart(sym) {
+  MSYM = sym;
+  MTF = (isIdx(sym) || (DATA && DATA.market === "open")) ? "5m" : "1d";
+  $("modal").style.display = "flex";
+  clearTimeout(MQ); MQ = null;
+  mload();
+}
+function mclose() { $("modal").style.display = "none"; clearTimeout(MQ); MQ = null; }
 $("mx").onclick = mclose; $("modal").onclick = e => { if (e.target.id === "modal") mclose(); }; addEventListener("keydown", e => { if (e.key === "Escape") mclose(); });
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && MSYM && $("modal").style.display === "flex") {
+    clearTimeout(MQ);
+    mlive();
+  }
+});
 function mbar() {
   $("mtfs").innerHTML = [["1m", "1m"], ["5m", "5m"], ["15m", "15m"], ["60m", "1H"], ["1d", "D"]].map(([k, l]) => `<button class="mbtn ${k === MTF ? "on" : ""}" data-tf="${k}">${l}</button>`).join(" ");
   $("mlay").innerHTML = [["ob", "Order block"], ["fvg", "Fair value gaps"], ["structure", "Structure"], ["liquidity", "Liquidity"], ["vwap", "VWAP"], ["trades", "Trades"]].map(([k, l]) => `<button class="mbtn ${LAY[k] ? "on" : ""}" data-l="${k}">${l}</button>`).join(" ");
@@ -502,49 +515,192 @@ function applyChartTheme() {
   MC.applyOptions({layout: {background: {color: th.panel}, textColor: th.soft}, grid: {vertLines: {color: th.grid}, horzLines: {color: th.grid}}, timeScale: {borderColor: th.line}, rightPriceScale: {borderColor: th.line}});
   if (MS) MS.applyOptions({upColor: th.green, downColor: th.red, wickUpColor: th.green, wickDownColor: th.red});
   if (MV) MV.applyOptions({color: th.forest});
-  if (MD) mlayers();
+  if (MD) { msetVolData(MD.candles); mlayers(); }
+}
+function msetVolData(candles) {
+  if (!MVOL || !candles) return;
+  const hasVol = candles.some(c => (c.volume || 0) > 0);
+  if (!hasVol) { MVOL.setData([]); return; }
+  MVOL.setData(candles.map(c => ({
+    time: c.time,
+    value: c.volume || 0,
+    color: c.close >= c.open ? "rgba(20,108,67,.26)" : "rgba(180,35,44,.24)"
+  })));
+}
+function msetPrevLine(prev) {
+  if (!MS) return;
+  if (MPREV_LINE) { try { MS.removePriceLine(MPREV_LINE); } catch (e) {} MPREV_LINE = null; }
+  if (prev != null && isFinite(prev)) {
+    MPREV_LINE = MS.createPriceLine({
+      price: Number(prev),
+      color: chartTheme().soft,
+      lineWidth: 1,
+      lineStyle: 3,
+      axisLabelVisible: true,
+      title: "Prev close"
+    });
+  }
+}
+function mparseTs(q) {
+  if (!q) return Date.now() / 1000;
+  if (typeof q.time === "number" && isFinite(q.time)) return q.time > 1e12 ? q.time / 1000 : q.time;
+  if (typeof q.time === "string") {
+    const n = Number(q.time);
+    if (isFinite(n) && n > 0) return n > 1e12 ? n / 1000 : n;
+    const p = Date.parse(q.time);
+    if (!isNaN(p)) return p / 1000;
+  }
+  if (q.fetch_time) {
+    const p = Date.parse(q.fetch_time);
+    if (!isNaN(p)) return p / 1000;
+  }
+  return Date.now() / 1000;
+}
+function mliveBadge(meta) {
+  if (!meta) return "";
+  const srcMap = {nse: "NSE", upstox: "UPSTOX", dhan: "DHAN WS", yahoo: "YAHOO"};
+  const src = srcMap[String(meta.source || "").toLowerCase()] || String(meta.source || "").toUpperCase();
+  const sess = meta.session || (DATA && DATA.market) || "closed";
+  const st = meta.status || (sess === "closed" ? "closed" : "fresh");
+  const age = meta.age_sec != null && isFinite(meta.age_sec) ? Math.round(meta.age_sec) : null;
+  let dot = "var(--soft)", label = "";
+  if (sess === "open" && st === "fresh") {
+    dot = "var(--green)";
+    label = `LIVE${src ? " · " + src : ""}${age != null && age > 2 ? " · " + age + "s" : ""}`;
+  } else if (sess === "open" && st === "delayed") {
+    dot = "var(--amber)";
+    label = `DELAYED${src ? " · " + src : ""}${age != null ? " · " + age + "s" : ""}`;
+  } else if (sess === "pre-open") {
+    label = `PRE-OPEN${src ? " · " + src : ""}`;
+  } else if (sess === "closed") {
+    label = `CLOSED${src ? " · " + src : ""}`;
+  } else {
+    label = `${String(st).toUpperCase()}${src ? " · " + src : ""}`;
+  }
+  return `<span style="display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);font-size:9.5px;font-weight:700;color:var(--soft);letter-spacing:.3px;vertical-align:middle"><i style="width:6px;height:6px;border-radius:50%;background:${dot};display:inline-block"></i>${esc(label)}</span>`;
+}
+function mscheduleTick() {
+  clearTimeout(MQ); MQ = null;
+  if (!MSYM || $("modal").style.display !== "flex" || document.hidden) return;
+  const sess = (MD && MD.session) || (DATA && DATA.market) || "closed";
+  const delay = (sess === "open" || sess === "pre-open") ? 500 : 30000;
+  MQ = setTimeout(() => mlive(), delay);
+}
+async function msyncSilent() {
+  if (!MSYM || !MD || SX_SYNC_BUSY || $("modal").style.display !== "flex" || document.hidden) return;
+  const sym = MSYM, tf = MTF;
+  SX_SYNC_BUSY = true;
+  try {
+    const res = await fetch(`/api/chart?sym=${encodeURIComponent(sym)}&tf=${tf}`, {cache: "no-store"});
+    if (!res.ok) return;
+    const d = await res.json();
+    if (!d || d.error || !d.candles || !d.candles.length || sym !== MSYM || tf !== MTF) return;
+    const range = MC ? MC.timeScale().getVisibleLogicalRange() : null;
+    MD = d;
+    SX_LAST_SYNC = Date.now();
+    MS.setData(d.candles.map(({volume, ...c}) => c));
+    msetVolData(d.candles);
+    msetPrevLine(d.prev);
+    if (range) MC.timeScale().setVisibleLogicalRange(range);
+    mprice(d.ltp, d.prev, d); mlayers(); mlevels();
+  } catch (e) {}
+  finally { SX_SYNC_BUSY = false; }
 }
 async function mload() {
-  mbar(); $("mname").textContent = MSYM; $("msub").textContent = DATA && DATA.cls ? `${DATA.cls.basic || ""} · ${DATA.sector ? DATA.sector.name : ""}` : "";
+  mbar();
+  const seq = ++SX_CHART_SEQ, sym = MSYM, tf = MTF;
+  $("mname").textContent = sym; $("msub").textContent = DATA && DATA.cls ? `${DATA.cls.basic || ""} · ${DATA.sector ? DATA.sector.name : ""}` : "";
   $("mlv").innerHTML = '<div class="muted">Loading…</div>';
   try {
-    const res = await fetch(`/api/chart?sym=${encodeURIComponent(MSYM)}&tf=${MTF}`);
+    const res = await fetch(`/api/chart?sym=${encodeURIComponent(sym)}&tf=${tf}`, {cache: "no-store"});
     if (!res.ok) throw new Error("HTTP " + res.status);
     const d = await res.json();
+    if (seq !== SX_CHART_SEQ || sym !== MSYM || tf !== MTF) return;
     if (d.error) { $("mlv").innerHTML = `<div class="down">${esc(d.error)}</div>`; return; }
     if (!d.candles || !d.candles.length) { $("mlv").innerHTML = '<div class="muted">No candles available for this timeframe.</div>'; return; }
     MD = d;
+    SX_LAST_SYNC = Date.now();
     if (!MC) {
       const box = $("mc"), th = chartTheme();
       MC = LightweightCharts.createChart(box, {width: box.clientWidth || 640, height: box.clientHeight || 400, layout: {background: {color: th.panel}, textColor: th.soft, fontFamily: "Inter", fontSize: 11}, grid: {vertLines: {color: th.grid}, horzLines: {color: th.grid}},
-        timeScale: {timeVisible: true, borderColor: th.line, rightOffset: 6}, rightPriceScale: {borderColor: th.line}, crosshair: {mode: 0},
+        timeScale: {timeVisible: true, borderColor: th.line, rightOffset: 6}, rightPriceScale: {borderColor: th.line, scaleMargins: {top: 0.08, bottom: 0.2}}, crosshair: {mode: 0},
         localization: {timeFormatter: t => new Date(t * 1000).toLocaleString("en-IN", {timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"})}});
       MS = MC.addCandlestickSeries({upColor: th.green, downColor: th.red, borderVisible: false, wickUpColor: th.green, wickDownColor: th.red});
+      MVOL = MC.addHistogramSeries({priceFormat: {type: "volume"}, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false});
+      MC.priceScale("vol").applyOptions({scaleMargins: {top: 0.82, bottom: 0}});
       MV = MC.addLineSeries({color: th.forest, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false});
       new ResizeObserver(() => { const w = box.clientWidth, h = box.clientHeight; if (w > 0 && h > 0) MC.applyOptions({width: w, height: h}); }).observe(box);
       requestAnimationFrame(mover);
     }
     TR = null; SMK = []; MS.setMarkers([]);
     MS.setData(d.candles.map(({volume, ...c}) => c));
+    msetVolData(d.candles);
+    msetPrevLine(d.prev);
     MS.priceScale().applyOptions({autoScale: true}); MC.priceScale("right").applyOptions({autoScale: true});
-    const n = d.candles.length; MC.timeScale().setVisibleLogicalRange({from: Math.max(0, n - ({"1m": 220, "5m": 150, "15m": 130, "60m": 120, "1d": 200}[MTF] || 150)), to: n + 6});
-    mprice(d.ltp, d.prev); mlayers(); mlevels(); tload(); rload();
+    const n = d.candles.length; MC.timeScale().setVisibleLogicalRange({from: Math.max(0, n - ({"1m": 220, "5m": 150, "15m": 130, "60m": 120, "1d": 200}[tf] || 150)), to: n + 6});
+    mprice(d.ltp, d.prev, d); mlayers(); mlevels(); tload(); rload();
+    mscheduleTick();
   } catch (e) {
     $("mlv").innerHTML = `<div class="down">Chart unavailable (${esc(e && e.message ? e.message : "error")})</div>`;
   }
 }
-function mprice(l, p) { if (l == null) return; const c = p ? (l / p - 1) * 100 : null; $("mprice").innerHTML = `${rs(l)} <span class="${cls(c)}">${pc(c)}</span>`; }
-window.addEventListener("rt", e => { const k = e.detail[MSYM]; if (k && MSYM && $("modal").style.display === "flex") mlive({ltp: k.ltp}); });
+function mprice(l, p, meta) { if (l == null) return; const c = p ? (l / p - 1) * 100 : null; $("mprice").innerHTML = `${rs(l)} <span class="${cls(c)}">${pc(c)}</span>${mliveBadge(meta || MD)}`; }
+window.addEventListener("rt", e => { const k = e.detail[MSYM]; if (k && MSYM && $("modal").style.display === "flex") mlive({ltp: k.ltp, prev: k.prev, time: Date.now() / 1000, session: "open", status: "fresh", source: "ws"}); });
 async function mlive(given) {
-  if (!MD || !MD.candles.length) return;
-  if (!given && window.RT && RT[MSYM]) return;          // the real-time stream is driving this chart
-  try { const q = given || (await (await fetch("/api/tick?syms=" + encodeURIComponent(MSYM))).json()).stocks[MSYM]; if (!q || !q.ltp) return;
-    const now = Date.now() / 1000, last = MD.candles.at(-1), day = s => new Date(s * 1000).toLocaleDateString("en-CA", {timeZone: "Asia/Kolkata"});
-    let b;
-    if (MTF === "1d") { if (day(now) !== day(last.time)) return; b = last.time; }      // today's daily candle only
-    else { const sec = {"1m": 60, "5m": 300, "15m": 900, "60m": 3600}[MTF], off = 13500 % sec; b = Math.floor((now - off) / sec) * sec + off; }
-    if (b > last.time) MD.candles.push({time: b, open: q.ltp, high: q.ltp, low: q.ltp, close: q.ltp}); else { last.high = Math.max(last.high, q.ltp); last.low = Math.min(last.low, q.ltp); last.close = q.ltp; }
-    const c = MD.candles.at(-1); MS.update({time: c.time, open: c.open, high: c.high, low: c.low, close: c.close}); mprice(q.ltp, MD.prev); } catch (e) {}
+  if (!MD || !MD.candles.length || document.hidden || $("modal").style.display !== "flex" || SX_CANDLE_BUSY) {
+    if (!given) mscheduleTick();
+    return;
+  }
+  if (!given && window.RT && RT[MSYM]) { mscheduleTick(); return; }
+  SX_CANDLE_BUSY = true;
+  const sym = MSYM, tf = MTF;
+  const ctl = (!given && "AbortController" in window) ? new AbortController() : null;
+  const killer = ctl ? setTimeout(() => ctl.abort(), 4000) : null;
+  try {
+    let q = given;
+    if (!q) {
+      const res = await fetch(`/api/sm/quote?sym=${encodeURIComponent(sym)}&live=1`, {cache: "no-store", signal: ctl ? ctl.signal : undefined});
+      if (!res.ok) return;
+      q = await res.json();
+    }
+    if (!q || !q.ltp || sym !== MSYM || tf !== MTF) return;
+    if (q.session) MD.session = q.session;
+    if (q.source) MD.source = q.source;
+    if (q.status) MD.status = q.status;
+    if (q.age_sec != null) MD.age_sec = q.age_sec;
+    const qt = mparseTs(q), last = MD.candles.at(-1);
+    const isOpen = (q.session || MD.session || (DATA && DATA.market)) === "open";
+    let rolled = false;
+    if (isOpen) {
+      let b;
+      if (tf === "1d") {
+        const day = s => new Date(s * 1000).toLocaleDateString("en-CA", {timeZone: "Asia/Kolkata"});
+        b = day(qt) === day(last.time) ? last.time : Date.parse(day(qt) + "T03:45:00Z") / 1000;
+      } else {
+        const sec = {"1m": 60, "5m": 300, "15m": 900, "60m": 3600}[tf] || 300, off = 13500 % sec;
+        b = Math.floor((qt - off) / sec) * sec + off;
+      }
+      if (b > last.time) {
+        MD.candles.push({time: b, open: q.ltp, high: q.ltp, low: q.ltp, close: q.ltp, volume: 0});
+        rolled = true;
+      } else {
+        last.high = Math.max(last.high, q.ltp); last.low = Math.min(last.low, q.ltp); last.close = q.ltp;
+      }
+    } else {
+      last.high = Math.max(last.high, q.ltp); last.low = Math.min(last.low, q.ltp); last.close = q.ltp;
+    }
+    const c = MD.candles.at(-1);
+    MS.update({time: c.time, open: c.open, high: c.high, low: c.low, close: c.close});
+    mprice(q.ltp, q.prev != null ? q.prev : MD.prev, q);
+    if (isOpen && (rolled || Date.now() - SX_LAST_SYNC > 60000)) {
+      msyncSilent();
+    }
+  } catch (e) {}
+  finally {
+    if (killer) clearTimeout(killer);
+    SX_CANDLE_BUSY = false;
+    if (!given) mscheduleTick();
+  }
 }
 let PL = [];
 function mlayers() {

@@ -710,42 +710,8 @@ def search(q):
 
 
 def chart(sym, tf):
-    if tf not in ("1m", "5m", "15m", "60m", "1d"):
-        tf = "5m"
-    rng = {"1m": "5d", "5m": "1mo", "15m": "60d", "60m": "2y", "1d": "5y"}[tf]
-    y = F.INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
-    try:
-        d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={rng}")["chart"]["result"][0]
-    except Exception as e:
-        return {"sym": sym, "tf": tf, "error": f"chart data unavailable: {type(e).__name__}: {str(e)[:100]}"}
-    o = d["indicators"]["quote"][0]
-    df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
-                      index=pd.to_datetime(d["timestamp"], unit="s", utc=True)).dropna(subset=["open", "high", "low", "close"])
-    df["volume"] = df["volume"].fillna(0)
-    m = d["meta"]
-    if len(df):
-        q = None
-        try:
-            if sym in F.UX.INDEX_KEYS:
-                q = F.UX.quote(sym)
-            else:
-                k = F.UX.key_for(sym)
-                q = F.UX.quote(k, ttl=3) if k else None
-        except Exception:
-            q = None
-        if q:
-            if tf == "1d":
-                # Yahoo's daily open/high/low are right; only the close is off.
-                df.iloc[-1, df.columns.get_loc("close")] = q["last"]
-            elif sym in F.UX.INDEX_KEYS:
-                delta = q["last"] - float(df["close"].iloc[-1])
-                for c in ("open", "high", "low", "close"):
-                    df[c] = (df[c] + delta).clip(lower=0)
-            m = {**m, "regularMarketPrice": q["last"], "chartPreviousClose": q["prev"]}
-    rd = smc.read(df, 2 if tf in ("1m", "5m") else 3) if len(df) >= 30 else None
-    return {"sym": sym, "tf": tf, "ltp": m.get("regularMarketPrice"), "prev": m.get("chartPreviousClose"), "time": m.get("regularMarketTime"),
-            "candles": [{"time": int(t.timestamp()), "open": r.open, "high": r.high, "low": r.low, "close": r.close, "volume": r.volume} for t, r in df.iterrows()],
-            "read": rd}
+    """Unified calibrated OHLCV + SMC chart shared by Sector Map and Smart Money."""
+    return F.chart(sym, tf)
 
 
 def _sx_quote(sym, row, session, now, instrument_type="equity"):
@@ -1041,7 +1007,7 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/sm/chart":
                 return self.send_json(F.chart(q.get("sym", "NIFTY").upper(), q.get("tf", "5m")))
             if u.path == "/api/sm/quote":
-                return self.send_json(F.quote(q.get("sym", "NIFTY").upper()))
+                return self.send_json(F.quote(q.get("sym", "NIFTY").upper(), fast=(q.get("live") == "1")))
             # Global markets that move India
             if u.path == "/api/global":
                 return self.send_json(GM.board_and_impact(force=q.get("refresh") == "1"))

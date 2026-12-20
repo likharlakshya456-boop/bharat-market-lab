@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import dhan_feed as DF
 from . import market as M
 from . import nse as NSE
 from . import quote_contract as Q
@@ -27,6 +28,12 @@ from . import upstox as UX
 
 SPARK = "https://query2.finance.yahoo.com/v7/finance/spark?symbols={}&range=1d&interval=1m"
 INDICES = {"NIFTY": "^NSEI", "BANKNIFTY": "^NSEBANK", "SENSEX": "^BSESN"}
+CHART_INDICES = {
+    **INDICES,
+    "FINNIFTY": "NIFTY_FIN_SERVICE.NS",
+    "MIDCPNIFTY": "NIFTY_MID_SELECT.NS",
+}
+DHAN_INDEX_IDS = {"NIFTY": "13", "BANKNIFTY": "25", "SENSEX": "51"}
 ORIGIN = pd.Timestamp("2000-01-03 03:45", tz="UTC")
 ROOT = Path(__file__).resolve().parent.parent
 DAILY_CACHE = ROOT / "data" / "daily_levels.json"
@@ -766,26 +773,44 @@ def _quote_envelope(sym, ltp, prev, *, source, instrument_type, source_time, fet
     return out
 
 
-def quote(sym):
+def quote(sym, fast=False):
     """Fresh last price of one symbol (for the pop-up chart's live candle).
 
-    NSE indices come from nseindia.com itself (allIndices, the official
-    print); BSE indices and any NSE failure fall back to Upstox, whose
-    previous close is the official BSE/NSE print. Yahoo's index
-    `chartPreviousClose` lags a session during the pre-open, which showed
-    Nifty at -1.33% when it was really -0.50%.
+    Priority during open market:
+    1. DhanHQ WebSocket live tick (<5s old) when active for NIFTY/BANKNIFTY/SENSEX.
+    2. NSE allIndices (official print) for NSE indices, with sub-second TTL when `fast=True`.
+    3. Upstox public quote (official BSE/NSE print) for indices and all NSE equities.
+    4. Yahoo Finance v8 meta as last-resort fallback.
 
-    Neither NSE allIndices nor Upstox's public quote endpoint gives a
-    trustworthy exchange timestamp, so those quotes carry source_time=None
-    and freshness_basis=fetch_time_only.
     If every provider fails the result is an honest `unavailable` envelope.
     """
+    sym = str(sym or "").upper().strip()
     session = M.market_status()
     now = Q.now_epoch()
-    is_index = sym in UX.INDEX_KEYS or sym in INDICES and not sym.endswith(".NS")
+    is_index = sym in UX.INDEX_KEYS or (sym in CHART_INDICES and not sym.endswith(".NS"))
+    live_ttl = 0.4 if (fast and session in ("open", "pre-open")) else (1.0 if session == "open" else 5.0)
+
+    # 1. DhanHQ WebSocket sub-second ticks (when Data API stream is active)
+    dhan_id = DHAN_INDEX_IDS.get(sym)
+    if dhan_id and session == "open":
+        try:
+            t = DF.get_ticks().get(dhan_id)
+            if t and t.get("ltp") and now - float(t.get("ts") or 0) <= 5.0:
+                with LOCK:
+                    prev = ((STATE.get("indices") or {}).get(sym) or {}).get("prev")
+                ts = float(t["ts"])
+                return _quote_envelope(
+                    sym, float(t["ltp"]), prev, source="dhan",
+                    instrument_type="index", source_time=ts,
+                    fetch_time=ts, session=session,
+                    extra={"source_time_quality": "provider_live", "time": int(ts)})
+        except Exception:
+            pass
+
+    # 2. NSE allIndices (official print for NSE indices)
     if sym in NSE.INDEX_SYMBOLS:
         try:
-            q = NSE.quote(sym)
+            q = NSE.quote(sym, ttl=live_ttl)
             if q and not (session == "open" and now - (q.get("fetch_time") or 0) > 30):
                 ft = q.get("fetch_time") or now
                 return _quote_envelope(
@@ -797,9 +822,11 @@ def quote(sym):
                            "time": int(ft) if ft else None})
         except Exception:
             pass
+
+    # 3. Upstox public quote (official BSE/NSE print for indices & equities)
     if sym in UX.INDEX_KEYS:
         try:
-            q = UX.quote(sym)
+            q = UX.quote(sym, ttl=live_ttl)
             if q:
                 ft = q.get("fetch_time") or q.get("time") or now
                 return _quote_envelope(
@@ -814,7 +841,7 @@ def quote(sym):
     try:
         k = UX.key_for(sym)
         if k:
-            q = UX.quote(k, ttl=1)
+            q = UX.quote(k, ttl=live_ttl)
             if q:
                 ft = q.get("fetch_time") or q.get("time") or now
                 return _quote_envelope(
@@ -822,11 +849,14 @@ def quote(sym):
                     instrument_type="equity", source_time=q.get("source_time"),
                     fetch_time=ft, session=session,
                     extra={"open": q.get("open"), "high": q.get("high"),
-                           "low": q.get("low"), "source_time_quality": q.get("source_time_quality"),
+                           "low": q.get("low"), "volume": q.get("volume"),
+                           "source_time_quality": q.get("source_time_quality"),
                            "time": int(ft) if ft else None})
     except Exception:
         pass
-    y = INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
+
+    # 4. Yahoo Finance fallback
+    y = CHART_INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
     try:
         meta = M.get_json(
             f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval=1m&range=1d",
@@ -838,11 +868,85 @@ def quote(sym):
             source_time=st, fetch_time=now, session=session,
             extra={"source_time_quality": "provider_live" if st else "unavailable",
                    "time": int(st) if st else None})
-    except Exception as e:
+    except Exception:
         return Q.make_quote(sym, None, None, source="unavailable",
                             instrument_type="index" if is_index else "equity",
                             session=session,
                             quality=["provider_error", "no_accessible_provider"])
+
+
+def _reconcile_chart_bars(df, sym, tf, q):
+    """Pin Yahoo OHLCV bars to the official NSE/Upstox/Dhan print without inventing history.
+
+    - For Sensex intraday, shifts only the latest IST session so prior days stay intact.
+    - During an open session, appends the current forming bar if Yahoo lags behind the
+      current IST time bucket; otherwise updates the last bar's high/low/close.
+    - When the market is closed, pins only the final bar's close (never appends after-hours bars).
+    """
+    if df is None or len(df) == 0 or not q or q.get("ltp") is None:
+        return df
+    df = df.copy()
+    ltp = float(q["ltp"])
+    opn = Q.num(q.get("open"))
+    hi = Q.num(q.get("high"))
+    lo = Q.num(q.get("low"))
+    session = q.get("session") or M.market_status()
+    qt = Q.num(q.get("time")) or Q.now_epoch()
+    q_dt = pd.Timestamp(qt, unit="s", tz="UTC")
+    q_ist = q_dt.tz_convert(M.IST)
+    q_day = q_ist.date()
+    last_ts = df.index[-1]
+    last_day = last_ts.tz_convert(M.IST).date()
+
+    if tf == "1d":
+        if session == "open" and q_day > last_day:
+            new_ts = pd.Timestamp(f"{q_day.isoformat()} 03:45:00", tz="UTC")
+            o_val = opn if opn is not None else ltp
+            h_val = max(x for x in (hi, o_val, ltp) if x is not None)
+            l_val = min(x for x in (lo, o_val, ltp) if x is not None)
+            vol = float(q.get("volume") or 0.0)
+            df.loc[new_ts] = [o_val, h_val, l_val, ltp, vol]
+        else:
+            idx_last = len(df) - 1
+            if q_day == last_day and opn is not None:
+                df.iloc[idx_last, df.columns.get_loc("open")] = opn
+            df.iloc[idx_last, df.columns.get_loc("close")] = ltp
+            cur_hi = float(df.iloc[idx_last]["high"])
+            cur_lo = float(df.iloc[idx_last]["low"])
+            if q_day == last_day and hi is not None:
+                cur_hi = max(cur_hi, hi)
+            if q_day == last_day and lo is not None:
+                cur_lo = min(cur_lo, lo)
+            df.iloc[idx_last, df.columns.get_loc("high")] = max(cur_hi, ltp)
+            df.iloc[idx_last, df.columns.get_loc("low")] = min(cur_lo, ltp)
+        return df
+
+    # Intraday timeframes (1m, 5m, 15m, 60m)
+    if sym == "SENSEX":
+        ist_dates = df.index.tz_convert(M.IST).date
+        mask = ist_dates == last_day
+        delta = ltp - float(df["close"].iloc[-1])
+        if abs(delta) > 1e-6:
+            for c in ("open", "high", "low", "close"):
+                df.loc[mask, c] = (df.loc[mask, c] + delta).clip(lower=0)
+
+    sec = {"1m": 60, "5m": 300, "15m": 900, "60m": 3600}.get(tf, 300)
+    off = 13500 % sec  # 09:15 IST = 03:45 UTC = 13500s
+    bucket_s = int((qt - off) // sec) * sec + off
+    bucket_ts = pd.Timestamp(bucket_s, unit="s", tz="UTC")
+    b_ist = bucket_ts.tz_convert(M.IST)
+    in_session = (b_ist.hour > 9 or (b_ist.hour == 9 and b_ist.minute >= 15)) and (
+        b_ist.hour < 15 or (b_ist.hour == 15 and b_ist.minute < 30)
+    )
+
+    if session == "open" and in_session and bucket_ts > last_ts:
+        df.loc[bucket_ts] = [ltp, ltp, ltp, ltp, 0.0]
+    else:
+        idx_last = len(df) - 1
+        df.iloc[idx_last, df.columns.get_loc("close")] = ltp
+        df.iloc[idx_last, df.columns.get_loc("high")] = max(float(df.iloc[idx_last]["high"]), ltp)
+        df.iloc[idx_last, df.columns.get_loc("low")] = min(float(df.iloc[idx_last]["low"]), ltp)
+    return df
 
 
 def candles(sym, tf="5m"):
@@ -851,8 +955,9 @@ def candles(sym, tf="5m"):
     Used by the live strategy evaluator, which only needs the bars. Keeping this
     separate halves Yahoo requests and avoids the expensive smc.read pass.
     """
+    sym = str(sym or "").upper().strip()
     rng = {"1m": "5d", "5m": "1mo", "15m": "60d", "60m": "2y", "1d": "5y"}[tf]
-    y = INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
+    y = CHART_INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
     d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={rng}")["chart"]["result"][0]
     o = d["indicators"]["quote"][0]
     df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
@@ -865,23 +970,19 @@ def candles(sym, tf="5m"):
         except Exception:
             q = None
         if q and len(df):
-            if tf == "1d":
-                # Yahoo's daily open/high/low are right; only the close is off.
-                df.iloc[-1, df.columns.get_loc("close")] = q["last"]
-            else:
-                # Intraday levels are shifted; a uniform offset keeps the shape.
-                delta = q["last"] - float(df["close"].iloc[-1])
-                for c in ("open", "high", "low", "close"):
-                    df[c] = (df[c] + delta).clip(lower=0)
+            df = _reconcile_chart_bars(df, sym, tf, {"ltp": q["last"], "prev": q.get("prev"),
+                                                     "open": q.get("open"), "high": q.get("high"),
+                                                     "low": q.get("low"), "session": M.market_status()})
             meta = {**meta, "regularMarketPrice": q["last"], "chartPreviousClose": q["prev"]}
     return df, meta
 
 
 def chart(sym, tf="5m"):
+    sym = str(sym or "NIFTY").upper().strip()
     if tf not in ("1m", "5m", "15m", "60m", "1d"):
         tf = "5m"
     rng = {"1m": "5d", "5m": "1mo", "15m": "60d", "60m": "2y", "1d": "5y"}[tf]
-    y = INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
+    y = CHART_INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
     try:
         d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={rng}")["chart"]["result"][0]
     except Exception as e:
@@ -890,6 +991,16 @@ def chart(sym, tf="5m"):
     df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
                       index=pd.to_datetime(d["timestamp"], unit="s", utc=True)).dropna(subset=["open", "high", "low", "close"])
     df["volume"] = df["volume"].fillna(0)
+    m = d.get("meta") or {}
+
+    q = None
+    try:
+        q = quote(sym, fast=True)
+    except Exception:
+        q = None
+    if q and q.get("ltp") is not None and len(df):
+        df = _reconcile_chart_bars(df, sym, tf, q)
+
     daily = None
     if tf != "1d":
         try:
@@ -897,10 +1008,35 @@ def chart(sym, tf="5m"):
         except Exception:
             pass
     rd = smc.read(df, 2 if tf in ("1m", "5m") else 3, daily) if len(df) >= 30 else None
-    m = d["meta"]
-    return {"sym": sym, "tf": tf, "ltp": m.get("regularMarketPrice"), "prev": m.get("chartPreviousClose"),
-            "candles": [{"time": int(t.timestamp()), "open": r.open, "high": r.high, "low": r.low, "close": r.close, "volume": r.volume}
-                        for t, r in df.iterrows()], "read": rd}
+
+    ltp = q.get("ltp") if (q and q.get("ltp") is not None) else m.get("regularMarketPrice")
+    prev = q.get("prev") if (q and q.get("prev") is not None) else m.get("chartPreviousClose")
+    ts = q.get("time") if (q and q.get("time") is not None) else m.get("regularMarketTime")
+    return {
+        "sym": sym,
+        "tf": tf,
+        "ltp": _r2(ltp, 2),
+        "prev": _r2(prev, 2),
+        "time": ts,
+        "source": (q or {}).get("source") or "yahoo",
+        "status": (q or {}).get("status") or ("closed" if M.market_status() == "closed" else "fresh"),
+        "session": (q or {}).get("session") or M.market_status(),
+        "age_sec": (q or {}).get("age_sec"),
+        "is_live": bool((q or {}).get("is_live")),
+        "fetch_time": (q or {}).get("fetch_time"),
+        "candles": [
+            {
+                "time": int(t.timestamp()),
+                "open": _r2(float(r.open), 2),
+                "high": _r2(float(r.high), 2),
+                "low": _r2(float(r.low), 2),
+                "close": _r2(float(r.close), 2),
+                "volume": int(r.volume) if pd.notna(r.volume) else 0,
+            }
+            for t, r in df.iterrows()
+        ],
+        "read": rd,
+    }
 
 
 def run(log=print):
