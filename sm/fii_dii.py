@@ -12,7 +12,8 @@ import io
 import json
 import threading
 import time
-from datetime import datetime
+import urllib.request
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from sx import market as M
@@ -192,6 +193,38 @@ def _fetch_live_cash() -> dict | None:
         return None
 
 
+def _fetch_live_fao_oi() -> dict | None:
+    """Fetch latest NSE participant-wise F&O OI CSV from NSE archives (last 6 calendar days)."""
+    import http.client
+    today = M.now_ist().date()
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept": "text/csv,text/plain,*/*",
+    }
+    host = "nsearchives.nseindia.com"
+    for offset in range(0, 7):
+        d = today - timedelta(days=offset)
+        if d.weekday() >= 5:
+            continue
+        ddmmyyyy = d.strftime("%d%m%Y")
+        path = f"/content/nsccl/fao_participant_oi_{ddmmyyyy}.csv"
+        try:
+            conn = http.client.HTTPSConnection(host, timeout=8)
+            conn.request("GET", path, headers=headers)
+            resp = conn.getresponse()
+            body = resp.read().decode("utf-8", "ignore") if resp.status == 200 else ""
+            conn.close()
+            if not body:
+                continue
+            parsed = parse_fao_participant_csv(body, d.isoformat())
+            if parsed:
+                _save_json(FAO_CACHE_FILE, parsed)
+                return parsed
+        except Exception:
+            continue
+    return None
+
+
 def payload(force: bool = False) -> dict:
     """Return FII/DII Cash net flows, rolling history, and Participant-Wise F&O OI."""
     now = time.time()
@@ -214,9 +247,14 @@ def payload(force: bool = False) -> dict:
     fii_10d_sum = round(sum(r["fii_net"] for r in recent_10 if r.get("fii_net") is not None), 2) if recent_10 else None
     dii_10d_sum = round(sum(r["dii_net"] for r in recent_10 if r.get("dii_net") is not None), 2) if recent_10 else None
 
-    cached_fao = _load_json(FAO_CACHE_FILE, None)
-    fao_oi = cached_fao if isinstance(cached_fao, dict) else None
-    fao_status = "cached" if fao_oi else "unavailable"
+    live_fao = _fetch_live_fao_oi()
+    if live_fao:
+        fao_oi = live_fao
+        fao_status = "fresh"
+    else:
+        cached_fao = _load_json(FAO_CACHE_FILE, None)
+        fao_oi = cached_fao if isinstance(cached_fao, dict) else None
+        fao_status = "cached" if fao_oi else "unavailable"
 
     overall_status = "fresh" if cash_status == "fresh" else (
         "cached" if (latest_cash or fao_oi) else "unavailable"
