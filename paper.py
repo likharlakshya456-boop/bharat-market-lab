@@ -69,16 +69,27 @@ def _option_mark(pos):
     return entry, "entry_fallback"
 
 
+def _quote_meta(sym, fallback=0.0):
+    """Live equity quote plus freshness/status (never fakes a live price)."""
+    try:
+        q = F.quote(sym)
+        if q and isinstance(q, dict) and q.get("ltp") is not None:
+            ltp = float(q["ltp"])
+            return {
+                "ltp": ltp, "basis": "quote",
+                "status": q.get("status") or ("live" if q.get("is_live") else "delayed"),
+                "age_sec": q.get("age_sec"), "source": q.get("source"),
+            }
+    except Exception:
+        pass
+    fb = float(fallback or 0)
+    return {"ltp": fb, "basis": "entry_fallback", "status": "unavailable", "age_sec": None, "source": None}
+
+
 def _live_price(sym, fallback, pos=None):
     if pos and pos.get("instrument") == "option":
         return _option_mark(pos)[0]
-    try:
-        q = F.quote(sym)
-        if q and isinstance(q, dict) and q.get("ltp"):
-            return float(q["ltp"])
-    except Exception:
-        pass
-    return float(fallback)
+    return _quote_meta(sym, fallback)["ltp"]
 
 
 def position_risk(p):
@@ -92,13 +103,24 @@ def position_risk(p):
     except Exception:
         return 0.0
 
-    try:
-        q = F.quote(sym)
-        if q and isinstance(q, dict) and q.get("ltp"):
-            return float(q["ltp"])
-    except Exception:
-        pass
-    return float(fallback)
+
+def _position_mark(pos):
+    """Mark a position to a live price and report basis/freshness (honest, never guessed)."""
+    entry = float(pos.get("entry") or 0)
+    if pos.get("instrument") == "option":
+        ltp, basis = _option_mark(pos)
+        age = None
+        status = "stale" if basis == "entry_fallback" else "live"
+        try:
+            oc = OC.fetch(pos.get("underlying") or pos.get("sym"))
+            if not oc.get("error"):
+                age = oc.get("age_sec")
+                status = oc.get("snapshot_status") or status
+        except Exception:
+            pass
+        return ltp, basis, status, age
+    meta = _quote_meta(pos.get("sym"), entry)
+    return meta["ltp"], meta["basis"], meta["status"], meta.get("age_sec")
 
 
 def get_portfolio():
@@ -107,20 +129,29 @@ def get_portfolio():
         positions = []
         total_unrealised = 0.0
         for p in state.get("positions", []):
-            ltp = _live_price(p["sym"], p["entry"], p)
+            ltp, basis, status, age = _position_mark(p)
             qty = float(p["qty"])
             entry = float(p["entry"])
             if p.get("instrument") == "option":
                 mult = qty * float(p.get("lot_size") or 1)
                 pnl = (ltp - entry) * mult if p["side"] == "BUY" else (entry - ltp) * mult
                 pnl -= qty * float(p.get("cost_per_lot") or 0)
-                basis = _option_mark(p)[1]
             else:
                 pnl = (ltp - entry) * qty if p["side"] == "BUY" else (entry - ltp) * qty
-                basis = "quote"
             total_unrealised += pnl
-            positions.append({**p, "ltp": round(ltp, 2), "unrealised_pnl": round(pnl, 2),
-                              "mark_basis": basis})
+            risk = position_risk(p)
+            reward = (abs(float(p["target"]) - entry) * (qty * float(p.get("lot_size") or 1) if p.get("instrument") == "option" else qty)) if p.get("target") else 0.0
+            rr = round(reward / risk, 2) if risk > 0 and reward > 0 else None
+            positions.append({
+                **p,
+                "ltp": round(ltp, 2),
+                "unrealised_pnl": round(pnl, 2),
+                "mark_basis": basis,
+                "mark_status": status,
+                "mark_age_sec": age,
+                "risk_rs": round(risk, 2),
+                "rr": rr,
+            })
         return {
             "initial_capital": state["initial_capital"],
             "cash": round(state["cash"], 2),
@@ -145,9 +176,24 @@ def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual
 
     with LOCK:
         state = _load()
-        price = float(entry) if entry else _live_price(sym, 0)
-        if price <= 0:
-            return {"error": f"Could not determine price for {sym}"}
+        if instrument != "option":
+            meta = _quote_meta(sym, 0)
+            if meta.get("ltp", 0) <= 0:
+                return {"error": f"Could not determine a live price for {sym}"}
+            # Honest fill: without a user-given entry, use the live quote (never a stale guess).
+            price = float(entry) if entry else float(meta["ltp"])
+            if entry is None and meta.get("status") not in {"fresh", "live", "delayed", "closed"}:
+                return {"error": f"No live price for {sym} (status {meta.get('status')}); enter a price manually."}
+            fill_basis = "manual_entry" if entry else "live_quote"
+            fill_status = "manual" if entry else meta.get("status")
+        else:
+            price = float(entry) if entry else 0.0
+            if price <= 0:
+                return {"error": "Option entry premium required"}
+            fill_basis, fill_status = "manual_entry", "manual"
+        notional = round(price * qty * (float(lot_size or 1) if instrument == "option" else 1), 2)
+        if side == "BUY" and notional > float(state.get("cash", 0)) + 0.01:
+            return {"error": f"Not enough paper cash: need ₹{notional:,.2f}, have ₹{float(state.get('cash',0)):,.2f}"}
         pos = {
             "id": str(uuid.uuid4())[:8],
             "sym": sym,
@@ -158,6 +204,8 @@ def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual
             "target": round(float(target), 2) if target else None,
             "reason": reason,
             "opened_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "fill_basis": fill_basis,
+            "fill_status": fill_status,
         }
         if instrument == "option":
             pos.update(instrument="option", underlying=str(underlying or sym).upper().strip(),

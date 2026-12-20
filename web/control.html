@@ -380,9 +380,9 @@ async function ctrlRefresh() {
           <td style="padding:6px;color:${p.side==='BUY'?'var(--green)':'var(--red)'};">${p.side}</td>
           <td style="padding:6px;">${p.qty}</td>
           <td style="padding:6px;">₹${p.entry}</td>
-          <td style="padding:6px;">₹${p.ltp}</td>
-          <td style="padding:6px;">${p.sl ? '₹'+p.sl : '-'}</td>
-          <td style="padding:6px;">${p.target ? '₹'+p.target : '-'}</td>
+          <td style="padding:6px;" title="Mark basis: ${p.mark_basis||'unknown'} · status: ${p.mark_status||'unknown'}${p.mark_age_sec!=null?' · '+p.mark_age_sec+'s old':''}">₹${p.ltp}${p.mark_status && !['live','delayed','closed','fresh'].includes(p.mark_status) ? ' <span style="color:var(--amber-ink);font-size:10px;">'+p.mark_status+'</span>' : ''}</td>
+          <td style="padding:6px;">${p.sl ? '₹'+p.sl : '—'}</td>
+          <td style="padding:6px;">${p.target ? '₹'+p.target : '—'}${p.rr!=null ? ' <span style="color:var(--soft);font-size:10px;">('+p.rr+'R)</span>' : ''}</td>
           <td style="padding:6px;font-weight:600;color:${p.unrealised_pnl>=0?'var(--green)':'var(--red)'};">₹${p.unrealised_pnl}</td>
           <td style="padding:6px;"><button onclick="ctrlClosePos('${p.id}')" style="background:var(--red);color:var(--on-brand);border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Close</button></td>
         </tr>`).join('');
@@ -404,7 +404,11 @@ async function ctrlPlaceOrder() {
     sl: document.getElementById('ord-sl').value ? Number(document.getElementById('ord-sl').value) : null,
     target: document.getElementById('ord-tgt').value ? Number(document.getElementById('ord-tgt').value) : null,
   };
-  await fetch('/api/paper/order', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const res = await fetch('/api/paper/order', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const out = await res.json().catch(() => ({}));
+  const st = document.getElementById('chk-status');
+  if (st && !out.ok) { st.textContent = out.error || 'Order rejected.'; st.style.color = 'var(--red-text)'; return; }
+  if (st) st.style.color = '';
   document.querySelectorAll('.chk-item').forEach(b => { b.checked = false; });
   ctrlChecklistGate();
   ctrlRefresh();
