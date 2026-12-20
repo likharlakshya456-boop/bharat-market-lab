@@ -1,21 +1,29 @@
-"""Send alert emails without leaking credentials.
+"""Send alert emails and Telegram messages without leaking credentials.
 
-Order of transport:
+Order of email transport:
 1. SMTP when SMTP_HOST/SMTP_USER/SMTP_PASS are set in .env (works on any OS).
 2. macOS Mail.app via AppleScript when SMTP is not configured (uses the account
    already signed in on this Mac; first send may ask for Automation permission).
+
+Optional Telegram Bot transport:
+Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env to receive instant mobile
+and desktop alerts via Telegram alongside or independent of email.
 """
+import json
 import os
 import re
 import smtplib
 import ssl
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from email.message import EmailMessage
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
+_TG_TOKEN_RE = re.compile(r"(?:bot)?\d{6,}:[A-Za-z0-9_-]{16,}")
 
 _MAIL_SCRIPT = """
 on run argv
@@ -56,6 +64,12 @@ def configured():
     return bool(os.environ.get("SMTP_HOST") and os.environ.get("SMTP_USER") and os.environ.get("SMTP_PASS"))
 
 
+def telegram_configured():
+    """True when TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are both present in .env."""
+    _load_env()
+    return bool(os.environ.get("TELEGRAM_BOT_TOKEN", "").strip() and os.environ.get("TELEGRAM_CHAT_ID", "").strip())
+
+
 def delivery_mode():
     """'smtp', 'mail.app' (macOS), or 'none' -- never the address itself."""
     _load_env()
@@ -77,14 +91,49 @@ def admin_token():
 
 
 def redact(text):
-    """Strip e-mail addresses and SMTP credentials from any error text."""
+    """Strip e-mail addresses, SMTP credentials, and Telegram bot tokens from any error text."""
     _load_env()
     out = _EMAIL_RE.sub("[redacted]", str(text or ""))
-    for key in ("SMTP_HOST", "SMTP_USER", "SMTP_PASS", "SMTP_FROM"):
+    out = _TG_TOKEN_RE.sub("[redacted]", out)
+    for key in ("SMTP_HOST", "SMTP_USER", "SMTP_PASS", "SMTP_FROM", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"):
         val = os.environ.get(key, "").strip()
         if val:
             out = out.replace(val, "[redacted]")
     return out[:200]
+
+
+def send_telegram(text, parse_mode=None):
+    """Send one Telegram message using TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID from .env.
+
+    Never returns the token or chat ID; all errors are redacted.
+    """
+    _load_env()
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        return {"ok": False, "via": "telegram", "configured": False,
+                "error": "Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env to enable Telegram alerts."}
+    payload = {"chat_id": chat_id, "text": str(text or "")[:3900], "disable_web_page_preview": True}
+    if parse_mode:
+        payload["parse_mode"] = parse_mode
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    try:
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        if data.get("ok"):
+            return {"ok": True, "via": "telegram", "configured": True}
+        return {"ok": False, "via": "telegram", "configured": True,
+                "error": redact(data.get("description") or "Telegram API error")}
+    except urllib.error.HTTPError as e:
+        return {"ok": False, "via": "telegram", "configured": True, "error": redact(f"Telegram HTTP {e.code}")}
+    except Exception as e:
+        return {"ok": False, "via": "telegram", "configured": True, "error": redact(e)}
 
 
 def send(subject, body, to=None):

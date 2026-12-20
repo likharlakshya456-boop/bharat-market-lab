@@ -250,11 +250,69 @@
       .then(function () { btn.disabled = false; });
   }
 
-  $("cal-refresh").addEventListener("click", load);
+  function renderMacroRadar(d) {
+    var vixChip = $("vix-regime-chip"), vixBody = $("vix-radar-body");
+    var evChip = $("events-status-chip"), evBody = $("events-radar-body");
+    if (!vixBody || !evBody) return;
+    var v = (d && d.vix) || {};
+    if (v.current != null) {
+      var rCls = v.regime === "LOW_VOL" ? "fresh" : (v.regime === "HIGH_VOL" ? "stale" : "delayed");
+      vixChip.className = "chip " + rCls;
+      vixChip.textContent = v.regime === "LOW_VOL" ? "BUYER REGIME" : (v.regime === "HIGH_VOL" ? "SELLER REGIME" : "BALANCED");
+      var rank = v.iv_rank != null ? Math.max(0, Math.min(100, Number(v.iv_rank))) : 50;
+      vixBody.innerHTML =
+        '<dl class="kv">' +
+          '<dt>India VIX</dt><dd class="mono"><b>' + BML.esc(Number(v.current).toFixed(2)) + '</b> <span style="color:var(--soft)">(' + BML.esc(v.source || "—") + ")</span></dd>" +
+          '<dt>IV Rank (1Y)</dt><dd class="mono"><b>' + (v.iv_rank != null ? BML.esc(v.iv_rank + "%") : "—") + '</b> · IV Percentile: ' + (v.iv_percentile != null ? BML.esc(v.iv_percentile + "%") : "—") + "</dd>" +
+          '<dt>52W Range</dt><dd class="mono">' + BML.esc(v.low_52w != null ? Number(v.low_52w).toFixed(2) : "—") + " – " + BML.esc(v.high_52w != null ? Number(v.high_52w).toFixed(2) : "—") + " (" + BML.esc(String(v.sample_days || 0)) + " sessions)</dd>" +
+          '<dt>Regime</dt><dd><b>' + BML.esc(v.regime_label || "—") + "</b></dd>" +
+        "</dl>" +
+        '<div style="height:8px;background:var(--bg-2,#F1EEE5);border-radius:999px;overflow:hidden;margin:10px 0 8px"><div style="height:100%;width:' + rank.toFixed(0) + '%;background:' + (v.regime === "HIGH_VOL" ? "var(--red,#B4232C)" : (v.regime === "LOW_VOL" ? "var(--green,#146C43)" : "var(--forest,#0B4D38)")) + '"></div></div>' +
+        '<p class="tool-note">' + BML.esc(v.strategy_bias || "") + "</p>";
+    } else {
+      vixChip.className = "chip unavailable";
+      vixChip.textContent = "UNAVAILABLE";
+      vixBody.innerHTML = '<div class="empty">India VIX data is currently unavailable. Nothing is fabricated.</div>';
+    }
+
+    var evs = (d && d.events) || [];
+    var portals = (d && d.macro_portals) || [];
+    evChip.className = "chip " + (d && d.events_status === "fresh" ? "fresh" : (d && d.events_status === "cached" ? "delayed" : "unavailable"));
+    evChip.textContent = (d && d.events_status ? String(d.events_status).toUpperCase() : "UNAVAILABLE") + (evs.length ? " · " + evs.length : "");
+    var evHtml = "";
+    if (evs.length) {
+      evHtml += '<ul class="tool-list" style="max-height:220px;overflow-y:auto">' + evs.slice(0, 15).map(function (e) {
+        return '<li><span class="grow"><a href="/charts.html?sym=' + encodeURIComponent(e.sym) + '" style="font-weight:700;color:var(--forest);text-decoration:none">' + BML.esc(e.sym) + '</a> · ' + BML.esc(e.category || e.purpose || "") + ' <span style="color:var(--soft);font-size:11px">' + BML.esc(e.purpose || "") + '</span></span><span class="mono">' + BML.esc(e.date || "") + "</span></li>";
+      }).join("") + "</ul>";
+    } else {
+      evHtml += '<div class="empty">No upcoming NSE F&amp;O corporate events returned right now.</div>';
+    }
+    if (portals.length) {
+      evHtml += '<h3 style="font:800 12px var(--sans);margin:14px 0 6px;color:var(--ink)">Official Macro Schedules</h3><ul class="tool-list">' +
+        portals.map(function (p) {
+          return '<li><span class="grow"><a href="' + BML.esc(p.url) + '" target="_blank" rel="noopener" style="font-weight:700;color:var(--forest);text-decoration:none">' + BML.esc(p.institution) + ' ↗</a><br><span style="font-size:11px;color:var(--soft)">' + BML.esc(p.impact || "") + '</span></span><span class="chip">' + BML.esc(p.category || "") + "</span></li>";
+        }).join("") + "</ul>";
+    }
+    evBody.innerHTML = evHtml;
+  }
+
+  function loadMacroRadar() {
+    if (!$("vix-radar-body")) return;
+    fetch("/api/macro-radar", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(renderMacroRadar)
+      .catch(function () {
+        if ($("vix-regime-chip")) { $("vix-regime-chip").className = "chip unavailable"; $("vix-regime-chip").textContent = "UNAVAILABLE"; }
+        if ($("events-status-chip")) { $("events-status-chip").className = "chip unavailable"; $("events-status-chip").textContent = "UNAVAILABLE"; }
+      });
+  }
+
+  $("cal-refresh").addEventListener("click", function () { load(); loadMacroRadar(); });
   $("cal-prev").addEventListener("click", function () { shiftMonth(-1); });
   $("cal-next").addEventListener("click", function () { shiftMonth(1); });
   $("expiry-load").addEventListener("click", loadExpiries);
   load();
+  loadMacroRadar();
   setInterval(function () { if (!document.hidden) load(); }, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
 })();

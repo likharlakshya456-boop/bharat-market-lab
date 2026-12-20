@@ -7,7 +7,10 @@
 
   var ITEMS = [
     { label: "Live Terminal — full command centre", url: "/terminal.html", tag: "Core", keys: "terminal dashboard live home" },
-    { label: "Option Lab — PCR, Max Pain, Expected Move & Spreads", url: "/option.html", tag: "Options", keys: "option chain pcr max pain payoff spread straddle" },
+    { label: "Multi-Chart Cockpit — 1/2/4-up live charts, EMA, CPR, Supertrend & notes", url: "/charts.html", tag: "Charts", keys: "charts multi split ema cpr supertrend rsi drawings notes" },
+    { label: "Live F&O Scanner — ORB, PDH/PDL, volume surge, gaps & RS leaders", url: "/scanner.html", tag: "Scanner", keys: "scanner screener orb breakout gap volume surge rs 52w" },
+    { label: "FII / DII Institutional Flow Desk — cash flows & F&O OI", url: "/fii.html", tag: "Flows", keys: "fii dii institutional cash flow participant oi futures" },
+    { label: "Option Lab — PCR, Max Pain, Intraday OI & Spreads", url: "/option.html", tag: "Options", keys: "option chain pcr max pain payoff spread straddle intraday oi" },
     { label: "Sector Map — breadth & rotation", url: "/sector.html", tag: "Market", keys: "sector map breadth heatmap rotation" },
     { label: "Smart Money — structure & order blocks", url: "/smart.html", tag: "Structure", keys: "smart money smc fvg order blocks" },
     { label: "Global Markets — US, crude, yields & FX", url: "/global.html", tag: "Macro", keys: "global cues us nasdaq crude brent usd inr" },

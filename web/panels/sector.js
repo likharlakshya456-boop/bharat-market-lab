@@ -473,7 +473,8 @@ route();
 // ---------- chart pop-up ----------
 let MC, MS, MV, MVOL, MD = null, MTF = "5m", MSYM = null, MQ = null, MPREV_LINE = null;
 let SX_CANDLE_BUSY = false, SX_LAST_SYNC = 0, SX_SYNC_BUSY = false, SX_CHART_SEQ = 0;
-const LAY = {ob: true, fvg: true, structure: true, liquidity: true, vwap: true};
+const LAY = {ob: true, fvg: true, structure: true, liquidity: true, vwap: true, ema9: false, ema20: false, ema50: false, ema200: false, cpr: false, supertrend: false};
+let IND_CLEANUP = null;
 function openChart(sym) {
   MSYM = sym;
   MTF = (isIdx(sym) || (DATA && DATA.market === "open")) ? "5m" : "1d";
@@ -481,7 +482,10 @@ function openChart(sym) {
   clearTimeout(MQ); MQ = null;
   mload();
 }
-function mclose() { $("modal").style.display = "none"; clearTimeout(MQ); MQ = null; }
+function mclose() {
+  $("modal").style.display = "none"; clearTimeout(MQ); MQ = null;
+  if (IND_CLEANUP) { try { IND_CLEANUP(); } catch (e) {} IND_CLEANUP = null; }
+}
 $("mx").onclick = mclose; $("modal").onclick = e => { if (e.target.id === "modal") mclose(); }; addEventListener("keydown", e => { if (e.key === "Escape") mclose(); });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && MSYM && $("modal").style.display === "flex") {
@@ -491,7 +495,9 @@ document.addEventListener("visibilitychange", () => {
 });
 function mbar() {
   $("mtfs").innerHTML = [["1m", "1m"], ["5m", "5m"], ["15m", "15m"], ["60m", "1H"], ["1d", "D"]].map(([k, l]) => `<button class="mbtn ${k === MTF ? "on" : ""}" data-tf="${k}">${l}</button>`).join(" ");
-  $("mlay").innerHTML = [["ob", "Order block"], ["fvg", "Fair value gaps"], ["structure", "Structure"], ["liquidity", "Liquidity"], ["vwap", "VWAP"], ["trades", "Trades"]].map(([k, l]) => `<button class="mbtn ${LAY[k] ? "on" : ""}" data-l="${k}">${l}</button>`).join(" ");
+  const indBtns = window.BMLIndicators ? [["ema9", "EMA 9"], ["ema20", "EMA 20"], ["ema50", "EMA 50"], ["ema200", "EMA 200"], ["cpr", "CPR"], ["supertrend", "Supertrend"]] : [];
+  const cockpit = MSYM ? ` <a href="/charts.html?sym=${encodeURIComponent(MSYM)}" style="margin-left:6px;font-size:10.5px;font-weight:700;color:var(--forest);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:3px 7px">Multi-Chart ↗</a>` : "";
+  $("mlay").innerHTML = [["ob", "Order block"], ["fvg", "Fair value gaps"], ["structure", "Structure"], ["liquidity", "Liquidity"], ["vwap", "VWAP"], ...indBtns, ["trades", "Trades"]].map(([k, l]) => `<button class="mbtn ${LAY[k] ? "on" : ""}" data-l="${k}">${l}</button>`).join(" ") + cockpit;
 }
 $("mtfs").onclick = e => { if (e.target.dataset.tf) { MTF = e.target.dataset.tf; mload(); } };
 $("mlay").onclick = e => { const k = e.target.dataset.l; if (k) { LAY[k] = !LAY[k]; mbar(); mlayers(); if (k === "trades") tload(); } };
@@ -710,6 +716,10 @@ function mlayers() {
   PL.forEach(l => MS.removePriceLine(l)); PL = [];
   const lq = r.liquidity || {};
   if (LAY.liquidity) [["pdh", "PDH", th.amber], ["pdl", "PDL", th.amber], ["or_hi", "Opening range", th.soft], ["or_lo", "", th.soft]].forEach(([k, t, c]) => { if (lq[k] != null) PL.push(MS.createPriceLine({price: lq[k], color: c, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: t})); });
+  if (IND_CLEANUP) { try { IND_CLEANUP(); } catch (e) {} IND_CLEANUP = null; }
+  if (window.BMLIndicators && MC && MS && MD && MD.candles) {
+    IND_CLEANUP = window.BMLIndicators.applyOverlays(MC, MS, MD.candles, LAY, MSYM);
+  }
 }
 function mover() {
   const cv = $("mo"), w = $("mcw"), dpr = devicePixelRatio || 1, W = w.clientWidth, H = w.clientHeight;

@@ -50,6 +50,9 @@
   <nav class="tool-nav" aria-label="Market tools">
     <a href="/tools.html">All tools</a>
     <a href="/calendar.html" aria-current="page">Calendar</a>
+    <a href="/charts.html">Multi-Chart</a>
+    <a href="/fii.html">FII / DII</a>
+    <a href="/scanner.html">Scanner</a>
     <a href="/watchlists.html">Watchlists</a>
     <a href="/replay.html">Replay</a>
     <a href="/journal.html">Journal</a>
@@ -95,6 +98,25 @@
       <h2>Holiday evidence</h2>
       <p class="sub">The source, the fetch time and the years covered — so an unknown date can never look verified.</p>
       <div id="holiday-body"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+  <section class="tool-grid two" style="margin-top:20px" aria-labelledby="vix-radar-title">
+    <div class="tool-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h2 id="vix-radar-title" style="margin:0">India VIX · IV Rank &amp; Regime</h2>
+        <span class="chip" id="vix-regime-chip">LOADING</span>
+      </div>
+      <p class="sub">1-year daily ^INDIAVIX range anchored to live NSE India VIX. Helps judge whether options are relatively cheap (buyer regime) or rich (seller regime).</p>
+      <div id="vix-radar-body"><div class="empty">Loading India VIX regime…</div></div>
+    </div>
+    <div class="tool-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h2 style="margin:0">Macro &amp; Results Event Radar</h2>
+        <span class="chip" id="events-status-chip">LOADING</span>
+      </div>
+      <p class="sub">Upcoming F&amp;O corporate results &amp; board meetings from NSE, plus official RBI MPC, US FOMC &amp; MoSPI calendars.</p>
+      <div id="events-radar-body"><div class="empty">Loading upcoming events…</div></div>
     </div>
   </section>
 

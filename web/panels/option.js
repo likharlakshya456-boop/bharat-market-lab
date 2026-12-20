@@ -252,6 +252,7 @@ async function loadOptionLab(sym) {
     _olabLastData = d;
     renderProbabilityDesk(d);
     renderPayoffBuilder(d, _olabPreset);
+    loadIntradayOi(_olabSym);
   } catch (e) {
     if (statusEl) statusEl.innerHTML = '<b>Option chain failed to load</b> · network or server error. No cached values are substituted.';
     if (strat) strat.innerHTML = '<span style="color:var(--red-text);">Option chain failed to load.</span>';
@@ -517,6 +518,120 @@ if (saveBtn) {
     saveBtn.onclick = function () { location.href = '/trades.html'; };
     setTimeout(function () { saveBtn.textContent = orig; saveBtn.onclick = null; }, 3500);
   });
+}
+
+/* ===== Intraday OI Addition & ATM Straddle Decay (3-min time series) ===== */
+async function loadIntradayOi(sym) {
+  const badge = document.getElementById('olab-oi-badge');
+  const note = document.getElementById('olab-oi-note');
+  const oiSvg = document.getElementById('olab-oi-svg');
+  const strSvg = document.getElementById('olab-str-svg');
+  const pcrTrend = document.getElementById('olab-oi-pcr-trend');
+  const peAddEl = document.getElementById('olab-oi-pe-add');
+  const ceAddEl = document.getElementById('olab-oi-ce-add');
+  const strChgEl = document.getElementById('olab-str-chg');
+  const strLastEl = document.getElementById('olab-str-last');
+  const strFirstEl = document.getElementById('olab-str-first');
+  if (!oiSvg || !strSvg) return;
+
+  try {
+    const r = await fetch('/api/oi/intraday?sym=' + encodeURIComponent(sym || _olabSym));
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    const pts = d.points || [];
+    const sum = d.summary || {};
+    if (note) note.textContent = d.note || '';
+    if (badge) {
+      badge.textContent = pts.length
+        ? (pts.length + ' snaps · ' + (d.date || '') + (d.is_historical_session ? ' (last session)' : ''))
+        : 'Waiting for open session';
+    }
+    if (!pts.length) {
+      oiSvg.innerHTML = '<text x="210" y="74" text-anchor="middle" fill="#53635A" font-size="11.5" font-family="Inter,sans-serif">No 3m OI snapshots yet for ' + (sym || _olabSym) + '</text>';
+      strSvg.innerHTML = '<text x="210" y="74" text-anchor="middle" fill="#53635A" font-size="11.5" font-family="Inter,sans-serif">Straddle curve records once NSE opens</text>';
+      if (pcrTrend) pcrTrend.textContent = 'PCR —';
+      if (peAddEl) peAddEl.textContent = '—';
+      if (ceAddEl) ceAddEl.textContent = '—';
+      if (strChgEl) strChgEl.textContent = '—';
+      if (strLastEl) strLastEl.textContent = '—';
+      if (strFirstEl) strFirstEl.textContent = '—';
+      return;
+    }
+
+    if (pcrTrend) {
+      const pf = sum.pcr_first != null ? Number(sum.pcr_first).toFixed(2) : '—';
+      const pl = sum.pcr_last != null ? Number(sum.pcr_last).toFixed(2) : '—';
+      pcrTrend.textContent = 'PCR ' + pf + ' → ' + pl;
+    }
+    const fmtSignedLakh = v => {
+      if (v == null || !isFinite(v)) return '—';
+      return (v > 0 ? '+' : v < 0 ? '−' : '') + olFmtLakh(Math.abs(v));
+    };
+    if (peAddEl) peAddEl.textContent = fmtSignedLakh(sum.pe_oi_add);
+    if (ceAddEl) ceAddEl.textContent = fmtSignedLakh(sum.ce_oi_add);
+    if (strLastEl) strLastEl.textContent = sum.straddle_last != null ? '₹' + olNum(sum.straddle_last, 2) : '—';
+    if (strFirstEl) strFirstEl.textContent = sum.straddle_first != null ? '₹' + olNum(sum.straddle_first, 2) : '—';
+    if (strChgEl) {
+      if (sum.straddle_chg != null && sum.straddle_chg_pct != null) {
+        const sgn = sum.straddle_chg >= 0 ? '+' : '−';
+        strChgEl.textContent = sgn + '₹' + olNum(Math.abs(sum.straddle_chg), 1) + ' (' + sgn + Math.abs(sum.straddle_chg_pct).toFixed(1) + '%)';
+        strChgEl.style.color = sum.straddle_chg <= 0 ? 'var(--green-ink)' : 'var(--amber-ink)';
+      } else {
+        strChgEl.textContent = '1 anchor snap';
+        strChgEl.style.color = 'var(--soft)';
+      }
+    }
+
+    const W = 420, H = 142, padL = 10, padR = 10, padT = 14, padB = 22;
+    const xAt = i => pts.length <= 1 ? W / 2 : (padL + (i / (pts.length - 1)) * (W - padL - padR));
+    const firstLbl = pts[0].ist || '';
+    const lastLbl = pts[pts.length - 1].ist || '';
+
+    const oiVals = [];
+    pts.forEach(p => { oiVals.push(Number(p.ce_oi_add) || 0, Number(p.pe_oi_add) || 0); });
+    const oiMin = Math.min(0, ...oiVals), oiMax = Math.max(1, ...oiVals);
+    const oiSpan = Math.max(1, oiMax - oiMin);
+    const yOi = v => padT + ((oiMax - v) / oiSpan) * (H - padT - padB);
+    const y0 = yOi(0);
+    const cePath = pts.map((p, i) => (i === 0 ? 'M' : 'L') + xAt(i).toFixed(1) + ',' + yOi(Number(p.ce_oi_add) || 0).toFixed(1)).join(' ');
+    const pePath = pts.map((p, i) => (i === 0 ? 'M' : 'L') + xAt(i).toFixed(1) + ',' + yOi(Number(p.pe_oi_add) || 0).toFixed(1)).join(' ');
+    const lastCe = pts[pts.length - 1], lastPe = pts[pts.length - 1];
+    oiSvg.innerHTML =
+      `<line x1="${padL}" y1="${y0.toFixed(1)}" x2="${W - padR}" y2="${y0.toFixed(1)}" stroke="#94A39B" stroke-dasharray="3,3" stroke-width="1"/>` +
+      (pts.length > 1
+        ? `<path d="${pePath}" fill="none" stroke="#146C43" stroke-width="2" stroke-linejoin="round"/><path d="${cePath}" fill="none" stroke="#B4232C" stroke-width="2" stroke-linejoin="round"/>`
+        : '') +
+      `<circle cx="${xAt(pts.length - 1).toFixed(1)}" cy="${yOi(Number(lastPe.pe_oi_add) || 0).toFixed(1)}" r="3.5" fill="#146C43"/>` +
+      `<circle cx="${xAt(pts.length - 1).toFixed(1)}" cy="${yOi(Number(lastCe.ce_oi_add) || 0).toFixed(1)}" r="3.5" fill="#B4232C"/>` +
+      `<text x="${padL}" y="${H - 5}" fill="#53635A" font-size="9.5" font-family="JetBrains Mono,monospace">${firstLbl} IST</text>` +
+      `<text x="${W - padR}" y="${H - 5}" text-anchor="end" fill="#53635A" font-size="9.5" font-family="JetBrains Mono,monospace">${lastLbl} IST</text>`;
+
+    const strPts = pts.filter(p => p.straddle != null && isFinite(Number(p.straddle)));
+    if (!strPts.length) {
+      strSvg.innerHTML = '<text x="210" y="74" text-anchor="middle" fill="#53635A" font-size="11.5" font-family="Inter,sans-serif">ATM straddle LTP unavailable in snapshots</text>';
+    } else {
+      const vals = strPts.map(p => Number(p.straddle));
+      const sMin = Math.min(...vals), sMax = Math.max(...vals);
+      const padV = Math.max(2, (sMax - sMin) * 0.15);
+      const lo = sMin - padV, hi = sMax + padV;
+      const xStr = i => strPts.length <= 1 ? W / 2 : (padL + (i / (strPts.length - 1)) * (W - padL - padR));
+      const yStr = v => padT + ((hi - v) / Math.max(1e-6, hi - lo)) * (H - padT - padB);
+      const sPath = strPts.map((p, i) => (i === 0 ? 'M' : 'L') + xStr(i).toFixed(1) + ',' + yStr(Number(p.straddle)).toFixed(1)).join(' ');
+      const areaD = strPts.length > 1
+        ? (sPath + ` L${xStr(strPts.length - 1).toFixed(1)},${(H - padB).toFixed(1)} L${xStr(0).toFixed(1)},${(H - padB).toFixed(1)} Z`)
+        : '';
+      strSvg.innerHTML =
+        (areaD ? `<path d="${areaD}" fill="rgba(11,77,56,0.12)"/>` : '') +
+        (strPts.length > 1 ? `<path d="${sPath}" fill="none" stroke="#0B4D38" stroke-width="2" stroke-linejoin="round"/>` : '') +
+        `<circle cx="${xStr(strPts.length - 1).toFixed(1)}" cy="${yStr(vals[vals.length - 1]).toFixed(1)}" r="3.5" fill="#0B4D38"/>` +
+        `<text x="${padL}" y="11" fill="#53635A" font-size="9.5" font-family="JetBrains Mono,monospace">Hi ₹${olNum(sMax, 1)} · Lo ₹${olNum(sMin, 1)}</text>` +
+        `<text x="${padL}" y="${H - 5}" fill="#53635A" font-size="9.5" font-family="JetBrains Mono,monospace">${strPts[0].ist || ''} IST</text>` +
+        `<text x="${W - padR}" y="${H - 5}" text-anchor="end" fill="#53635A" font-size="9.5" font-family="JetBrains Mono,monospace">${strPts[strPts.length - 1].ist || ''} IST</text>`;
+    }
+  } catch (e) {
+    if (badge) badge.textContent = 'Unavailable';
+    if (note) note.textContent = 'Intraday OI series unavailable right now.';
+  }
 }
 
 window.loadOptionLab = loadOptionLab;

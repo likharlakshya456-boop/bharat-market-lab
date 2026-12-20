@@ -29,6 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="/vendor/lightweight-charts.standalone.production.js" integrity="sha384-OK7vELvjHdhUFi31JYioPIcRHTROLdcDa6ZsNWgvgLaKj+9JqhU0Ad8g4wz3CXjA" crossorigin="anonymous"></script>
+<script src="/indicators.js?v=1"></script>
 <link rel="stylesheet" href="/palette.css?v=1">
 <script src="/theme.js?v=1"></script>
 <script src="/poll-guard.js"></script>
@@ -134,7 +135,7 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
   <div class="command-bottom" id="cmd-nav-drawer" aria-label="Terminal sections">
     <div class="nav-group"><span class="nav-glabel">Market</span><a class="navbtn" href="#global-host">Global Markets</a><a class="navbtn" href="#news-host">News Pulse</a></div>
     <div class="nav-group"><span class="nav-glabel">Structure</span><a class="navbtn" href="#smart-host">Smart Money</a><a class="navbtn" href="#intraday-host">Intraday Lab</a><a class="navbtn" href="#lab-host">Swing Lab</a></div>
-    <div class="nav-group"><span class="nav-glabel">Options &amp; Map</span><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a></div>
+    <div class="nav-group"><span class="nav-glabel">Options &amp; Map</span><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="/charts.html">Multi-Chart</a><a class="navbtn" href="/scanner.html">Scanner</a><a class="navbtn" href="/fii.html">FII / DII</a></div>
     <div class="nav-group"><span class="nav-glabel">Tools</span><a class="navbtn" href="#health-host">Source Health</a><a class="navbtn" href="/tools.html">Tools &amp; Calendar</a></div>
     <div class="cmd-actions">
       <button class="navbtn" id="alerts-jump-btn" type="button" title="Jump to local price &amp; PCR alerts">Alerts <span id="alerts-count-badge" class="kbd-hint">0</span></button>
@@ -170,6 +171,11 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
         <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Global Macro Backdrop</div>
         <div id="pmb-global" style="font:700 13px/1.4 'JetBrains Mono',monospace;color:var(--ink);margin-top:4px">Loading…</div>
         <div id="pmb-global-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px">US · Crude · Yields · FX</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
+        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">India VIX IV-Rank &amp; Events</div>
+        <div id="pmb-vix" style="font:700 13px/1.4 'JetBrains Mono',monospace;color:var(--ink);margin-top:4px">Loading…</div>
+        <div id="pmb-vix-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/calendar.html" style="color:var(--forest)">Open Event Radar →</a></div>
       </div>
       <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
         <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Execution Safeguards</div>
@@ -285,6 +291,9 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
       <div><label for="wl-level" style="font-size:11px;color:var(--soft);display:block;">Level</label><input id="wl-level" type="number" step="0.01" placeholder="26000 or 0.8" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:110px;"></div>
       <button onclick="wlAddRule()" style="background:var(--forest);color:var(--on-brand);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Add alert</button>
       <button onclick="wlEnableNotifications()" style="background:var(--chip-bg);color:var(--muted);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Enable browser notifications</button>
+      <button id="wl-sound-btn" onclick="wlToggleSound()" style="background:var(--chip-bg);color:var(--ink);border:1px solid var(--line);padding:4px 9px;border-radius:4px;cursor:pointer;font-size:11px;">🔊 Sound: ON</button>
+      <button onclick="wlTestSound()" style="background:var(--panel);color:var(--muted);border:1px solid var(--line);padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;" title="Play alert chime">Test chime</button>
+      <button id="wl-tg-btn" onclick="wlTestTelegram()" style="background:var(--panel);color:var(--forest);border:1px solid var(--forest-200);padding:4px 9px;border-radius:4px;cursor:pointer;font-size:11px;" title="Test Telegram bot alert">✈ Telegram: checking…</button>
     </div>
     <div id="wl-list" style="font-size:12px;color:var(--muted);"><span style="color:var(--soft);">No watchlist rules. Example: NIFTY price ≥ 26000, or PCR ≥ 1.2.</span></div>
     <div id="wl-fired" style="font-size:11px;margin-top:6px;color:var(--forest);" role="status"></div>
@@ -1054,6 +1063,9 @@ PollGuard.register("signals", 5000, pollSignals);
 
   /* --- command palette --- */
   var LABS = [
+    { label: "Multi-Chart Cockpit — 1/2/4-up live charts, EMA, CPR, RSI & notes", action: "charts", keys: "charts multi split ema cpr supertrend rsi drawings notes" },
+    { label: "Live F&O Scanner — ORB, PDH/PDL, volume surge, gaps & RS", action: "scanner", keys: "scanner screener orb breakout gap volume surge rs 52w" },
+    { label: "FII / DII Institutional Flow Desk — cash & F&O OI", action: "fii", keys: "fii dii institutional cash flow participant oi futures" },
     { label: "09:00 IST Pre-Market Brief", host: "premarket-host", keys: "premarket morning brief checklist pivots" },
     { label: "Export Market Snapshot PNG", action: "snapshot", keys: "export snapshot png image linkedin share" },
     { label: "Watchlist & Level Alerts", action: "alerts", keys: "alerts notifications price pcr watchlist" },
@@ -1137,6 +1149,9 @@ PollGuard.register("signals", 5000, pollSignals);
     if (it.action === "risk") { var b = document.getElementById("risk-open"); if (b) b.click(); return; }
     if (it.action === "snapshot") { if (window.bmlExportSnapshot) window.bmlExportSnapshot(); return; }
     if (it.action === "alerts") { var al = document.getElementById("wl-level"); if (al) { al.scrollIntoView({ behavior: "smooth", block: "center" }); al.focus(); } return; }
+    if (it.action === "charts") { location.href = "/charts.html"; return; }
+    if (it.action === "scanner") { location.href = "/scanner.html"; return; }
+    if (it.action === "fii") { location.href = "/fii.html"; return; }
     if (it.action === "trades") { location.href = "/trades.html"; return; }
     if (it.action === "control") { location.href = "/control.html"; return; }
     if (it.action === "sectorHome") { location.hash = "#/"; gotoHost("sector-host"); return; }
@@ -1228,7 +1243,20 @@ PollGuard.register("signals", 5000, pollSignals);
         '</span><button type="button" onclick="wlDeleteRule(\'' + r.id + '\')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Remove</button></div>';
     }).join("") : '<span style="color:var(--soft);">No watchlist rules. Example: NIFTY price ≥ 26000, or PCR ≥ 1.2.</span>';
   }
-  function wlBeep() {
+  var WL_SOUND_KEY = "bml_alert_sound_v1";
+  var wlSoundOn = (function () { try { return localStorage.getItem(WL_SOUND_KEY) !== "0"; } catch (e) { return true; } })();
+  function wlSyncSoundBtn() {
+    var b = document.getElementById("wl-sound-btn");
+    if (b) b.textContent = wlSoundOn ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+  }
+  window.wlToggleSound = function () {
+    wlSoundOn = !wlSoundOn;
+    try { localStorage.setItem(WL_SOUND_KEY, wlSoundOn ? "1" : "0"); } catch (e) {}
+    wlSyncSoundBtn();
+  };
+  window.wlTestSound = function () { wlBeep(true); };
+  function wlBeep(force) {
+    if (!wlSoundOn && !force) return;
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -1314,9 +1342,33 @@ PollGuard.register("signals", 5000, pollSignals);
     }).catch(function () { /* ignore */ });
   };
   window.wlCheckRules = wlCheck;
+  wlSyncSoundBtn();
   wlRender();
   wlCheck();
   PollGuard.register("watchlist", 5000, wlCheck);
+  function wlLoadTelegramStatus() {
+    var b = document.getElementById("wl-tg-btn");
+    if (!b) return;
+    fetch("/api/alerts/telegram/status", { headers: typeof _alertHeaders === "function" ? _alertHeaders() : {} })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) { b.textContent = "✈ Telegram: offline"; return; }
+        b.textContent = d.configured ? "✈ Telegram: Ready (Test)" : "✈ Telegram: Not set";
+        b.title = d.configured ? "Click to send a test Telegram alert" : "Set TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID in server env";
+      }).catch(function () { b.textContent = "✈ Telegram: offline"; });
+  }
+  window.wlTestTelegram = function () {
+    var b = document.getElementById("wl-tg-btn"), fired = document.getElementById("wl-fired");
+    if (b) b.disabled = true;
+    fetch("/api/alerts/telegram/test", { method: "POST", headers: typeof _alertHeaders === "function" ? _alertHeaders({ "Content-Type": "application/json" }) : { "Content-Type": "application/json" }, body: "{}" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (fired) fired.textContent = d.ok ? "✈ Test Telegram alert sent!" : ("✈ Telegram: " + (d.error || "not configured"));
+      }).catch(function (e) {
+        if (fired) fired.textContent = "✈ Telegram test failed: " + e.message;
+      }).then(function () { if (b) b.disabled = false; });
+  };
+  wlLoadTelegramStatus();
 })();
 </script>
 <script>
@@ -1358,6 +1410,24 @@ PollGuard.register("signals", 5000, pollSignals);
         if (gls) gls.textContent = "Live global cues from /api/global · check Global Markets below";
       }).catch(function () {
         var gl = document.getElementById("pmb-global"); if (gl) gl.textContent = "Global feed offline";
+      });
+    fetch("/api/macro-radar", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (m) {
+        var vx = document.getElementById("pmb-vix"), vxs = document.getElementById("pmb-vix-sub");
+        if (!vx) return;
+        var v = (m && m.vix) || {};
+        if (v.current != null) {
+          vx.textContent = "VIX " + Number(v.current).toFixed(2) + (v.iv_rank != null ? " · IVR " + v.iv_rank + "%" : "");
+          var nextEv = (m.events || [])[0];
+          if (vxs) vxs.innerHTML = (v.regime === "LOW_VOL" ? "Buyer regime" : v.regime === "HIGH_VOL" ? "Seller regime" : "Balanced") +
+            (nextEv ? " · Next: " + nextEv.sym + " (" + nextEv.date + ")" : "") +
+            ' · <a href="/calendar.html" style="color:var(--forest)">Radar →</a>';
+        } else {
+          vx.textContent = "VIX unavailable";
+        }
+      }).catch(function () {
+        var vx = document.getElementById("pmb-vix"); if (vx) vx.textContent = "Unavailable";
       });
   }
   refreshPreMarketBrief();

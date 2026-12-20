@@ -32,9 +32,13 @@ from sm import global_market as GM
 from sm import health as HM
 from sm import market_calendar as CAL
 from sm import news_sentiment as NS
+from sm import fii_dii as FIIDII
+from sm import macro_radar as MACRO
+from sm import oi_tracker as OIT
 from sm import option_chain as OC
 from sm import provider_compare as PCMP
 from sm import replay as RPL
+from sm import scanner as SCAN
 from sx import live as L
 from sx import market as M
 from sx import news as N
@@ -940,16 +944,19 @@ def entry_ready_watcher(log=print, interval=120):
                     stamp = M.now_ist().strftime("%d %b %H:%M IST")
                     subj = f"Bharat Market Lab: {len(fresh)} new entry-ready CHoCH setup(s) - {stamp}"
                     res = AL.send(subj, body_text)
-                    if res.get("ok"):
+                    tg_res = AL.send_telegram(f"{subj}\n\n{body_text}") if AL.telegram_configured() else {"ok": False}
+                    if res.get("ok") or tg_res.get("ok"):
+                        via_parts = [v for ok, v in ((res.get("ok"), res.get("via")), (tg_res.get("ok"), "telegram")) if ok and v]
+                        via_str = "+".join(via_parts) or "alert"
                         ALERT_WATCH["sent_today"].extend(s["sym"] for s in fresh)
                         ALERT_WATCH["sent_today"] = sorted(set(ALERT_WATCH["sent_today"]))
-                        ALERT_WATCH["last_sent"] = f"{stamp} · {len(fresh)} setup(s) via {res.get('via')}"
+                        ALERT_WATCH["last_sent"] = f"{stamp} · {len(fresh)} setup(s) via {via_str}"
                         ALERT_WATCH["last_error"] = None
                         _save_alert_state()
-                        log(f"entry-ready email: {len(fresh)} new setup(s) via {res.get('via')}")
+                        log(f"entry-ready alert: {len(fresh)} new setup(s) via {via_str}")
                     else:
-                        ALERT_WATCH["last_error"] = AL.redact(res.get("error") or "send failed")
-                        log(f"entry-ready email failed: {ALERT_WATCH['last_error']}")
+                        ALERT_WATCH["last_error"] = AL.redact(res.get("error") or tg_res.get("error") or "send failed")
+                        log(f"entry-ready alert failed: {ALERT_WATCH['last_error']}")
         except Exception as e:
             ALERT_WATCH["last_error"] = str(e)[:200]
             log(f"entry-ready watcher: {e}")
@@ -1066,6 +1073,19 @@ class Handler(SimpleHTTPRequestHandler):
             # no provider call and no guessed holiday.
             if u.path == "/api/calendar":
                 return self.send_json(CAL.payload(month=q.get("month")), cache="public, max-age=5")
+            if u.path == "/api/oi/intraday":
+                return self.send_json(OIT.series(q.get("sym", "NIFTY"), date=q.get("date") or None))
+            if u.path == "/api/fii-dii":
+                return self.send_json(FIIDII.payload(force=q.get("refresh") == "1"))
+            if u.path == "/api/scanner":
+                return self.send_json(SCAN.scan(
+                    filter_name=q.get("filter", "all"),
+                    sector=q.get("sector", ""),
+                    query=q.get("q", ""),
+                    limit=q.get("limit", 80),
+                ))
+            if u.path == "/api/macro-radar":
+                return self.send_json(MACRO.payload(force=q.get("refresh") == "1"))
             # Supported local-watchlist symbols: index names + the F&O universe the
             # rest of the app can quote. A catalogue, not a poll.
             if u.path == "/api/symbols":
@@ -1181,6 +1201,12 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/alerts/status":
                 row, _ = current_user(self)
                 return self.send_json(alert_status_payload(alert_access(self, row)))
+            if u.path == "/api/alerts/telegram/status":
+                row, _ = current_user(self)
+                return self.send_json({
+                    "configured": bool(AL.telegram_configured()),
+                    "authorized": bool(alert_access(self, row)),
+                })
             if u.path == "/api/backtest/sweep-choch":
                 try:
                     data = json.loads(BACKTEST_FILE.read_text())
@@ -1399,6 +1425,14 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.send_json({"ok": False, "error": "Admin access required to change alerts."}, 403)
                 ALERT_WATCH["enabled"] = bool(body.get("enabled", not ALERT_WATCH["enabled"]))
                 return self.send_json({"ok": True, "enabled": ALERT_WATCH["enabled"]})
+            if u.path == "/api/alerts/telegram/test":
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                row, _ = current_user(self)
+                if not alert_access(self, row):
+                    return self.send_json({"ok": False, "error": "Admin access required to send Telegram alerts."}, 403)
+                msg = str(body.get("text") or f"Bharat Market Lab test alert · {M.now_ist().strftime('%d %b %Y %H:%M IST')}")[:3000]
+                return self.send_json(alert_send_result(AL.send_telegram(msg)))
             if u.path == "/api/alerts/entry-ready":
                 if not _same_origin(self):
                     return self.send_json({"ok": False, "error": "Bad origin"}, 403)
@@ -1521,6 +1555,7 @@ def boot():
     threading.Thread(target=LV.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=SW.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=entry_ready_watcher, kwargs={"log": log}, daemon=True).start()
+    threading.Thread(target=OIT.run, kwargs={"log": log}, daemon=True).start()
 
 
     def slow():

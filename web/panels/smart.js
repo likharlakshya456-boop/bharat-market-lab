@@ -534,8 +534,8 @@ $("sm-empty-retry").onclick = smRetry;
 // ---------- pop-up chart with the smart-money layers, live last candle ----------
 let MC, MS, MV, MVOL, MD = null, MTF = "5m", MSYM = null, MQ = null, MPREV_LINE = null;
 let SM_LAST_SYNC = 0, SM_SYNC_BUSY = false, SM_CHART_SEQ = 0;
-const LAY = {ob: true, fvg: true, structure: true, liquidity: true, vwap: true};
-let SM_FOCUS_KEY = null;
+const LAY = {ob: true, fvg: true, structure: true, liquidity: true, vwap: true, ema9: false, ema20: false, ema50: false, ema200: false, cpr: false, supertrend: false};
+let SM_FOCUS_KEY = null, IND_CLEANUP = null;
 function openChart(sym, returnEl) {
   SM_FOCUS_EL = returnEl && returnEl.isConnected ? returnEl : (document.activeElement && document.activeElement !== document.body ? document.activeElement : null);
   // render() rebuilds tiles/cards on close, detaching the invoking node;
@@ -552,7 +552,9 @@ function openChart(sym, returnEl) {
 }
 function closeChart() {
   if ($("modal").style.display !== "flex") return;
-  $("modal").style.display = "none"; clearTimeout(MQ); MQ = null; render();
+  $("modal").style.display = "none"; clearTimeout(MQ); MQ = null;
+  if (IND_CLEANUP) { try { IND_CLEANUP(); } catch (e) {} IND_CLEANUP = null; }
+  render();
   let target = SM_FOCUS_EL && SM_FOCUS_EL.isConnected ? SM_FOCUS_EL : null;
   if (!target && SM_FOCUS_KEY) {
     const [kind, val] = SM_FOCUS_KEY.split(/:(.*)/s).filter((v, i) => i < 2);
@@ -571,7 +573,9 @@ document.addEventListener("visibilitychange", () => {
 });
 function bar() {
   $("mtfs").innerHTML = [["1m", "1m"], ["5m", "5m"], ["15m", "15m"], ["60m", "1H"], ["1d", "D"]].map(([k, l]) => `<button data-tf="${k}" class="${k === MTF ? "on" : ""}">${l}</button>`).join(" ");
-  $("mlay").innerHTML = [["ob", "Order block"], ["fvg", "Fair value gaps"], ["structure", "Structure"], ["liquidity", "Liquidity"], ["vwap", "VWAP"], ["trades", "Trades"]].map(([k, l]) => `<button data-l="${k}" class="${LAY[k] ? "on" : ""}">${l}</button>`).join(" ");
+  const indBtns = window.BMLIndicators ? [["ema9", "EMA 9"], ["ema20", "EMA 20"], ["ema50", "EMA 50"], ["ema200", "EMA 200"], ["cpr", "CPR"], ["supertrend", "Supertrend"]] : [];
+  const cockpit = MSYM ? ` <a href="/charts.html?sym=${encodeURIComponent(MSYM)}" style="margin-left:6px;font-size:10.5px;font-weight:700;color:var(--forest);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:3px 7px">Multi-Chart ↗</a>` : "";
+  $("mlay").innerHTML = [["ob", "Order block"], ["fvg", "Fair value gaps"], ["structure", "Structure"], ["liquidity", "Liquidity"], ["vwap", "VWAP"], ...indBtns, ["trades", "Trades"]].map(([k, l]) => `<button data-l="${k}" class="${LAY[k] ? "on" : ""}">${l}</button>`).join(" ") + cockpit;
 }
 $("mtfs").onclick = e => { if (e.target.dataset.tf) { MTF = e.target.dataset.tf; loadChart(); } };
 $("mlay").onclick = e => { const k = e.target.dataset.l; if (k) { LAY[k] = !LAY[k]; bar(); layers(); if (k === "trades") tload(); } };
@@ -800,6 +804,10 @@ function layers() {
   PL.forEach(l => MS.removePriceLine(l)); PL = [];
   const lq = r.liquidity || {};
   if (LAY.liquidity) [["pdh", "PDH", th.amber], ["pdl", "PDL", th.amber], ["or_hi", "Opening range", th.soft], ["or_lo", "", th.soft]].forEach(([k, t, c]) => { if (lq[k] != null) PL.push(MS.createPriceLine({price: lq[k], color: c, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: t})); });
+  if (IND_CLEANUP) { try { IND_CLEANUP(); } catch (e) {} IND_CLEANUP = null; }
+  if (window.BMLIndicators && MC && MS && MD && MD.candles) {
+    IND_CLEANUP = window.BMLIndicators.applyOverlays(MC, MS, MD.candles, LAY, MSYM);
+  }
 }
 function over() {
   const cv = $("mo"), w = $("mcw"), dpr = devicePixelRatio || 1, W = w.clientWidth, Hh = w.clientHeight;

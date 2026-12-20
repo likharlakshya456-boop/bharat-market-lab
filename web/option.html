@@ -111,8 +111,15 @@
   .olab-payoff-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--soft)}
   .olab-save-btn{background:var(--forest);color:var(--on-brand);border:1px solid var(--forest);border-radius:7px;padding:6px 11px;font:700 11.5px var(--sans,Inter,sans-serif);cursor:pointer;transition:background-color 160ms ease}
   .olab-save-btn:hover{background:var(--forest-hover)}
+  .olab-oi-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 15px;margin-bottom:14px;box-shadow:0 1px 2px rgba(8,37,26,.04)}
+  .olab-oi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+  .olab-oi-panel{background:var(--bg);border:1px solid var(--line2);border-radius:9px;padding:10px 12px}
+  .olab-oi-panel h4{margin:0 0 6px;font:700 11px var(--mono,"JetBrains Mono",monospace);letter-spacing:.04em;text-transform:uppercase;color:var(--soft);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .olab-oi-svg{width:100%;height:142px;display:block}
+  .olab-oi-legend{display:flex;gap:12px;flex-wrap:wrap;font:600 10.5px var(--mono,"JetBrains Mono",monospace);color:var(--soft);margin-top:6px}
+  .olab-oi-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
   @media(max-width:960px){
-    .olab-prob-grid{grid-template-columns:1fr}
+    .olab-prob-grid,.olab-oi-grid{grid-template-columns:1fr}
   }
   @media(max-width:760px){
     .olab-scroll-cue{display:flex}
@@ -244,6 +251,32 @@
       <div class="olab-payoff-foot">
         <span id="olab-po-summary">Loads live strikes from the chain above. Paper simulation only.</span>
         <button type="button" class="olab-save-btn" id="olab-po-save">Save to Paper Trades</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="olab-oi-card" id="olab-intraday-oi" aria-label="Intraday OI and ATM Straddle Tracker">
+    <div class="olab-prob-head">
+      <h3>Intraday OI Addition &amp; ATM Straddle Decay (3m Snapshots)</h3>
+      <span id="olab-oi-badge" class="olab-prob-tag">Loading series…</span>
+    </div>
+    <div id="olab-oi-note" class="olab-pm-s" style="margin-bottom:6px;">3-minute live snapshots during open NSE hours (09:15–15:30 IST).</div>
+    <div class="olab-oi-grid">
+      <div class="olab-oi-panel">
+        <h4><span>Call vs Put OI Addition</span><span id="olab-oi-pcr-trend">PCR —</span></h4>
+        <svg id="olab-oi-svg" class="olab-oi-svg" viewBox="0 0 420 142" role="img" aria-label="Intraday Call vs Put OI addition chart"></svg>
+        <div class="olab-oi-legend">
+          <span><i class="olab-oi-dot" style="background:#146C43"></i>Put OI Add: <b id="olab-oi-pe-add" style="color:var(--ink)">—</b></span>
+          <span><i class="olab-oi-dot" style="background:#B4232C"></i>Call OI Add: <b id="olab-oi-ce-add" style="color:var(--ink)">—</b></span>
+        </div>
+      </div>
+      <div class="olab-oi-panel">
+        <h4><span>ATM Straddle Price &amp; Decay</span><span id="olab-str-chg">—</span></h4>
+        <svg id="olab-str-svg" class="olab-oi-svg" viewBox="0 0 420 142" role="img" aria-label="Intraday ATM Straddle price curve"></svg>
+        <div class="olab-oi-legend">
+          <span><i class="olab-oi-dot" style="background:#0B4D38"></i>Straddle: <b id="olab-str-last" style="color:var(--ink)">—</b></span>
+          <span>Open Snap: <b id="olab-str-first" style="color:var(--ink)">—</b></span>
+        </div>
       </div>
     </div>
   </section>
