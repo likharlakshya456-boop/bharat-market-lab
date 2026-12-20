@@ -114,17 +114,26 @@ class TestOptionChainHelpers(unittest.TestCase):
         self.assertEqual(raw, "15-12-2026")
 
 
+def _nse_unavailable(url, timeout=15):
+    raise RuntimeError("NSE disabled in this test; exercise the Upstox fallback")
+
+
 class TestOptionChainFetch(unittest.TestCase):
     def setUp(self):
         OC._cache.clear()
         OC._expiry_cache.clear()
+        OC._nse_expiry_cache.clear()
         self.real = OC._get_json
+        self.real_nse = OC._get_nse_json
         OC._get_json = fake_get
+        OC._get_nse_json = _nse_unavailable
 
     def tearDown(self):
         OC._get_json = self.real
+        OC._get_nse_json = self.real_nse
         OC._cache.clear()
         OC._expiry_cache.clear()
+        OC._nse_expiry_cache.clear()
 
     def test_chain_math(self):
         d = OC.fetch("NIFTY", strikes_around=2, expiry="15-12-2026")
@@ -237,12 +246,17 @@ class TestOptionChainAccuracy(unittest.TestCase):
     def setUp(self):
         OC._cache.clear()
         OC._expiry_cache.clear()
+        OC._nse_expiry_cache.clear()
         self.real = OC._get_json
+        self.real_nse = OC._get_nse_json
+        OC._get_nse_json = _nse_unavailable
 
     def tearDown(self):
         OC._get_json = self.real
+        OC._get_nse_json = self.real_nse
         OC._cache.clear()
         OC._expiry_cache.clear()
+        OC._nse_expiry_cache.clear()
 
     def _fetch(self, **fake_kw):
         chain = fake_kw.pop("chain", _spec_map(REAL_SPEC))
@@ -497,6 +511,140 @@ class TestOptionChainAccuracy(unittest.TestCase):
         self.assertGreaterEqual(meta["snapshot_age_sec"], 14)
         self.assertLess(meta["snapshot_age_sec"], 30)
         self.assertEqual(meta["expiry"], "15-12-2026")
+
+
+NSE_STRIKES = [
+    # strike, ce_ltp, ce_oi, ce_chg, ce_iv, pe_ltp, pe_oi, pe_chg, pe_iv
+    (25600, 160.0, 1000, 25, 13.5, 55.0, 1800, -40, 16.0),
+    (25700, 110.0, 1500, 50, 13.0, 95.0, 1400, 10, 15.5),
+    (25750, 80.0, 2000, 75, 0.0, 130.0, 1600, 30, 15.0),
+    (25800, 55.0, 2400, -20, 14.2, 180.0, 1200, 15, 16.5),
+    (25900, 25.0, 900, 10, 14.8, 290.0, 600, -5, 17.0),
+]
+
+
+def _nse_side(ltp, oi, chg, iv, vol=1000):
+    return {"lastPrice": ltp, "openInterest": oi, "changeinOpenInterest": chg,
+            "impliedVolatility": iv, "totalTradedVolume": vol}
+
+
+def make_fake_nse(rows=None, *, spot=25728.55, prev=25660.25, totals=(10000, 9000),
+                  expiries=("22-Dec-2026", "29-Dec-2026"), capture=None):
+    def fake(url, timeout=15):
+        if capture is not None:
+            capture.append(url)
+        if "option-chain-contract-info" in url:
+            return {"expiryDates": list(expiries)}
+        if "option-chain-v3" in url:
+            ts = (datetime.now(OC.M.IST) - timedelta(minutes=30)).strftime("%d-%b-%Y %H:%M:%S")
+            data = []
+            for strike, ce_ltp, ce_oi, ce_chg, ce_iv, pe_ltp, pe_oi, pe_chg, pe_iv in (rows or NSE_STRIKES):
+                data.append({
+                    "strikePrice": strike,
+                    "CE": _nse_side(ce_ltp, ce_oi, ce_chg, ce_iv),
+                    "PE": _nse_side(pe_ltp, pe_oi, pe_chg, pe_iv),
+                })
+            filtered = {}
+            if totals is not None:
+                filtered = {"CE": {"totOI": totals[0]}, "PE": {"totOI": totals[1]}}
+            return {"records": {"data": data, "timestamp": ts, "underlyingValue": spot},
+                    "filtered": filtered}
+        raise AssertionError("unexpected NSE URL: " + url)
+    return fake
+
+
+class TestOptionChainNsePrimary(unittest.TestCase):
+    """NSE's official chain is primary for NSE indices; Upstox stays for BSE."""
+
+    def setUp(self):
+        OC._cache.clear()
+        OC._expiry_cache.clear()
+        OC._nse_expiry_cache.clear()
+        self.real_nse = OC._get_nse_json
+        self.real_ux = OC._get_json
+        self.q = mock.patch.object(OC.NSE, "quote",
+                                   return_value={"last": 25728.55, "prev": 25660.25})
+        self.vix = mock.patch.object(OC.NSE, "india_vix", return_value=13.39)
+        self.q.start()
+        self.vix.start()
+
+    def tearDown(self):
+        self.q.stop()
+        self.vix.stop()
+        OC._get_nse_json = self.real_nse
+        OC._get_json = self.real_ux
+        OC._cache.clear()
+        OC._expiry_cache.clear()
+        OC._nse_expiry_cache.clear()
+
+    def test_nse_chain_is_used_with_its_own_metadata(self):
+        urls = []
+        OC._get_nse_json = make_fake_nse(capture=urls)
+        with mock.patch.object(OC.M, "market_status", return_value="closed"):
+            d = OC.fetch("NIFTY", strikes_around=2)
+        self.assertNotIn("error", d)
+        self.assertEqual(d["source"], "nse")
+        self.assertEqual(d["spot"], 25728.55)
+        self.assertEqual(d["prev_close"], 25660.25)
+        self.assertEqual(d["change"], 68.3)
+        self.assertEqual(d["pct"], 0.2662)
+        self.assertEqual(d["pcr"], 0.9)
+        self.assertEqual(d["pcr_scope"], "provider_full_chain")
+        self.assertEqual(d["total_ce_oi"], 10000)
+        self.assertEqual(d["total_pe_oi"], 9000)
+        self.assertEqual(d["support"], 25600)
+        self.assertEqual(d["resistance"], 25800)
+        self.assertEqual(d["expiry"], "22-12-2026")
+        self.assertEqual(d["expiry_iso"], "2026-12-22")
+        self.assertEqual(d["snapshot_status"], "closed")
+        self.assertEqual(d["snapshot_freshness_basis"], "source_time")
+        self.assertEqual(d["spot_status"], "closed")
+        self.assertEqual(d["spot_source"], "nse_option_chain")
+        self.assertEqual(d["india_vix"], 13.39)
+        self.assertEqual(d["strike_rows_total"], 5)
+        self.assertEqual(d["atm"], 25750)
+        self.assertEqual([r["strike"] for r in d["chain"]], [25600, 25700, 25750, 25800, 25900])
+        row = next(r for r in d["chain"] if r["strike"] == 25750)
+        self.assertEqual(row["ce_chg_oi"], 75)
+        self.assertEqual(row["pe_chg_oi"], 30)
+        self.assertIsNone(row["ce_iv"])               # 0 IV stays None + flagged
+        self.assertTrue(row["ce_iv_invalid"])
+        self.assertFalse(row["ce_below_intrinsic"])   # 80 > intrinsic 21.45
+
+    def test_nse_below_intrinsic_row_is_flagged(self):
+        rows = [(25600, 100.0, 1000, 0, 13.5, 55.0, 1800, 0, 16.0)]
+        OC._get_nse_json = make_fake_nse(rows=rows, totals=(1000, 1800))
+        with mock.patch.object(OC.M, "market_status", return_value="closed"):
+            d = OC.fetch("NIFTY", strikes_around=2)
+        self.assertNotIn("error", d)
+        ce = d["chain"][0]
+        self.assertEqual(ce["ce_intrinsic"], 128.55)
+        self.assertTrue(ce["ce_below_intrinsic"])
+        self.assertEqual(ce["ce_ltp"], 100.0)
+        self.assertEqual(d["flags"]["below_intrinsic_rows"], 1)
+
+    def test_nse_pcr_falls_back_to_rows_without_provider_totals(self):
+        OC._get_nse_json = make_fake_nse(totals=None)
+        with mock.patch.object(OC.M, "market_status", return_value="closed"):
+            d = OC.fetch("NIFTY", strikes_around=2)
+        self.assertEqual(d["pcr_scope"], "sum_of_strike_map_rows")
+        self.assertEqual(d["total_ce_oi"], sum(r[2] for r in NSE_STRIKES))
+        self.assertEqual(d["total_pe_oi"], sum(r[6] for r in NSE_STRIKES))
+
+    def test_nse_failure_falls_back_to_upstox(self):
+        OC._get_nse_json = _nse_unavailable
+        OC._get_json = fake_get
+        with mock.patch.object(OC.M, "market_status", return_value="closed"):
+            d = OC.fetch("NIFTY", expiry="22-12-2026")
+        self.assertNotIn("error", d)
+        self.assertEqual(d["source"], "upstox")
+
+    def test_expiries_use_nse_for_nse_indices(self):
+        OC._get_nse_json = make_fake_nse()
+        d = OC.expiries("NIFTY")
+        self.assertEqual(d["source"], "nse")
+        self.assertEqual(d["expiries"], ["22-12-2026", "29-12-2026"])
+        self.assertEqual(d["expiries_iso"], ["2026-12-22", "2026-12-29"])
 
 
 if __name__ == "__main__":

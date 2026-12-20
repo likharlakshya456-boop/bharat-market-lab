@@ -93,14 +93,22 @@ def _vwap_ok(df, side):
     return (close > vwap) if side == "LONG" else (close < vwap)
 
 
+def bars_are_stale(last_day, expected_day):
+    """Error text when the newest bar predates the latest trading session."""
+    if last_day < expected_day:
+        return f"stale bars (last {last_day}, expected {expected_day})"
+    return None
+
+
 def evaluate(sym, entry, capital=100000.0, risk_pct=0.5):
     """Return setup dicts for every side that signalled on the last closed bar."""
     df, err = _bars(sym)
     if df is None:
         return [], err
     last_day = df.index[-1].date()
-    if last_day != M.now_ist().date() and M.market_status() != "open":
-        return [], f"stale bars (last {last_day})"
+    stale = bars_are_stale(last_day, M.last_trading_day())
+    if stale:
+        return [], stale
     try:
         f = LF.build(df, None, 5, None, 1)
         fm = LF.build(LF.mirror(df), None, 5, None, -1)

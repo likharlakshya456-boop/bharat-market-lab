@@ -171,7 +171,17 @@ def _session_from_meta(meta: dict, now: float | None = None) -> str:
         # close, not a live quote. Treating it as closed keeps it usable for a
         # few days without calling it live.
         return "closed"
+    try:
+        live_ts = int(meta.get("regularMarketTime") or 0)
+    except (TypeError, ValueError):
+        live_ts = 0
     if now <= end:
+        # Some Yahoo periods (notably futures over the weekend) span a window
+        # in which the provider has not printed a single trade yet. A last
+        # print older than the period start is the previous session's close,
+        # not a live tick from this one.
+        if live_ts and live_ts < start:
+            return "closed"
         return "open"
     # The regular period has ended. If the last provider print belongs to that
     # session (it is at/after the period start), this is today's official close
@@ -179,10 +189,6 @@ def _session_from_meta(meta: dict, now: float | None = None) -> str:
     # period (e.g. Yahoo never updated for today's session), do not dress up an
     # old quote as a close: leave it unknown so the freshness contract can mark
     # it stale.
-    try:
-        live_ts = int(meta.get("regularMarketTime") or 0)
-    except (TypeError, ValueError):
-        live_ts = 0
     if live_ts >= start:
         return "closed"
     return "unknown"

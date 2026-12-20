@@ -229,7 +229,7 @@ function lineChart(el, title, sub, ch, labels) {
   const all = [...ch.a, ...(ch.b || [])].filter(x => x != null), lo = Math.min(...all), hi = Math.max(...all);
   const X = i => L + i / (ch.dates.length - 1) * (R - L), Y = v => T + (hi - v) / ((hi - lo) || 1) * (B - T);
   const pts = arr => arr.map((v, i) => v == null ? null : `${X(i)},${Y(v)}`).filter(Boolean).join(" ");
-  let g = `<line x1="${L}" x2="${R}" y1="${Y(100)}" y2="${Y(100)}" stroke="var(--ink)18" stroke-dasharray="3 4"/>`;
+  let g = `<line x1="${L}" x2="${R}" y1="${Y(100)}" y2="${Y(100)}" stroke="var(--ink)" stroke-opacity=".1" stroke-dasharray="3 4"/>`;
   if (ch.b) {
     const poly = ch.a.map((v, i) => `${X(i)},${Y(v)}`).concat(ch.b.map((v, i) => `${X(i)},${Y(v)}`).reverse()).join(" ");
     g += `<polygon points="${poly}" fill="${ch.a.at(-1) >= ch.b.at(-1) ? "rgba(34,160,90,.13)" : "rgba(220,38,69,.13)"}"/>`;
@@ -239,9 +239,9 @@ function lineChart(el, title, sub, ch, labels) {
   g += `<text x="${R + 4}" y="${Y(ch.a.at(-1)) + 4}" font-size="10" font-weight="700" fill="${ch.b ? "var(--forest)" : "var(--muted)"}">${ch.a.at(-1).toFixed(1)}</text>`;
   if (ch.b) g += `<text x="${R + 4}" y="${Y(ch.b.at(-1)) + (Math.abs(Y(ch.b.at(-1)) - Y(ch.a.at(-1))) < 10 ? 14 : 4)}" font-size="10" fill="var(--soft)">${ch.b.at(-1).toFixed(1)}</text>`;
   const months = {}; ch.dates.forEach((d, i) => { const m = d.slice(0, 7); if (!(m in months)) months[m] = i; });
-  Object.entries(months).forEach(([m, i]) => { if (i > 0) g += `<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${B}" stroke="var(--ink)10"/>`; g += `<text x="${X(i) + 2}" y="${H - 2}" font-size="10" fill="var(--soft)">${new Date(m + "-01").toLocaleDateString("en-IN", {month: "short"})}</text>`; });
+  Object.entries(months).forEach(([m, i]) => { if (i > 0) g += `<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${B}" stroke="var(--ink)" stroke-opacity=".06"/>`; g += `<text x="${X(i) + 2}" y="${H - 2}" font-size="10" fill="var(--soft)">${new Date(m + "-01").toLocaleDateString("en-IN", {month: "short"})}</text>`; });
   Object.entries(ch.pins || {}).forEach(([d, ps]) => { const i = ch.dates.indexOf(d); if (i < 0) return;
-    const y0 = Y(ch.a[i]); g += `<line x1="${X(i)}" x2="${X(i)}" y1="${8}" y2="${y0}" stroke="var(--ink)22" stroke-dasharray="2 2"/><circle cx="${X(i)}" cy="${y0}" r="2.5" fill="var(--muted)"/>`;
+    const y0 = Y(ch.a[i]); g += `<line x1="${X(i)}" x2="${X(i)}" y1="${8}" y2="${y0}" stroke="var(--ink)" stroke-opacity=".14" stroke-dasharray="2 2"/><circle cx="${X(i)}" cy="${y0}" r="2.5" fill="var(--muted)"/>`;
     ps.slice(0, 3).forEach((p, j) => { const c = p.tag === "R" ? "var(--forest)" : p.tag === "P" ? "var(--amber)" : "var(--muted)";
       g += `<g class="pin" data-t="${esc(p.title)}" data-s="${esc(p.source)}" data-l="${esc(p.link)}"><circle cx="${X(i)}" cy="${8 + j * 12}" r="6" fill="var(--panel)" stroke="${c}" stroke-width="1.3"/><text x="${X(i)}" y="${11 + j * 12}" font-size="7.5" font-weight="800" fill="${c}" text-anchor="middle">${p.tag}</text></g>`; });
     if (ps.length > 3) g += `<text x="${X(i)}" y="${8 + 3 * 12 + 3}" font-size="8" fill="var(--soft)" text-anchor="middle">+${ps.length - 3}</text>`; });
@@ -260,7 +260,7 @@ function sector(fresh) {
   const hasCards = d.news.length > 0, minX = hasCards ? 285 : 30;
   let svg = `<defs><radialGradient id="halo"><stop offset="0" stop-color="${d.ix.pct >= 0 ? "var(--green)" : "var(--red)"}" stop-opacity=".16"/><stop offset="1" stop-color="var(--panel)" stop-opacity="0"/></radialGradient></defs>
     <circle cx="${cx}" cy="${cy}" r="${RG * 1.5}" fill="url(#halo)"/>`;
-  [.55, .9, 1.25].forEach(k => svg += `<circle cx="${cx}" cy="${cy}" r="${RG * k}" fill="none" stroke="var(--ink)09"/>`);
+  [.55, .9, 1.25].forEach(k => svg += `<circle cx="${cx}" cy="${cy}" r="${RG * k}" fill="none" stroke="var(--ink)" stroke-opacity=".04"/>`);
   let nodes = "";
   const up = d.ix.pct >= 0, hubC = up ? "var(--green)" : "var(--red)";
   // first place every group and stock, then push apart anything that overlaps, then draw
@@ -310,7 +310,7 @@ function sector(fresh) {
   });
   nodes += `<g class="hub"><circle cx="${cx}" cy="${cy}" r="48" fill="${hubC}" stroke="var(--panel)" stroke-width="4"/><circle cx="${cx}" cy="${cy}" r="54" fill="none" stroke="${hubC}" stroke-opacity=".3" stroke-dasharray="3 4"/>
     <text x="${cx}" y="${cy - 6}" font-size="${d.name.length > 10 ? 14 : 19}" font-weight="800" fill="var(--panel)" text-anchor="middle">${esc(d.name)}</text>
-    <text x="${cx}" y="${cy + 12}" font-size="13" font-weight="700" fill="var(--panel)" text-anchor="middle" data-k="hub:${esc(d.name)}" data-v="${d.ix.pct}">${pc(d.ix.pct)}</text><text x="${cx}" y="${cy + 26}" font-size="8.5" font-weight="700" fill="var(--panel-2)cc" text-anchor="middle" letter-spacing=".8">INDEX · TODAY</text></g>`;
+    <text x="${cx}" y="${cy + 12}" font-size="13" font-weight="700" fill="var(--panel)" text-anchor="middle" data-k="hub:${esc(d.name)}" data-v="${d.ix.pct}">${pc(d.ix.pct)}</text><text x="${cx}" y="${cy + 26}" font-size="8.5" font-weight="700" fill="var(--panel-2)" fill-opacity=".8" text-anchor="middle" letter-spacing=".8">INDEX · TODAY</text></g>`;
   const news = d.news.filter(h => h.tag !== "POLICY").slice(0, 3), pol = d.news.filter(h => h.tag === "POLICY").slice(0, 2);
   const card = items => items.map(h => `<div class="fn"><span class="tg ${h.tag[0]}">${h.tag}</span> <span class="muted" style="font-size:11px">${new Date(h.time).toLocaleDateString("en-IN", {timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short"})}</span>
     <div class="t"><a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.title)}</a></div><div class="muted" style="font-size:11px;display:flex;justify-content:space-between"><span>${esc(h.source)}</span>${h.since != null ? `<span>${esc(d.name)} since <b class="${cls(h.since)}">${pc(h.since)}</b></span>` : ""}</div></div>`).join("");
@@ -367,7 +367,7 @@ function stock(fresh) {
   v.innerHTML = `<div class="vt"><b>${esc(d.sym)} · up close</b><div>${esc(d.cls.basic || "")} · ${esc(d.sector ? d.sector.name : d.cls.sector || "")} · everything about this one stock</div></div>
     <button class="close" onclick="${d.sector ? `go('sector','${esc(d.sector.name)}')` : "go('horizon')"}">✕</button>
     <svg width="100%" height="100%" class="fade-in" id="stsvg">
-      ${[90, 140, 200, 270].map(k => `<circle cx="${cx}" cy="${cy}" r="${k}" fill="none" stroke="var(--ink)08"/>`).join("")}
+      ${[90, 140, 200, 270].map(k => `<circle cx="${cx}" cy="${cy}" r="${k}" fill="none" stroke="var(--ink)" stroke-opacity=".04"/>`).join("")}
       ${[[260, 150], [260, 330], [260, 470], [W - 260, 140], [W - 260, 330], [W - 260, 450]].map(([x, y], i) => `<path d="M${cx} ${cy} C ${(cx + x) / 2} ${cy}, ${(cx + x) / 2} ${y}, ${x} ${y}" fill="none" stroke="var(--soft)" stroke-width="1"/><path d="M${cx} ${cy} C ${(cx + x) / 2} ${cy}, ${(cx + x) / 2} ${y}, ${x} ${y}" fill="none" stroke="var(--forest)" stroke-width="2" class="flow" style="animation-duration:${2 + i * .3}s" opacity=".7"/>`).join("")}
       <g class="hub"><circle cx="${cx}" cy="${cy}" r="58" fill="${c}" stroke="var(--panel)" stroke-width="5"/>
       ${below != null ? `<circle cx="${cx}" cy="${cy}" r="66" fill="none" stroke="var(--forest)" stroke-width="3" stroke-dasharray="${2 * Math.PI * 66 * Math.max(.02, 1 - below / 100)} 999" transform="rotate(-90 ${cx} ${cy})"/>` : ""}
@@ -473,7 +473,7 @@ route();
 // ---------- chart pop-up ----------
 let MC, MS, MV, MD = null, MTF = "5m", MSYM = null, MQ = null;
 const LAY = {ob: true, fvg: true, structure: true, liquidity: true, vwap: true};
-function openChart(sym) { MSYM = sym; MTF = isIdx(sym) ? "5m" : "1d"; $("modal").style.display = "flex"; mload(); clearInterval(MQ); MQ = setInterval(mlive, 3000); }
+function openChart(sym) { MSYM = sym; MTF = isIdx(sym) ? "5m" : "1d"; $("modal").style.display = "flex"; mload(); clearInterval(MQ); MQ = setInterval(mlive, 1000); }
 function mclose() { $("modal").style.display = "none"; clearInterval(MQ); }
 $("mx").onclick = mclose; $("modal").onclick = e => { if (e.target.id === "modal") mclose(); }; addEventListener("keydown", e => { if (e.key === "Escape") mclose(); });
 function mbar() {
@@ -482,26 +482,56 @@ function mbar() {
 }
 $("mtfs").onclick = e => { if (e.target.dataset.tf) { MTF = e.target.dataset.tf; mload(); } };
 $("mlay").onclick = e => { const k = e.target.dataset.l; if (k) { LAY[k] = !LAY[k]; mbar(); mlayers(); if (k === "trades") tload(); } };
+function colVal(v, fb) { const c = window.bmlCss ? window.bmlCss(v) : v; return c && !String(c).startsWith("var(") ? c : fb; }
+function chartTheme() {
+  return {
+    panel: colVal("var(--panel)", "#ffffff"),
+    soft: colVal("var(--soft)", "#6b7280"),
+    grid: colVal("var(--chip-bg)", "#f3f4f6"),
+    line: colVal("var(--line)", "#e5e7eb"),
+    green: colVal("var(--green)", "#16a34a"),
+    red: colVal("var(--red)", "#dc2626"),
+    forest: colVal("var(--forest)", "#0b5f44"),
+    amber: colVal("var(--amber)", "#d97706"),
+    ink: colVal("var(--ink)", "#111827")
+  };
+}
+function applyChartTheme() {
+  if (!MC) return;
+  const th = chartTheme();
+  MC.applyOptions({layout: {background: {color: th.panel}, textColor: th.soft}, grid: {vertLines: {color: th.grid}, horzLines: {color: th.grid}}, timeScale: {borderColor: th.line}, rightPriceScale: {borderColor: th.line}});
+  if (MS) MS.applyOptions({upColor: th.green, downColor: th.red, wickUpColor: th.green, wickDownColor: th.red});
+  if (MV) MV.applyOptions({color: th.forest});
+  if (MD) mlayers();
+}
 async function mload() {
   mbar(); $("mname").textContent = MSYM; $("msub").textContent = DATA && DATA.cls ? `${DATA.cls.basic || ""} · ${DATA.sector ? DATA.sector.name : ""}` : "";
   $("mlv").innerHTML = '<div class="muted">Loading…</div>';
-  const d = await (await fetch(`/api/chart?sym=${encodeURIComponent(MSYM)}&tf=${MTF}`)).json();
-  if (d.error) { $("mlv").innerHTML = `<div class="down">${esc(d.error)}</div>`; return; }
-  MD = d;
-  if (!MC) {
-    MC = LightweightCharts.createChart($("mc"), {layout: {background: {color: "var(--panel)"}, textColor: "var(--soft)", fontFamily: "Inter", fontSize: 11}, grid: {vertLines: {color: "var(--chip-bg)"}, horzLines: {color: "var(--chip-bg)"}},
-      timeScale: {timeVisible: true, borderColor: "var(--line)", rightOffset: 6}, rightPriceScale: {borderColor: "var(--line)"}, crosshair: {mode: 0},
-      localization: {timeFormatter: t => new Date(t * 1000).toLocaleString("en-IN", {timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"})}});
-    MS = MC.addCandlestickSeries({upColor: "var(--green)", downColor: "var(--red)", borderVisible: false, wickUpColor: "var(--green)", wickDownColor: "var(--red)"});
-    MV = MC.addLineSeries({color: "var(--forest)", lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false});
-    new ResizeObserver(() => MC.applyOptions({width: $("mc").clientWidth, height: $("mc").clientHeight})).observe($("mc"));
-    requestAnimationFrame(mover);
+  try {
+    const res = await fetch(`/api/chart?sym=${encodeURIComponent(MSYM)}&tf=${MTF}`);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const d = await res.json();
+    if (d.error) { $("mlv").innerHTML = `<div class="down">${esc(d.error)}</div>`; return; }
+    if (!d.candles || !d.candles.length) { $("mlv").innerHTML = '<div class="muted">No candles available for this timeframe.</div>'; return; }
+    MD = d;
+    if (!MC) {
+      const box = $("mc"), th = chartTheme();
+      MC = LightweightCharts.createChart(box, {width: box.clientWidth || 640, height: box.clientHeight || 400, layout: {background: {color: th.panel}, textColor: th.soft, fontFamily: "Inter", fontSize: 11}, grid: {vertLines: {color: th.grid}, horzLines: {color: th.grid}},
+        timeScale: {timeVisible: true, borderColor: th.line, rightOffset: 6}, rightPriceScale: {borderColor: th.line}, crosshair: {mode: 0},
+        localization: {timeFormatter: t => new Date(t * 1000).toLocaleString("en-IN", {timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"})}});
+      MS = MC.addCandlestickSeries({upColor: th.green, downColor: th.red, borderVisible: false, wickUpColor: th.green, wickDownColor: th.red});
+      MV = MC.addLineSeries({color: th.forest, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false});
+      new ResizeObserver(() => { const w = box.clientWidth, h = box.clientHeight; if (w > 0 && h > 0) MC.applyOptions({width: w, height: h}); }).observe(box);
+      requestAnimationFrame(mover);
+    }
+    TR = null; SMK = []; MS.setMarkers([]);
+    MS.setData(d.candles.map(({volume, ...c}) => c));
+    MS.priceScale().applyOptions({autoScale: true}); MC.priceScale("right").applyOptions({autoScale: true});
+    const n = d.candles.length; MC.timeScale().setVisibleLogicalRange({from: Math.max(0, n - ({"1m": 220, "5m": 150, "15m": 130, "60m": 120, "1d": 200}[MTF] || 150)), to: n + 6});
+    mprice(d.ltp, d.prev); mlayers(); mlevels(); tload(); rload();
+  } catch (e) {
+    $("mlv").innerHTML = `<div class="down">Chart unavailable (${esc(e && e.message ? e.message : "error")})</div>`;
   }
-  TR = null; SMK = []; MS.setMarkers([]);
-  MS.setData(d.candles.map(({volume, ...c}) => c));
-  MS.priceScale().applyOptions({autoScale: true}); MC.priceScale("right").applyOptions({autoScale: true});
-  const n = d.candles.length; MC.timeScale().setVisibleLogicalRange({from: Math.max(0, n - ({"1m": 220, "5m": 150, "15m": 130, "60m": 120, "1d": 200}[MTF])), to: n + 6});
-  mprice(d.ltp, d.prev); mlayers(); mlevels(); tload(); rload();
 }
 function mprice(l, p) { if (l == null) return; const c = p ? (l / p - 1) * 100 : null; $("mprice").innerHTML = `${rs(l)} <span class="${cls(c)}">${pc(c)}</span>`; }
 window.addEventListener("rt", e => { const k = e.detail[MSYM]; if (k && MSYM && $("modal").style.display === "flex") mlive({ltp: k.ltp}); });
@@ -518,22 +548,22 @@ async function mlive(given) {
 }
 let PL = [];
 function mlayers() {
-  const r = MD.read || {}, ch = r.chart || {};
+  const r = MD.read || {}, ch = r.chart || {}, th = chartTheme();
   MV.setData(LAY.vwap ? (ch.vwap || []) : []);
-  SMK = (LAY.structure ? (ch.events || []).map(e => ({time: e.time, position: e.dir === "bull" ? "belowBar" : "aboveBar", color: e.dir === "bull" ? "var(--green)" : "var(--red)", shape: e.dir === "bull" ? "arrowUp" : "arrowDown", text: e.type})) : []); tmarks();
+  SMK = (LAY.structure ? (ch.events || []).map(e => ({time: e.time, position: e.dir === "bull" ? "belowBar" : "aboveBar", color: e.dir === "bull" ? th.green : th.red, shape: e.dir === "bull" ? "arrowUp" : "arrowDown", text: e.type})) : []); tmarks();
   PL.forEach(l => MS.removePriceLine(l)); PL = [];
   const lq = r.liquidity || {};
-  if (LAY.liquidity) [["pdh", "PDH", "var(--amber)"], ["pdl", "PDL", "var(--amber)"], ["or_hi", "Opening range", "var(--soft)"], ["or_lo", "", "var(--soft)"]].forEach(([k, t, c]) => { if (lq[k] != null) PL.push(MS.createPriceLine({price: lq[k], color: c, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: t})); });
+  if (LAY.liquidity) [["pdh", "PDH", th.amber], ["pdl", "PDL", th.amber], ["or_hi", "Opening range", th.soft], ["or_lo", "", th.soft]].forEach(([k, t, c]) => { if (lq[k] != null) PL.push(MS.createPriceLine({price: lq[k], color: c, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: t})); });
 }
 function mover() {
   const cv = $("mo"), w = $("mcw"), dpr = devicePixelRatio || 1, W = w.clientWidth, H = w.clientHeight;
   if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; }
   const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-  if (MD && $("modal").style.display === "flex") { const ch = (MD.read || {}).chart || {}, pw = MC.timeScale().width();
+  if (MC && MS && MD && $("modal").style.display === "flex") { const ch = (MD.read || {}).chart || {}, pw = MC.timeScale().width(), th = chartTheme();
     x.save(); x.beginPath(); x.rect(0, 0, pw, H - 26); x.clip();
     const zone = (z, f, s, lab) => { let a = MC.timeScale().timeToCoordinate(z.time); if (a == null) a = 0; const y1 = MS.priceToCoordinate(z.hi), y2 = MS.priceToCoordinate(z.lo); if (y1 == null || y2 == null) return; x.fillStyle = f; x.fillRect(a, y1, pw - a, y2 - y1); x.strokeStyle = s; x.strokeRect(a + .5, y1 + .5, pw - a, y2 - y1); x.fillStyle = s; x.font = "600 10px Inter"; x.fillText(lab, Math.max(4, a + 4), y1 - 3); };
-    if (LAY.ob) (ch.obs || []).forEach(z => zone(z, z.dir > 0 ? "rgba(34,160,90,.14)" : "rgba(220,38,69,.14)", z.dir > 0 ? "var(--green)" : "var(--red)", `Order Block ${z.lo}–${z.hi}`));
-    if (LAY.fvg) (ch.fvgs || []).forEach(z => zone(z, "rgba(124,92,230,.14)", "var(--ink)", `FVG ${z.lo}–${z.hi} · ${z.status}`));
+    if (LAY.ob) (ch.obs || []).forEach(z => zone(z, z.dir > 0 ? "rgba(34,160,90,.14)" : "rgba(220,38,69,.14)", z.dir > 0 ? th.green : th.red, `Order Block ${z.lo}–${z.hi}`));
+    if (LAY.fvg) (ch.fvgs || []).forEach(z => zone(z, "rgba(124,92,230,.14)", th.ink, `FVG ${z.lo}–${z.hi} · ${z.status}`));
     tdraw(x, pw);
     x.restore(); }
   requestAnimationFrame(mover);
@@ -605,10 +635,10 @@ PollGuard.register("sector-trades", 60000, function () {
 });
 function tmarks() {
   if (!MS || !MD) return;
-  const have = new Set(MD.candles.map(c => c.time)), m = SMK.filter(k => have.has(k.time));
+  const th = chartTheme(), have = new Set(MD.candles.map(c => c.time)), m = SMK.filter(k => have.has(k.time));
   if (LAY.trades && TR && TR.trades && TR.sym === MSYM) TR.trades.forEach(t => {
-    if (have.has(t.t_in)) m.push({time: t.t_in, position: t.side > 0 ? "belowBar" : "aboveBar", color: "var(--forest)", shape: t.side > 0 ? "arrowUp" : "arrowDown", text: t.side > 0 ? "BUY" : "SELL"});
-    if (t.status === "CLOSED" && have.has(t.t_out)) m.push({time: t.t_out, position: t.side > 0 ? "aboveBar" : "belowBar", color: t.R > 0 ? "var(--green)" : "var(--red)", shape: "circle", text: (t.R > 0 ? "+" : "") + t.R + "R"});
+    if (have.has(t.t_in)) m.push({time: t.t_in, position: t.side > 0 ? "belowBar" : "aboveBar", color: th.forest, shape: t.side > 0 ? "arrowUp" : "arrowDown", text: t.side > 0 ? "BUY" : "SELL"});
+    if (t.status === "CLOSED" && have.has(t.t_out)) m.push({time: t.t_out, position: t.side > 0 ? "aboveBar" : "belowBar", color: t.R > 0 ? th.green : th.red, shape: "circle", text: (t.R > 0 ? "+" : "") + t.R + "R"});
   });
   m.sort((a, b) => a.time - b.time);
   MS.setMarkers(m);
@@ -794,4 +824,5 @@ function rdraw() {
 }
 
 window.go = go;     // links in the panels call it from their HTML
+window.addEventListener("bml-themechange", () => { applyChartTheme(); });
 };

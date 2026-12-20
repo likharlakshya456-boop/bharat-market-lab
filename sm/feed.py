@@ -814,7 +814,7 @@ def quote(sym):
     try:
         k = UX.key_for(sym)
         if k:
-            q = UX.quote(k, ttl=3)
+            q = UX.quote(k, ttl=1)
             if q:
                 ft = q.get("fetch_time") or q.get("time") or now
                 return _quote_envelope(
@@ -878,9 +878,14 @@ def candles(sym, tf="5m"):
 
 
 def chart(sym, tf="5m"):
+    if tf not in ("1m", "5m", "15m", "60m", "1d"):
+        tf = "5m"
     rng = {"1m": "5d", "5m": "1mo", "15m": "60d", "60m": "2y", "1d": "5y"}[tf]
     y = INDICES.get(sym, sym if sym.startswith("^") else sym + ".NS")
-    d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={rng}")["chart"]["result"][0]
+    try:
+        d = M.get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(y)}?interval={tf}&range={rng}")["chart"]["result"][0]
+    except Exception as e:
+        return {"sym": sym, "tf": tf, "error": f"chart data unavailable: {type(e).__name__}: {str(e)[:100]}"}
     o = d["indicators"]["quote"][0]
     df = pd.DataFrame({k: o[k] for k in ("open", "high", "low", "close", "volume")},
                       index=pd.to_datetime(d["timestamp"], unit="s", utc=True)).dropna(subset=["open", "high", "low", "close"])

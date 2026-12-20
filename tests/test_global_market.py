@@ -104,6 +104,15 @@ class TestSessionInference(unittest.TestCase):
                 "regularMarketTime": 900}
         self.assertEqual(GM._session_from_meta(meta, now=2500), "unknown")
 
+    def test_inside_period_with_only_previous_session_print_is_closed(self):
+        # Yahoo sometimes exposes a period that spans a weekend/holiday with
+        # no live print yet; the last print predates the period start.
+        meta = {"currentTradingPeriod": {"regular": {"start": 1000, "end": 2000}},
+                "regularMarketTime": 900}
+        self.assertEqual(GM._session_from_meta(meta, now=1500), "closed")
+        self.assertEqual(GM._session_from_meta(
+            {**meta, "regularMarketTime": 1200}, now=1500), "open")
+
     def test_missing_or_bad_period_is_unknown(self):
         self.assertEqual(GM._session_from_meta({}, now=100), "unknown")
         self.assertEqual(GM._session_from_meta(

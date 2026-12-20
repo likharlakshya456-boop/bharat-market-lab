@@ -79,15 +79,37 @@ img{max-width:100%;display:block;height:auto}
 .mobile-nav a[aria-current="page"]{border-color:var(--forest-200);background:var(--forest-100);color:var(--forest-ink)}
 
 /* ---------- hero ---------- */
-.hero{position:relative;overflow:hidden;padding:66px 0 0;background:
-  radial-gradient(900px 420px at 88% -12%, rgba(11,95,68,.12), transparent 62%),
-  radial-gradient(760px 440px at -8% 112%, rgba(168,23,42,.06), transparent 62%)}
-.hero:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(18,33,26,.055) 1px,transparent 1px);background-size:22px 22px;-webkit-mask-image:radial-gradient(760px 520px at 62% 28%,var(--ink),transparent 76%);mask-image:radial-gradient(760px 520px at 62% 28%,var(--ink),transparent 76%);pointer-events:none}
-.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1.04fr .96fr;align-items:center;gap:50px}
+.hero{position:relative;overflow:hidden;padding:58px 0 0;background:
+  radial-gradient(900px 420px at 88% -12%, rgba(11,95,68,.10), transparent 62%),
+  radial-gradient(760px 440px at -8% 112%, rgba(168,23,42,.05), transparent 62%)}
+.hero:before{content:"";position:absolute;inset:0;background-image:
+  linear-gradient(to right, rgba(18,33,26,.042) 1px, transparent 1px),
+  linear-gradient(to bottom, rgba(18,33,26,.042) 1px, transparent 1px);
+  background-size:36px 36px;
+  -webkit-mask-image:radial-gradient(840px 560px at 60% 34%,var(--ink),transparent 80%);
+  mask-image:radial-gradient(840px 560px at 60% 34%,var(--ink),transparent 80%);pointer-events:none}
+.hero-decor-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.34}
+.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1.02fr .98fr;align-items:start;gap:42px}
+.hero-visual{display:grid;gap:14px;min-width:0}
+.hero-preview{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);cursor:zoom-in;transition:transform var(--dur-fast,180ms) var(--ease-bml,ease),box-shadow var(--dur-fast,180ms) var(--ease-bml,ease),border-color var(--dur-fast,180ms) var(--ease-bml,ease)}
+.hero-preview:hover{transform:translateY(-2px);border-color:var(--forest-200);box-shadow:var(--shadow-lg)}
+.hero-preview-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line2);background:var(--panel-2);font:700 10px var(--mono);color:var(--soft);letter-spacing:.4px}
+.hero-preview-dots{display:inline-flex;gap:5px;align-items:center}
+.hero-preview-dots i{width:7px;height:7px;border-radius:50%;background:var(--line);display:block}
+.hero-preview-tag{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:2px 7px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.hero-preview-img{position:relative;background:var(--chip-bg);aspect-ratio:1600/980;overflow:hidden}
+.hero-preview-img img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.hero-preview-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-top:1px solid var(--line2);background:var(--panel);font:600 11px var(--sans);color:var(--muted)}
+.hero-preview-foot a{color:var(--forest-ink);font-weight:700;text-decoration:none;white-space:nowrap}
+.hero-preview-foot a:hover{text-decoration:underline}
 .kicker{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font:700 10.5px var(--mono);letter-spacing:.7px;color:var(--muted);text-transform:uppercase}
-.kicker i{width:7px;height:7px;border-radius:50%;background:var(--saffron);flex:none;box-shadow:0 0 0 3px rgba(168,23,42,.10)}
+.kicker i{width:7px;height:7px;border-radius:50%;background:var(--soft);flex:none}
 .kicker.live{border-color:var(--green-200);color:var(--green-ink)}
 .kicker.live i{background:var(--green);box-shadow:0 0 0 4px rgba(11,138,75,.10);animation:bml-pulse-dot 1.8s infinite}
+.kicker.warn{border-color:var(--amber-200);background:var(--amber-100);color:var(--amber-ink)}
+.kicker.warn i{background:var(--amber)}
+.kicker.off{border-color:var(--red-200);background:var(--red-100);color:var(--red-ink)}
+.kicker.off i{background:var(--crimson)}
 h1{font:800 clamp(38px,5.2vw,62px)/1.03 var(--sans);letter-spacing:-2.2px;margin:20px 0 0}
 h1 em{font-style:normal;color:var(--crimson)}
 h1 .thin{display:block;font-weight:600;color:var(--muted);letter-spacing:-1.4px}
@@ -136,9 +158,11 @@ h1 .thin{display:block;font-weight:600;color:var(--muted);letter-spacing:-1.4px}
 .board-note b{color:var(--green-ink)}
 
 /* ticker strip */
-.strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel);margin-top:46px}
-.strip .wrap{display:flex;align-items:center;height:44px;overflow:hidden;font:600 11.5px var(--mono);color:var(--soft);white-space:nowrap}
+.strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel);margin-top:42px}
+.strip .wrap{display:flex;align-items:center;gap:12px;height:44px;overflow:hidden;font:600 11.5px var(--mono);color:var(--soft);white-space:nowrap}
 .strip .marquee{flex:1;min-width:0;overflow:hidden}
+.mq-toggle{flex:none;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);border-radius:7px;padding:4px 9px;font:700 10.5px var(--mono);cursor:pointer;transition:border-color var(--dur-fast,180ms) var(--ease-bml,ease),color var(--dur-fast,180ms) var(--ease-bml,ease),background-color var(--dur-fast,180ms) var(--ease-bml,ease)}
+.mq-toggle:hover,.mq-toggle[aria-pressed="true"]{border-color:var(--forest-200);color:var(--forest-ink);background:var(--forest-100)}
 .strip span b{color:var(--ink)}
 .strip span i{font-style:normal;color:var(--green)}
 .strip span.warn i{color:var(--amber-ink)}
@@ -199,19 +223,25 @@ h2 em{font-style:normal;color:var(--green)}
 .tile span em{font-style:normal;color:var(--soft);opacity:.75}
 .tile.up .tp{color:var(--green-ink)}
 .tile.down .tp{color:var(--red-ink)}
+.tile.flat{background-image:repeating-linear-gradient(-45deg,transparent 0 6px,rgba(18,33,26,.028) 6px 12px)!important}
 .tile.flat .tp{color:var(--soft)}
 .heat-foot{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:14px;font:600 10.5px var(--mono);color:var(--soft);letter-spacing:.3px}
 .heat-foot .lg{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid transparent}
-.lg.up{background:rgba(10,138,75,.30);border-color:rgba(10,138,75,.48)}
-.lg.down{background:rgba(217,58,74,.26);border-color:rgba(217,58,74,.42)}
-.lg.flat{background:var(--panel-2);border-color:var(--line)}
+.lg.up{background:rgba(10,138,75,.22);border-color:rgba(10,138,75,.42)}
+.lg.down{background:rgba(217,58,74,.20);border-color:rgba(217,58,74,.38)}
+.lg.flat{background:repeating-linear-gradient(-45deg,var(--panel-2) 0 3px,var(--line2) 3px 6px);border-color:var(--line)}
 .heat-foot .stamp{margin-left:auto;color:var(--soft)}
 .heat-basis{margin:10px 0 0;font-size:11px;line-height:1.55;color:var(--soft)}
-.heat-off{grid-column:1/-1;border:1px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--soft);font-size:13px;line-height:1.6}
+.heat-off{grid-column:1/-1;border:1px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--soft);font-size:13px;line-height:1.6;background:repeating-linear-gradient(-45deg,var(--panel) 0 8px,var(--panel-2) 8px 16px)}
 .heat-off b{color:var(--ink)}
-.tile{font:inherit;text-align:left;width:100%;cursor:pointer}
+.tile{font:inherit;text-align:left;width:100%;cursor:pointer;transition:transform var(--dur-fast,180ms) var(--ease-bml,ease),box-shadow var(--dur-fast,180ms) var(--ease-bml,ease),border-color var(--dur-fast,180ms) var(--ease-bml,ease)}
 .tile:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
-.tile[aria-expanded="true"]{box-shadow:inset 0 0 0 2px var(--forest),0 12px 24px -16px rgba(18,33,26,.42)}
+.tile[aria-expanded="true"]{transform:translateY(-2px);border-color:var(--forest)!important;box-shadow:0 0 0 2px var(--forest),0 14px 26px -16px rgba(8,37,26,.38)}
+.sd-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:5px}
+.sd-title-row h3{margin:0}
+.sd-pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 9px;font:800 11.5px var(--mono);border:1px solid var(--line);background:var(--panel-2);color:var(--muted)}
+.sd-pill.up{background:var(--green-100);border-color:var(--green-200);color:var(--green-ink)}
+.sd-pill.down{background:var(--red-100);border-color:var(--red-200);color:var(--red-ink)}
 .sector-drawer{margin-top:16px;background:var(--panel);border:1px solid var(--forest-200);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
 .sector-drawer[hidden]{display:none!important}
 .sd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
@@ -258,6 +288,34 @@ h2 em{font-style:normal;color:var(--green)}
 .fit-card.good li:before{content:"▸";color:var(--green);font-family:var(--mono);font-weight:700;flex:none}
 .fit-card.bad li:before{content:"—";color:var(--crimson);font-family:var(--mono);font-weight:700;flex:none}
 
+/* cinematic product tour */
+.tour-showcase{margin-top:30px;display:grid;gap:14px}
+.tour-stage{display:grid;grid-template-columns:1.45fr .85fr;gap:22px;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.tour-screen{position:relative;margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--chip-bg);cursor:zoom-in;display:flex;align-items:center;justify-content:center}
+.tour-screen img{width:100%;height:auto;display:block;object-fit:contain;background:var(--chip-bg)}
+.tour-screen .zoom{position:absolute;top:12px;right:12px;background:rgba(8,37,26,.82);color:var(--on-dark);border-radius:7px;font:700 10.5px var(--mono);padding:5px 9px;opacity:.92;transition:opacity var(--dur-fast,180ms) var(--ease-bml,ease)}
+.tour-screen:hover .zoom{opacity:1}
+.tour-info{display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:6px 4px}
+.tour-kicker{display:inline-flex;align-items:center;gap:6px;font:800 10.5px var(--mono);letter-spacing:.9px;text-transform:uppercase;color:var(--forest-ink);background:var(--forest-100);border:1px solid var(--forest-200);border-radius:7px;padding:4px 9px;width:fit-content}
+.tour-info h3{margin:10px 0 0;font:800 24px/1.16 var(--sans);letter-spacing:-.7px;color:var(--ink)}
+.tour-q{margin:10px 0 0;font:700 12.5px var(--mono);color:var(--crimson);letter-spacing:.2px}
+.tour-desc{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.62}
+.tour-stamp{margin:12px 0 0;font:600 11px var(--mono);color:var(--soft)}
+.tour-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.tour-thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tour-thumb{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:8px 10px;cursor:pointer;transition:transform var(--dur-fast,180ms) var(--ease-bml,ease),border-color var(--dur-fast,180ms) var(--ease-bml,ease),background-color var(--dur-fast,180ms) var(--ease-bml,ease),box-shadow var(--dur-fast,180ms) var(--ease-bml,ease)}
+.tour-thumb:hover{transform:translateY(-2px);border-color:var(--forest-200);box-shadow:var(--shadow)}
+.tour-thumb[aria-selected="true"]{border-color:var(--forest);background:var(--forest-100);box-shadow:0 0 0 1px var(--forest)}
+.tour-thumb img{width:54px;height:38px;object-fit:cover;border-radius:6px;border:1px solid var(--line2);flex:none;background:var(--chip-bg)}
+.tour-thumb b{display:block;font:700 12.5px/1.2 var(--sans);color:var(--ink)}
+.tour-thumb span{display:block;font:600 10px var(--mono);color:var(--soft);margin-top:2px;text-transform:uppercase;letter-spacing:.4px}
+.tour-cta-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(135deg,var(--forest-dark),var(--forest-dark) 58%,var(--forest-3));color:var(--on-dark);border-radius:14px;padding:18px 22px;text-decoration:none;transition:transform var(--dur-fast,180ms) var(--ease-bml,ease),box-shadow var(--dur-fast,180ms) var(--ease-bml,ease)}
+.tour-cta-bar:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.tour-cta-bar b{display:block;font:800 18px/1.2 var(--sans);letter-spacing:-.4px}
+.tour-cta-bar span{display:block;font-size:13px;opacity:.85;margin-top:3px}
+.tour-cta-go{font:800 13px var(--mono);padding:8px 14px;border-radius:9px;background:var(--on-dark);color:var(--forest-dark);white-space:nowrap}
+@media(max-width:960px){.tour-stage{grid-template-columns:1fr}.tour-thumbs{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.tour-thumbs{grid-template-columns:1fr}}
 /* gallery */
 .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
 .gcard{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:linear-gradient(180deg,var(--chip-bg),var(--panel));cursor:zoom-in;transition:transform .2s,box-shadow .2s;margin:0}
@@ -481,6 +539,9 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
          depends on the video. -->
     <video id="hero-video" class="hero-video" autoplay muted loop playsinline aria-hidden="true" tabindex="-1" disablepictureinpicture preload="metadata" data-src="/hero-loop.webm" data-poster="/hero-loop-poster.jpg"></video>
     <canvas id="hero-canvas" aria-hidden="true"></canvas>
+    <svg class="hero-decor-svg" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path class="hero-draw-line" pathLength="1" d="M 0 330 C 160 315, 240 245, 390 255 C 530 264, 620 175, 780 185 C 940 195, 1040 125, 1200 108" fill="none" stroke="rgba(11,95,68,.55)" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
     <div class="wrap">
       <div>
         <span class="kicker" id="kicker"><i></i><span id="kicker-txt">Indian market · 09:15–15:30 IST</span></span>
@@ -488,9 +549,9 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
         <p class="lede">One terminal for Nifty, Bank Nifty and Sensex, sector breadth, smart-money structure, option chain, global cues and a paper-trading lab. Built India-first, from public data, on your own machine.</p>
         <div class="cta">
           <a class="btn primary" href="/terminal.html">Open the free terminal <span class="arrow">→</span></a>
-          <a class="btn ghost" href="/tour.html">Guided tour</a>
+          <a class="btn ghost" href="#tour">Explore the screens</a>
         </div>
-        <div class="note"><b>₹</b> Paper-first · optional broker-API live orders off by default · not investment advice</div>
+        <div class="note"><b>₹</b> Paper-first · MANUAL_ONLY by default · optional broker-API live orders off unless enabled · not investment advice</div>
         <div class="srcrow">
           <span>Upstox · NSE · Yahoo</span>
           <span>Public data, labelled</span>
@@ -498,24 +559,45 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
         </div>
       </div>
 
-      <div class="board" id="board" data-tilt aria-label="Index board">
-        <div class="board-top">
-          <div class="l"><span class="state" id="board-state"><i></i>CONNECTING</span><span>Index board</span></div>
-          <span class="clock" id="ist">— IST</span>
+      <div class="hero-visual">
+        <div class="board" id="board" aria-label="Index board">
+          <div class="board-top">
+            <div class="l"><span class="state" id="board-state"><i></i>CONNECTING</span><span>Index board</span></div>
+            <span class="clock" id="ist">— IST</span>
+          </div>
+          <div id="board-rows">
+            <div class="brow off" style="--bi:0"><div class="bname"><b>NIFTY 50</b><span>NSE</span></div><div class="bspark flat"><span class="bml-skeleton" style="width:100%;height:12px;margin-top:11px"></span></div><div class="bnum"><b>—</b><span class="flat">connecting</span></div></div>
+            <div class="brow off" style="--bi:1"><div class="bname"><b>BANK NIFTY</b><span>NSE</span></div><div class="bspark flat"><span class="bml-skeleton" style="width:100%;height:12px;margin-top:11px"></span></div><div class="bnum"><b>—</b><span class="flat">connecting</span></div></div>
+            <div class="brow off" style="--bi:2"><div class="bname"><b>SENSEX</b><span>BSE</span></div><div class="bspark flat"><span class="bml-skeleton" style="width:100%;height:12px;margin-top:11px"></span></div><div class="bnum"><b>—</b><span class="flat">connecting</span></div></div>
+          </div>
+          <div class="board-foot"><span>Watched names <b>≤ 1s</b></span><span id="board-age">fetching…</span></div>
+          <p class="board-note">Colour shows direction only. A down feed says <b>feed offline</b> — no invented sparkline.</p>
         </div>
-        <div id="board-rows">
-          <div class="brow off"><div class="bname"><b>NIFTY 50</b><span>NSE</span></div><div class="bspark flat"></div><div class="bnum"><b>—</b><span class="flat">connecting</span></div></div>
-          <div class="brow off"><div class="bname"><b>BANK NIFTY</b><span>NSE</span></div><div class="bspark flat"></div><div class="bnum"><b>—</b><span class="flat">connecting</span></div></div>
-          <div class="brow off"><div class="bname"><b>SENSEX</b><span>BSE</span></div><div class="bspark flat"></div><div class="bnum"><b>—</b><span class="flat">connecting</span></div></div>
-        </div>
-        <div class="board-foot"><span>Watched names <b>≤ 1s</b></span><span id="board-age">fetching…</span></div>
-        <p class="board-note">Colour shows direction only. A down feed says <b>feed offline</b> — no invented sparkline.</p>
+
+        <figure class="hero-preview" id="heroPreview" role="button" tabindex="0" data-full="/shots/home.jpg" aria-label="Enlarge terminal preview screenshot" style="margin:0">
+          <div class="hero-preview-bar">
+            <span class="hero-preview-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>bharat-market-lab · terminal preview</span>
+            <span class="hero-preview-tag">Captured snapshot</span>
+          </div>
+          <div class="hero-preview-img">
+            <picture style="margin:0">
+              <source srcset="/shots/home-400.avif 400w, /shots/home-800.avif 800w, /shots/home-1600.avif 1600w" type="image/avif">
+              <source srcset="/shots/home-400.webp 400w, /shots/home-800.webp 800w, /shots/home-1600.webp 1600w" type="image/webp">
+              <img src="/shots/home-800.jpg" alt="Bharat Market Lab live terminal preview — indices, sector pulse, option chain and signals" width="1600" height="1120" loading="eager" decoding="async">
+            </picture>
+          </div>
+          <figcaption class="hero-preview-foot">
+            <span>Real terminal screen (captured 16 Dec 2026) · click to enlarge</span>
+            <a href="/terminal.html" onclick="event.stopPropagation()">Open live →</a>
+          </figcaption>
+        </figure>
       </div>
     </div>
 
     <div class="strip">
       <div class="wrap">
-        <div class="marquee">
+        <div class="marquee" id="marqueeStrip">
           <div class="mq-track">
           <span><b>NIFTY 50</b> · <b>BANK NIFTY</b> · <b>SENSEX</b></span>
           <span><b data-count="2400" data-suffix="+">2,400+</b> F&amp;O names</span>
@@ -531,6 +613,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           <span class="warn"><i>●</i> Paper trading · MANUAL_ONLY</span>
         </div>
         </div>
+        <button class="mq-toggle" id="mqToggle" type="button" aria-pressed="false" aria-label="Pause scrolling ticker strip">Pause</button>
       </div>
     </div>
   </section>
@@ -557,7 +640,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
         <div class="sd-head">
           <div>
             <div class="sd-k">Sector preview</div>
-            <h3 id="sdName">Select a sector</h3>
+            <div class="sd-title-row"><h3 id="sdName">Select a sector</h3><span class="sd-pill" id="sdPill" hidden></span></div>
             <p class="sd-meta" id="sdMeta"></p>
           </div>
           <button class="sd-close" id="sdClose" type="button">Close ×</button>
@@ -615,7 +698,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
         <div class="stat rv"><div class="k">Terminal pages</div><div class="v">10</div><div class="s">one light theme, one server</div></div>
         <div class="stat rv"><div class="k">Sectors watched</div><div class="v" id="stat-sectors">—</div><div class="s">live breadth, every cycle</div></div>
         <div class="stat rv"><div class="k">Watched names</div><div class="v">≤ 1s</div><div class="s">indices and open positions</div></div>
-        <div class="stat green rv"><div class="k">Live orders</div><div class="v">Off</div><div class="s">Opt-in broker API, disabled by default</div></div>
+        <div class="stat green rv"><div class="k">Live orders</div><div class="v">Off</div><div class="s">MANUAL_ONLY by default · broker API opt-in</div></div>
       </div>
 
       <div class="grid3">
@@ -685,92 +768,73 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   <section class="block" id="tour" style="padding-top:0">
     <div class="wrap">
       <div class="sec-head rv">
-        <div class="sec-num">03 / THE TOUR</div>
-        <h2>Eight screens. Click any shot <em>to enlarge.</em></h2>
-        <p class="sub">Real screenshots of the running terminal, captured 16 Dec 2026 from the live server — the values shown are that moment's, not current quotes. Not mock-ups.</p>
+        <div class="sec-num">03 / EXPLORE THE LAB</div>
+        <h2>Eight real screens. <em>One clear question each.</em></h2>
+        <p class="sub">Captured 16 Dec 2026 from the running terminal — static demonstration snapshots, not current quotes. Select any screen below or click the preview to inspect full-size.</p>
       </div>
 
-      <div class="gal" id="gal">
-        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/home.jpg">
-          
-<link rel="preload" as="image" imagesrcset="/shots/home-400.avif 400w, /shots/home-800.avif 800w, /shots/home-1600.avif 1600w" imagesizes="(max-width:700px) 92vw, (max-width:1100px) 45vw, 520px" type="image/avif">
-<link rel="preload" as="image" imagesrcset="/shots/home-400.webp 400w, /shots/home-800.webp 800w, /shots/home-1600.webp 1600w" imagesizes="(max-width:700px) 92vw, (max-width:1100px) 45vw, 520px" type="image/webp">
-<picture style="margin:0">
-  <source srcset="/shots/home-400.avif 400w, /shots/home-800.avif 800w, /shots/home-1600.avif 1600w" type="image/avif">
-  <source srcset="/shots/home-400.webp 400w, /shots/home-800.webp 800w, /shots/home-1600.webp 1600w" type="image/webp">
-  <img src="/shots/home-800.jpg" alt="Command Centre — indices, breadth and biggest moves" width="1600" height="1120" style="aspect-ratio:1600/1120" sizes="(max-width:700px) 92vw, (max-width:1100px) 45vw, 520px" loading="eager" decoding="async">
-</picture>
-          <span class="zoom">OPEN</span>
-          <figcaption class="cap"><b>Command centre</b><span>Home</span></figcaption>
-        </figure>
-        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/intraday.jpg">
-          <picture style="margin:0">
-  <source srcset="/shots/intraday-400.avif 400w, /shots/intraday-800.avif 800w, /shots/intraday-1600.avif 1600w" type="image/avif">
-  <source srcset="/shots/intraday-400.webp 400w, /shots/intraday-800.webp 800w, /shots/intraday-1600.webp 1600w" type="image/webp">
-  <img src="/shots/intraday-800.jpg" alt="Intraday Lab — 5-minute sweep and CHoCH setups" width="1600" height="1120" style="aspect-ratio:1600/1120" sizes="(max-width:700px) 92vw, (max-width:1100px) 45vw, 520px" loading="lazy" decoding="async">
-</picture>
-          <span class="zoom">OPEN</span>
-          <figcaption class="cap"><b>Intraday Lab</b><span>5-min structure</span></figcaption>
-        </figure>
-        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/option.jpg">
-          <picture style="margin:0">
-  <source srcset="/shots/option-400.avif 400w, /shots/option-800.avif 800w, /shots/option-1600.avif 1600w" type="image/avif">
-  <source srcset="/shots/option-400.webp 400w, /shots/option-800.webp 800w, /shots/option-1600.webp 1600w" type="image/webp">
-  <img src="/shots/option-800.jpg" alt="Option Lab — PCR, Max Pain and strike ladder" width="1600" height="1120" style="aspect-ratio:1600/1120" sizes="(max-width:700px) 92vw, (max-width:1100px) 45vw, 520px" loading="lazy" decoding="async">
-</picture>
-          <span class="zoom">OPEN</span>
-          <figcaption class="cap"><b>Option Lab</b><span>PCR · Max Pain</span></figcaption>
-        </figure>
-        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/sector.jpg">
-          <picture style="margin:0">
-  <source srcset="/shots/sector-400.avif 400w, /shots/sector-800.avif 800w, /shots/sector-1600.avif 1600w" type="image/avif">
-  <source srcset="/shots/sector-400.webp 400w, /shots/sector-800.webp 800w, /shots/sector-1600.webp 1600w" type="image/webp">
-  <img src="/shots/sector-800.jpg" alt="Sector Map — rotation and relative strength" width="1600" height="1120" style="aspect-ratio:1600/1120" sizes="(max-width:700px) 92vw, (max-width:1100px) 45vw, 520px" loading="lazy" decoding="async">
-</picture>
-          <span class="zoom">OPEN</span>
-          <figcaption class="cap"><b>Sector Map</b><span>Rotation</span></figcaption>
-        </figure>
-        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/global.jpg">
-          <picture style="margin:0">
-  <source srcset="/shots/global-400.avif 400w, /shots/global-800.avif 800w, /shots/global-1600.avif 1600w" type="image/avif">
-  <source srcset="/shots/global-400.webp 400w, /shots/global-800.webp 800w, /shots/global-1600.webp 1600w" type="image/webp">
-  <img src="/shots/global-800.jpg" alt="Global Markets — world cues and impact score" width="1600" height="1120" style="aspect-ratio:1600/1120" sizes="(max-width:700px) 92vw, (max-width:1100px) 45vw, 520px" loading="lazy" decoding="async">
-</picture>
-          <span class="zoom">OPEN</span>
-          <figcaption class="cap"><b>Global Markets</b><span>Impact score</span></figcaption>
-        </figure>
-        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/smart.jpg">
-          <picture style="margin:0">
-  <source srcset="/shots/smart-400.avif 400w, /shots/smart-800.avif 800w, /shots/smart-1600.avif 1600w" type="image/avif">
-  <source srcset="/shots/smart-400.webp 400w, /shots/smart-800.webp 800w, /shots/smart-1600.webp 1600w" type="image/webp">
-  <img src="/shots/smart-800.jpg" alt="Smart Money — order blocks and market structure" width="1600" height="1120" style="aspect-ratio:1600/1120" sizes="(max-width:700px) 92vw, (max-width:1100px) 45vw, 520px" loading="lazy" decoding="async">
-</picture>
-          <span class="zoom">OPEN</span>
-          <figcaption class="cap"><b>Smart Money</b><span>Order blocks</span></figcaption>
-        </figure>
-        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/lab.jpg">
-          <picture style="margin:0">
-  <source srcset="/shots/lab-400.avif 400w, /shots/lab-800.avif 800w, /shots/lab-1600.avif 1600w" type="image/avif">
-  <source srcset="/shots/lab-400.webp 400w, /shots/lab-800.webp 800w, /shots/lab-1600.webp 1600w" type="image/webp">
-  <img src="/shots/lab-800.jpg" alt="Swing Lab — strategy backtests and signals" width="1600" height="1120" style="aspect-ratio:1600/1120" sizes="(max-width:700px) 92vw, (max-width:1100px) 45vw, 520px" loading="lazy" decoding="async">
-</picture>
-          <span class="zoom">OPEN</span>
-          <figcaption class="cap"><b>Swing Lab</b><span>Signals · backtest</span></figcaption>
-        </figure>
-        <figure class="gcard rv lift" role="button" tabindex="0" data-full="/shots/control.jpg">
-          <picture style="margin:0">
-  <source srcset="/shots/control-400.avif 400w, /shots/control-800.avif 800w, /shots/control-1600.avif 1600w" type="image/avif">
-  <source srcset="/shots/control-400.webp 400w, /shots/control-800.webp 800w, /shots/control-1600.webp 1600w" type="image/webp">
-  <img src="/shots/control-800.jpg" alt="Control Centre — risk, paper book and settings" width="1600" height="1120" style="aspect-ratio:1600/1120" sizes="(max-width:700px) 92vw, (max-width:1100px) 45vw, 520px" loading="lazy" decoding="async">
-</picture>
-          <span class="zoom">OPEN</span>
-          <figcaption class="cap"><b>Control Centre</b><span>Risk · settings</span></figcaption>
-        </figure>
-        <a class="gcard cta-card rv lift" href="/terminal.html" data-cta="terminal" aria-label="Open the live terminal">
-          <span class="cta-k">The terminal</span>
-          <span class="cta-t">Open the live terminal</span>
-          <span class="cta-p">Eight screenshots are only the map. The tape, sectors, options, global cues and paper book are running now.</span>
-          <span class="cta-go">Open Terminal</span>
+      <div class="tour-showcase rv" id="gal">
+        <div class="tour-stage">
+          <figure class="tour-screen" id="tourFeatured" role="button" tabindex="0" data-full="/shots/home.jpg" aria-label="Enlarge featured screenshot">
+            <img id="tourImg" src="/shots/home-800.jpg" alt="Command Centre — indices, breadth and biggest moves" width="1600" height="1120" loading="eager" decoding="async">
+            <span class="zoom">ENLARGE ↗</span>
+          </figure>
+          <div class="tour-info" id="tourInfo">
+            <div>
+              <span class="tour-kicker" id="tourTag">Home · Command Centre</span>
+              <h3 id="tourTitle">Command Centre</h3>
+              <p class="tour-q" id="tourQuestion">Question answered: What is moving right now across India?</p>
+              <p class="tour-desc" id="tourDesc">Indices, live market breadth, turnover leaders, inline option chain, and intraday setups on one calm light surface — with freshness labels on every source.</p>
+              <p class="tour-stamp">Captured 16 Dec 2026 · static demonstration snapshot</p>
+            </div>
+            <div class="tour-actions">
+              <button class="btn ghost sm" id="tourZoomBtn" type="button">Enlarge screenshot</button>
+              <a class="btn primary sm" id="tourLiveLink" href="/terminal.html">Open live screen <span class="arrow">→</span></a>
+            </div>
+          </div>
+        </div>
+
+        <div class="tour-thumbs" id="tourThumbs" role="tablist" aria-label="Explore the Lab screens">
+          <button class="tour-thumb" type="button" role="tab" aria-selected="true" data-tour-idx="0">
+            <img src="/shots/home-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <div><b>Command Centre</b><span>Home</span></div>
+          </button>
+          <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="1">
+            <img src="/shots/option-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <div><b>Option Lab</b><span>PCR · Max Pain</span></div>
+          </button>
+          <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="2">
+            <img src="/shots/sector-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <div><b>Sector Map</b><span>Rotation</span></div>
+          </button>
+          <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="3">
+            <img src="/shots/smart-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <div><b>Smart Money</b><span>Order blocks</span></div>
+          </button>
+          <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="4">
+            <img src="/shots/intraday-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <div><b>Intraday Lab</b><span>5-min structure</span></div>
+          </button>
+          <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="5">
+            <img src="/shots/global-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <div><b>Global Markets</b><span>Impact score</span></div>
+          </button>
+          <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="6">
+            <img src="/shots/lab-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <div><b>Swing Lab</b><span>Signals · backtest</span></div>
+          </button>
+          <button class="tour-thumb" type="button" role="tab" aria-selected="false" tabindex="-1" data-tour-idx="7">
+            <img src="/shots/control-400.jpg" alt="" width="120" height="84" loading="lazy">
+            <div><b>Control Centre</b><span>Risk · paper book</span></div>
+          </button>
+        </div>
+
+        <a class="tour-cta-bar" href="/terminal.html" data-cta="terminal" aria-label="Open the live terminal">
+          <div>
+            <b>Eight screenshots are only the map.</b>
+            <span>The tape, sector breadth, option chain, global cues and paper book are ready now.</span>
+          </div>
+          <span class="tour-cta-go">Open Terminal →</span>
         </a>
       </div>
       <p class="more rv">Full tour with data provenance: <a href="/tour.html">Open the tour →</a></p>
@@ -863,7 +927,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           <h3>Tip-seekers or auto-trading bots</h3>
           <ul>
             <li>No copied tips, jackpot calls or guaranteed returns</li>
-            <li>No real-money auto execution — MANUAL_ONLY by construction</li>
+            <li>No real-money auto execution — MANUAL_ONLY by construction (optional broker API stays off unless explicitly enabled)</li>
             <li>No promise that a backtest predicts the next trade</li>
           </ul>
         </article>
@@ -886,7 +950,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       <div class="checks">
         <div class="check rv"><div class="dot">✓</div><div><b>Timestamped, source-labelled data</b><span>Indices and positions refresh in seconds; every dataset reports its own staleness.</span></div></div>
         <div class="check rv"><div class="dot">✓</div><div><b>Failures are visible</b><span>When a broker or feed is down, the page says so. It never silently invents a price.</span></div></div>
-        <div class="check rv"><div class="dot">✓</div><div><b>Local-first and private</b><span>Calculations run on your machine. No credentials are exposed, no trade is executed.</span></div></div>
+        <div class="check rv"><div class="dot">✓</div><div><b>Local-first and private</b><span>Calculations run on your machine. Paper-first and MANUAL_ONLY by default; optional broker-API orders stay off unless you explicitly enable them.</span></div></div>
         <div class="check rv"><div class="dot">✓</div><div><b>Tested, not promised</b><span>The backend ships with a unit-test suite across the paper engine, feed and screener.</span></div></div>
       </div>
     </div>
@@ -1062,7 +1126,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     var idx = (d && d.indices) || {};
     var market = (d && d.market) || "unknown";
     var html = "", someBad = false, allBad = true, someDelayed = false, allClosed = true;
-    ORDER.forEach(function(k){
+    ORDER.forEach(function(k, i){
       var meta = NAMES[k], r = idx[k];
       var rBad = !r || r.ltp == null || !!BAD_ST[r.status];
       if(r && !rBad) allBad = false;
@@ -1071,7 +1135,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       if(!r || r.ltp == null || r.status !== "closed") allClosed = false;
       if(rBad){
         var note = r ? (idxNote(r, market) || "no value in this cycle") : "warming up";
-        html += '<div class="brow off"><div class="bname"><b>'+meta[0]+'</b><span>'+meta[1]+'</span></div>'+
+        html += '<div class="brow off" style="--bi:'+i+'"><div class="bname"><b>'+meta[0]+'</b><span>'+meta[1]+'</span></div>'+
           '<div class="bspark flat"></div><div class="bnum"><b>—</b><span class="flat bstat'+(r && BAD_ST[r.status] ? ' warn' : '')+'">'+esc(note)+'</span></div></div>';
         return;
       }
@@ -1080,12 +1144,16 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       var arrow = pct == null ? "" : (pct > 0 ? "▲" : (pct < 0 ? "▼" : "•"));
       var pctStr = r.pct_display || pctText(pct);
       var note2 = idxNote(r, market);
-      html += '<div class="brow' + (BAD_ST[r.status] ? ' off' : '') + '"><div class="bname"><b>'+meta[0]+'</b><span>'+meta[1]+'</span></div>'+
+      html += '<div class="brow' + (BAD_ST[r.status] ? ' off' : '') + '" style="--bi:'+i+'"><div class="bname"><b>'+meta[0]+'</b><span>'+meta[1]+'</span></div>'+
         '<div class="bspark '+dir+'">'+spark(r.path)+'</div>'+
         '<div class="bnum"><b class="'+dir+'">'+fmt(r.ltp)+'</b><span class="'+dir+'">'+arrow+' '+pctStr+'</span>'+
         (note2 ? '<span class="bstat'+(BAD_ST[r.status] ? ' warn' : '')+'">'+esc(note2)+'</span>' : '')+'</div></div>';
     });
     rows.innerHTML = html;
+    var boardEl = $("board");
+    if(boardEl && !boardEl.classList.contains("board-ready")){
+      setTimeout(function(){ boardEl.classList.add("board-ready"); }, 520);
+    }
     ORDER.forEach(function(k, i){
       var r = idx[k];
       if(!r || r.ltp == null || BAD_ST[r.status] || !r.is_live) return;
@@ -1126,7 +1194,11 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     var kicker = $("kicker"), kt = $("kicker-txt");
     if(kicker && kt){
       var isOpen = market === "open" && hasKeys;
-      kicker.classList.toggle("live", isOpen && !someBad && !someDelayed && ageState !== "delayed" && ageState !== "stale");
+      var isHealthyLive = isOpen && !someBad && !someDelayed && ageState !== "delayed" && ageState !== "stale";
+      var isWarn = !hasKeys || market === "pre-open" || (isOpen && !isHealthyLive);
+      kicker.classList.toggle("live", isHealthyLive);
+      kicker.classList.toggle("warn", !isHealthyLive && isWarn);
+      kicker.classList.remove("off");
       kt.textContent = !hasKeys ? "Feed warming up · no numbers yet" :
         isOpen ? (allBad ? "Market open · index data stale or unavailable"
           : someBad ? "Market open · some index data is not current — check each row"
@@ -1161,6 +1233,8 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     st.className = "state off";
     st.innerHTML = "<i></i>FEED OFFLINE";
     $("board-age").textContent = "no numbers shown";
+    var kicker = $("kicker"), kt = $("kicker-txt");
+    if(kicker && kt){ kicker.classList.remove("live","warn"); kicker.classList.add("off"); kt.textContent = "Feed offline · no live numbers"; }
     var pill = $("pill"), pt = $("pill-txt");
     if(pill && pt){ pill.classList.remove("live"); pt.textContent = "NIFTY · feed offline"; }
   }
@@ -1182,31 +1256,45 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       return '<li><b>'+esc(r.sym || "—")+'</b><span class="'+cls+'">'+pctText(v)+'</span></li>';
     }).join("");
   }
-  function renderDrawer(){
+  function renderDrawer(animate){
     var drawer = $("sectorDrawer");
     if(!drawer) return;
     var s = selectedSector ? sectorByName[selectedSector] : null;
     if(!s){ drawer.hidden = true; return; }
     $("sdName").textContent = s.name;
+    var pill = $("sdPill");
+    if(pill){
+      var pv = Number(s.pct);
+      var pdir = pv > 0.001 ? "up" : (pv < -0.001 ? "down" : "flat");
+      var parr = pdir === "up" ? "▲ " : (pdir === "down" ? "▼ " : "• ");
+      pill.className = "sd-pill " + pdir;
+      pill.textContent = parr + (s.pct_display || pctText(s.pct));
+      pill.hidden = false;
+    }
     var sdT = $("sdTerminal");
     if(sdT) sdT.href = "/terminal.html?sector=" + encodeURIComponent(String(s.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
     var nPriced = s.n_priced != null ? s.n_priced : s.n;
     var nTotal = s.n_total != null ? s.n_total : s.n;
     var nUnpriced = s.n_unpriced != null ? s.n_unpriced : Math.max(0, nTotal - nPriced);
-    $("sdMeta").textContent = (s.pct_display || pctText(s.pct)) + " today · equal-weighted breadth: " +
+    $("sdMeta").textContent = "Equal-weighted breadth: " +
       s.up + " advancing, " + s.down + " declining" + (s.unchanged ? ", " + s.unchanged + " unchanged" : "") +
       " of " + nPriced + " priced name" + (nPriced === 1 ? "" : "s") +
       (nUnpriced ? " · " + nUnpriced + " of " + nTotal + " unpriced and excluded" : " · " + nTotal + " constituents");
     moverList($("sdGainers"), s.gainers, "No advancing names in this pulse.");
     moverList($("sdLosers"), s.losers, "No declining names in this pulse.");
     drawer.hidden = false;
+    if(animate){
+      drawer.classList.remove("bml-crossfade");
+      void drawer.offsetWidth;
+      drawer.classList.add("bml-crossfade");
+    }
   }
   function toggleSector(name){
     selectedSector = (selectedSector === name) ? null : name;
     document.querySelectorAll(".tile[data-sector]").forEach(function(t){
       t.setAttribute("aria-expanded", t.getAttribute("data-sector") === selectedSector ? "true" : "false");
     });
-    renderDrawer();
+    renderDrawer(true);
   }
   function renderHeat(d){
     var heat = $("heat"), all = (d && d.sectors) || [];
@@ -1232,16 +1320,17 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     heat.innerHTML = secs.map(function(s, i){
       var p = Number(s.pct);
       var dir = p > 0.001 ? "up" : (p < -0.001 ? "down" : "flat");
-      var mag = Math.min(Math.abs(p) / 2.2, 1);
-      var a = (0.05 + mag * 0.17).toFixed(3);
-      var bg = dir === "up" ? "rgba(11,138,75,"+a+")" : dir === "down" ? "rgba(220,38,69,"+a+")" : "var(--panel-2)";
-      var bd = dir === "up" ? "rgba(11,138,75,.24)" : dir === "down" ? "rgba(220,38,69,.22)" : "var(--line)";
+      var arr = dir === "up" ? "▲ " : (dir === "down" ? "▼ " : "• ");
+      var mag = Math.min(Math.abs(p) / 2.6, 1);
+      var a = (0.035 + mag * 0.12).toFixed(3);
+      var bg = dir === "up" ? "rgba(11,138,75,"+a+")" : dir === "down" ? "rgba(217,58,74,"+a+")" : "var(--panel-2)";
+      var bd = dir === "up" ? "rgba(11,138,75,.22)" : dir === "down" ? "rgba(217,58,74,.20)" : "var(--line)";
       var pctStr = s.pct_display || pctText(p);
       var nPriced = s.n_priced != null ? s.n_priced : s.n;
       var nUnpriced = s.n_unpriced != null ? s.n_unpriced : 0;
       return '<button type="button" class="tile '+dir+'" data-sector="'+esc(s.name)+'" aria-expanded="'+(s.name === selectedSector ? "true" : "false")+'" aria-controls="sectorDrawer" style="--i:'+i+';background:'+bg+';border-color:'+bd+'" '+
         'title="'+esc(s.name)+' · '+esc(pctStr)+' · '+s.up+' advancing, '+s.down+' declining of '+nPriced+' priced names'+(nUnpriced ? " ("+nUnpriced+" unpriced)" : "")+'">'+
-        '<b>'+esc(s.name)+'</b><i class="tp">'+esc(pctStr)+'</i>'+
+        '<b>'+esc(s.name)+'</b><i class="tp">'+arr+esc(pctStr)+'</i>'+
         '<span>'+s.up+'↑ '+s.down+'↓ <em>/'+nPriced+'</em></span></button>';
     }).join("");
     heat.classList.add("done");
@@ -1353,29 +1442,114 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     });
   }
 
-  /* lightbox */
+  /* marquee pause/play control for touch & keyboard accessibility */
+  var mqToggle = $("mqToggle"), mqStrip = $("marqueeStrip");
+  if(mqToggle && mqStrip){
+    mqToggle.addEventListener("click", function(){
+      var paused = mqStrip.classList.toggle("is-paused");
+      mqToggle.setAttribute("aria-pressed", paused ? "true" : "false");
+      mqToggle.textContent = paused ? "Play" : "Pause";
+      mqToggle.setAttribute("aria-label", paused ? "Resume scrolling ticker strip" : "Pause scrolling ticker strip");
+    });
+  }
+
+  /* cinematic Explore the Lab showcase + lightbox */
+  var TOUR_SCREENS = [
+    { key: "home", tag: "Home · Command Centre", title: "Command Centre", q: "Question answered: What is moving right now across India?", desc: "Indices, live market breadth, turnover leaders, inline option chain, and intraday setups on one calm light surface — with freshness labels on every source.", href: "/terminal.html", alt: "Command Centre — indices, breadth and biggest moves" },
+    { key: "option", tag: "Options · Option Lab", title: "Option Lab", q: "Question answered: Where are option writers positioned?", desc: "Spot price, PCR, Max Pain, support/resistance and strike-by-strike OI concentration with full provider snapshot timestamps and anomaly flags.", href: "/option.html", alt: "Option Lab — PCR, Max Pain and strike ladder" },
+    { key: "sector", tag: "Breadth · Sector Map", title: "Sector Map", q: "Question answered: Which sectors are leading or lagging?", desc: "Relative strength and equal-weighted breadth across NSE sectors, so you can separate broad participation from single-stock moves.", href: "/sector.html", alt: "Sector Map — rotation and relative strength" },
+    { key: "smart", tag: "Structure · Smart Money", title: "Smart Money", q: "Question answered: Where did institutions leave footprints?", desc: "Order blocks, swing highs/lows, imbalances and 5-minute structural levels drawn cleanly on the chart to anchor stop-loss placement.", href: "/smart.html", alt: "Smart Money — order blocks and market structure" },
+    { key: "intraday", tag: "5-Min · Intraday Lab", title: "Intraday Lab", q: "Question answered: Which setups have clean 5-minute structure?", desc: "Liquidity sweep, displacement and CHoCH setups scored transparently on closed 5-minute bars — always MANUAL_ONLY.", href: "/intraday.html", alt: "Intraday Lab — 5-minute sweep and CHoCH setups" },
+    { key: "global", tag: "Macro · Global Markets", title: "Global Markets", q: "Question answered: What is the overnight risk backdrop?", desc: "US futures, Asian indices, Brent crude, gold, VIX and USD/INR scored into a single risk-on / risk-off read before the 09:15 open.", href: "/global.html", alt: "Global Markets — world cues and impact score" },
+    { key: "lab", tag: "Backtest · Swing Lab", title: "Swing Lab", q: "Question answered: Does a setup actually hold up after costs?", desc: "Multi-day signals and strategy backtests with Indian brokerage, STT and slippage included so edge is measured honestly.", href: "/lab.html", alt: "Swing Lab — strategy backtests and signals" },
+    { key: "control", tag: "Risk · Control Centre", title: "Control Centre", q: "Question answered: How is my paper book performing?", desc: "Paper equity, open positions, drawdown, trade journal and CSV exports — keeping practice and risk rules in one place.", href: "/control.html", alt: "Control Centre — risk, paper book and settings" }
+  ];
+  var tourThumbs = Array.prototype.slice.call(document.querySelectorAll(".tour-thumb"));
+  var tourFeatured = $("tourFeatured"), tourImg = $("tourImg"), tourInfo = $("tourInfo");
+  function selectTour(idx, focus){
+    var item = TOUR_SCREENS[idx];
+    if(!item || !tourFeatured || !tourImg) return;
+    tourThumbs.forEach(function(b, i){
+      var on = (i === idx);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    });
+    tourFeatured.setAttribute("data-full", "/shots/" + item.key + ".jpg");
+    tourImg.src = "/shots/" + item.key + "-800.jpg";
+    tourImg.alt = item.alt;
+    if($("tourTag")) $("tourTag").textContent = item.tag;
+    if($("tourTitle")) $("tourTitle").textContent = item.title;
+    if($("tourQuestion")) $("tourQuestion").textContent = item.q;
+    if($("tourDesc")) $("tourDesc").textContent = item.desc;
+    if($("tourLiveLink")) $("tourLiveLink").href = item.href;
+    [tourFeatured, tourInfo].forEach(function(el){
+      if(!el) return;
+      el.classList.remove("bml-crossfade");
+      void el.offsetWidth;
+      el.classList.add("bml-crossfade");
+    });
+    if(focus && tourThumbs[idx]) tourThumbs[idx].focus();
+  }
+  if(tourThumbs.length){
+    tourThumbs.forEach(function(btn, i){
+      btn.addEventListener("click", function(){ selectTour(i, false); });
+      btn.addEventListener("keydown", function(e){
+        var j = null;
+        if(e.key === "ArrowRight") j = (i + 1) % tourThumbs.length;
+        else if(e.key === "ArrowLeft") j = (i - 1 + tourThumbs.length) % tourThumbs.length;
+        else if(e.key === "Home") j = 0;
+        else if(e.key === "End") j = tourThumbs.length - 1;
+        if(j != null){ e.preventDefault(); selectTour(j, true); }
+      });
+    });
+  }
+
+  /* lightbox (hero preview + tour featured screenshot) */
   var dlg = $("lightbox"), img = $("lbimg"), gal = $("gal");
-  if(gal && dlg && img){
+  function openLightbox(src, alt){
+    if(!dlg || !img || !src) return;
+    img.src = src;
+    img.alt = alt || "Screenshot";
+    if(dlg.showModal) dlg.showModal(); else dlg.setAttribute("open","");
+  }
+  if(gal){
     gal.addEventListener("click", function(e){
-      var card = e.target.closest(".gcard");
-      if(!card || !card.getAttribute("data-full")) return; // CTA card navigates normally
-      img.src = card.getAttribute("data-full");
-      var a = card.querySelector("img");
-      img.alt = a ? a.alt : "Screenshot";
-      if(dlg.showModal) dlg.showModal(); else dlg.setAttribute("open","");
+      var card = e.target.closest("[data-full]");
+      if(!card) return;
+      var im = card.querySelector("img");
+      openLightbox(card.getAttribute("data-full"), im ? im.alt : "Screenshot");
     });
     gal.addEventListener("keydown", function(e){
       if(e.key !== "Enter" && e.key !== " ") return;
+      var card = e.target.closest("[data-full]");
+      if(!card) return;
       e.preventDefault();
-      var card = e.target.closest(".gcard");
-      if(!card || !card.getAttribute("data-full")) return;
-      img.src = card.getAttribute("data-full");
-      var a = card.querySelector("img");
-      img.alt = a ? a.alt : "Screenshot";
-      if(dlg.showModal) dlg.showModal(); else dlg.setAttribute("open","");
+      var im = card.querySelector("img");
+      openLightbox(card.getAttribute("data-full"), im ? im.alt : "Screenshot");
     });
+  }
+  var heroPreview = $("heroPreview");
+  if(heroPreview){
+    heroPreview.addEventListener("click", function(){
+      var im = heroPreview.querySelector("img");
+      openLightbox(heroPreview.getAttribute("data-full"), im ? im.alt : "Screenshot");
+    });
+    heroPreview.addEventListener("keydown", function(e){
+      if(e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      var im = heroPreview.querySelector("img");
+      openLightbox(heroPreview.getAttribute("data-full"), im ? im.alt : "Screenshot");
+    });
+  }
+  var tourZoomBtn = $("tourZoomBtn");
+  if(tourZoomBtn && tourFeatured){
+    tourZoomBtn.addEventListener("click", function(){
+      openLightbox(tourFeatured.getAttribute("data-full"), tourImg ? tourImg.alt : "Screenshot");
+    });
+  }
+  if(dlg){
     function close(){ if(dlg.close) dlg.close(); else dlg.removeAttribute("open"); }
-    $("lbx").addEventListener("click", close);
+    if($("lbx")) $("lbx").addEventListener("click", close);
     dlg.addEventListener("click", function(e){ if(e.target === dlg) close(); });
     document.addEventListener("keydown", function(e){ if(e.key === "Escape" && dlg.open) close(); });
   }

@@ -4,7 +4,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -70,6 +70,26 @@ def now_ist():
 
 def is_trading_day(d, hol=None):
     return d.weekday() < 5 and d.isoformat() not in (hol if hol is not None else holidays())
+
+
+def last_trading_day(t=None):
+    """Date of the latest trading session that has opened (IST).
+
+    On a weekend or holiday this is the previous trading day; before the
+    first 5-minute bar closes (09:20 IST) on a trading day it is also the
+    previous session. From 09:20 it is today. Used to judge whether cached
+    bars are from the last completed session instead of comparing them with
+    the calendar date.
+    """
+    t = t or now_ist()
+    d = t.date()
+    minutes = t.hour * 60 + t.minute
+    hol = holidays()
+    if is_trading_day(d, hol) and minutes < 560:
+        d -= timedelta(days=1)
+    while not is_trading_day(d, hol):
+        d -= timedelta(days=1)
+    return d
 
 
 def market_status(t=None):

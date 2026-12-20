@@ -543,7 +543,7 @@ function openChart(sym, returnEl) {
     : returnEl && returnEl.dataset && returnEl.dataset.k ? "card:" + returnEl.dataset.k : null;
   MSYM = sym; MTF = isIdx(sym) ? "5m" : "1d"; $("modal").style.display = "flex"; $("tip").style.display = "none";
   $("msum").textContent = `Loading chart for ${sym}.`;
-  loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 3000);
+  loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 1000);
   $("mx").focus();
 }
 function closeChart() {
@@ -565,6 +565,28 @@ function bar() {
 }
 $("mtfs").onclick = e => { if (e.target.dataset.tf) { MTF = e.target.dataset.tf; loadChart(); } };
 $("mlay").onclick = e => { const k = e.target.dataset.l; if (k) { LAY[k] = !LAY[k]; bar(); layers(); if (k === "trades") tload(); } };
+function colVal(v, fb) { const c = cssCol(v); return c && !String(c).startsWith("var(") ? c : fb; }
+function chartTheme() {
+  return {
+    panel: colVal("var(--panel)", "#ffffff"),
+    soft: colVal("var(--soft)", "#6b7280"),
+    grid: colVal("var(--chip-bg)", "#f3f4f6"),
+    line: colVal("var(--line)", "#e5e7eb"),
+    green: colVal("var(--green)", "#16a34a"),
+    red: colVal("var(--red)", "#dc2626"),
+    forest: colVal("var(--forest)", "#0b5f44"),
+    amber: colVal("var(--amber)", "#d97706"),
+    ink: colVal("var(--ink)", "#111827")
+  };
+}
+function applyChartTheme() {
+  if (!MC) return;
+  const th = chartTheme();
+  MC.applyOptions({layout: {background: {color: th.panel}, textColor: th.soft}, grid: {vertLines: {color: th.grid}, horzLines: {color: th.grid}}, timeScale: {borderColor: th.line}, rightPriceScale: {borderColor: th.line}});
+  if (MS) MS.applyOptions({upColor: th.green, downColor: th.red, wickUpColor: th.green, wickDownColor: th.red});
+  if (MV) MV.applyOptions({color: th.forest});
+  if (MD) layers();
+}
 async function loadChart() {
   bar();
   const s = BY[MSYM], ix = D && D.indices[MSYM];
@@ -572,24 +594,32 @@ async function loadChart() {
   $("msub").textContent = s ? `${s.sector} · ${s.side === "bull" ? "BULLISH" : "BEARISH"} #${s.rank} OF ${s.side === "bull" ? D.bull.length : D.bear.length}` : ix ? "INDEX" : "";
   $("mbox").style.borderLeftColor = (s ? s.pct : ix ? ix.pct : 0) >= 0 ? "var(--up)" : "var(--down)";
   $("mlv").innerHTML = '<div class="muted">Loading…</div>';
-  const d = await (await fetch(`/api/sm/chart?sym=${encodeURIComponent(MSYM)}&tf=${MTF}`)).json();
-  if (d.error) { $("mlv").innerHTML = `<div class="down">${esc(d.error)}</div>`; return; }
-  MD = d;
-  if (!MC) {
-    MC = LightweightCharts.createChart($("mc"), {layout: {background: {color: "var(--panel)"}, textColor: "var(--soft)", fontFamily: "JetBrains Mono", fontSize: 11},
-      grid: {vertLines: {color: "var(--chip-bg)"}, horzLines: {color: "var(--chip-bg)"}}, timeScale: {timeVisible: true, borderColor: "var(--line)", rightOffset: 6},
-      rightPriceScale: {borderColor: "var(--line)"}, crosshair: {mode: 0},
-      localization: {timeFormatter: t => new Date(t * 1000).toLocaleString("en-IN", {timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"})}});
-    MS = MC.addCandlestickSeries({upColor: "var(--green)", downColor: "var(--red)", borderVisible: false, wickUpColor: "var(--green)", wickDownColor: "var(--red)"});
-    MV = MC.addLineSeries({color: "var(--forest)", lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false});
-    new ResizeObserver(() => MC.applyOptions({width: $("mc").clientWidth, height: $("mc").clientHeight})).observe($("mc"));
-    requestAnimationFrame(over);
+  try {
+    const res = await fetch(`/api/sm/chart?sym=${encodeURIComponent(MSYM)}&tf=${MTF}`);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const d = await res.json();
+    if (d.error) { $("mlv").innerHTML = `<div class="down">${esc(d.error)}</div>`; return; }
+    if (!d.candles || !d.candles.length) { $("mlv").innerHTML = '<div class="muted">No candles available for this timeframe.</div>'; return; }
+    MD = d;
+    if (!MC) {
+      const box = $("mc"), th = chartTheme();
+      MC = LightweightCharts.createChart(box, {width: box.clientWidth || 640, height: box.clientHeight || 400, layout: {background: {color: th.panel}, textColor: th.soft, fontFamily: "JetBrains Mono", fontSize: 11},
+        grid: {vertLines: {color: th.grid}, horzLines: {color: th.grid}}, timeScale: {timeVisible: true, borderColor: th.line, rightOffset: 6},
+        rightPriceScale: {borderColor: th.line}, crosshair: {mode: 0},
+        localization: {timeFormatter: t => new Date(t * 1000).toLocaleString("en-IN", {timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"})}});
+      MS = MC.addCandlestickSeries({upColor: th.green, downColor: th.red, borderVisible: false, wickUpColor: th.green, wickDownColor: th.red});
+      MV = MC.addLineSeries({color: th.forest, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false});
+      new ResizeObserver(() => { const w = box.clientWidth, h = box.clientHeight; if (w > 0 && h > 0) MC.applyOptions({width: w, height: h}); }).observe(box);
+      requestAnimationFrame(over);
+    }
+    TR = null; SMK = []; MS.setMarkers([]);
+    MS.setData(d.candles.map(({volume, ...c}) => c));
+    MS.priceScale().applyOptions({autoScale: true}); MC.priceScale("right").applyOptions({autoScale: true});
+    const n = d.candles.length; MC.timeScale().setVisibleLogicalRange({from: Math.max(0, n - ({"1m": 220, "5m": 150, "15m": 130, "60m": 120, "1d": 200}[MTF] || 150)), to: n + 6});
+    price(d.ltp, d.prev); layers(); levels(); tload(); rload();
+  } catch (e) {
+    $("mlv").innerHTML = `<div class="down">Chart unavailable (${esc(e && e.message ? e.message : "error")})</div>`;
   }
-  TR = null; SMK = []; MS.setMarkers([]);
-  MS.setData(d.candles.map(({volume, ...c}) => c));
-  MS.priceScale().applyOptions({autoScale: true}); MC.priceScale("right").applyOptions({autoScale: true});
-  const n = d.candles.length; MC.timeScale().setVisibleLogicalRange({from: Math.max(0, n - ({"1m": 220, "5m": 150, "15m": 130, "60m": 120, "1d": 200}[MTF])), to: n + 6});
-  price(d.ltp, d.prev); layers(); levels(); tload(); rload();
 }
 function price(ltp, prev) { if (ltp == null) return; const p = prev ? (ltp / prev - 1) * 100 : null; $("mprice").innerHTML = `₹${Number(ltp).toLocaleString("en-IN", {minimumFractionDigits: 2})} · <span class="${p >= 0 ? "up" : "down"}">${pc(p)}</span>`; }
 function candleTick(ltp, time, prev) { liveCandle({ltp, time, prev}); }
@@ -612,24 +642,24 @@ async function liveCandle(given) {
 }
 let PL = [];
 function layers() {
-  const r = MD.read || {}, ch = r.chart || {};
+  const r = MD.read || {}, ch = r.chart || {}, th = chartTheme();
   MV.setData(LAY.vwap ? (ch.vwap || []) : []);
-  SMK = (LAY.structure ? (ch.events || []).map(e => ({time: e.time, position: e.dir === "bull" ? "belowBar" : "aboveBar", color: e.dir === "bull" ? "var(--green)" : "var(--red)", shape: e.dir === "bull" ? "arrowUp" : "arrowDown", text: e.type})) : []); tmarks();
+  SMK = (LAY.structure ? (ch.events || []).map(e => ({time: e.time, position: e.dir === "bull" ? "belowBar" : "aboveBar", color: e.dir === "bull" ? th.green : th.red, shape: e.dir === "bull" ? "arrowUp" : "arrowDown", text: e.type})) : []); tmarks();
   PL.forEach(l => MS.removePriceLine(l)); PL = [];
   const lq = r.liquidity || {};
-  if (LAY.liquidity) [["pdh", "PDH", "var(--amber)"], ["pdl", "PDL", "var(--amber)"], ["or_hi", "Opening range", "var(--soft)"], ["or_lo", "", "var(--soft)"]].forEach(([k, t, c]) => { if (lq[k] != null) PL.push(MS.createPriceLine({price: lq[k], color: c, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: t})); });
+  if (LAY.liquidity) [["pdh", "PDH", th.amber], ["pdl", "PDL", th.amber], ["or_hi", "Opening range", th.soft], ["or_lo", "", th.soft]].forEach(([k, t, c]) => { if (lq[k] != null) PL.push(MS.createPriceLine({price: lq[k], color: c, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: t})); });
 }
 function over() {
   const cv = $("mo"), w = $("mcw"), dpr = devicePixelRatio || 1, W = w.clientWidth, Hh = w.clientHeight;
   if (cv.width !== W * dpr || cv.height !== Hh * dpr) { cv.width = W * dpr; cv.height = Hh * dpr; cv.style.width = W + "px"; cv.style.height = Hh + "px"; }
   const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, Hh);
-  if (MD && $("modal").style.display === "flex") {
-    const ch = (MD.read || {}).chart || {}, pw = MC.timeScale().width();
+  if (MC && MS && MD && $("modal").style.display === "flex") {
+    const ch = (MD.read || {}).chart || {}, pw = MC.timeScale().width(), th = chartTheme();
     x.save(); x.beginPath(); x.rect(0, 0, pw, Hh - 26); x.clip();
     const zone = (z, fill, stroke, label) => { let a = MC.timeScale().timeToCoordinate(z.time); if (a == null) a = 0; const y1 = MS.priceToCoordinate(z.hi), y2 = MS.priceToCoordinate(z.lo); if (y1 == null || y2 == null) return;
       x.fillStyle = fill; x.fillRect(a, y1, pw - a, y2 - y1); x.strokeStyle = stroke; x.strokeRect(a + .5, y1 + .5, pw - a, y2 - y1); x.fillStyle = stroke; x.font = "600 10px JetBrains Mono"; x.fillText(label, Math.max(4, a + 4), y1 - 3); };
-    if (LAY.ob) (ch.obs || []).forEach(z => zone(z, z.dir > 0 ? "rgba(47,158,95,.14)" : "rgba(214,69,93,.14)", z.dir > 0 ? "var(--green)" : "var(--red)", `Order Block ${z.lo}–${z.hi}`));
-    if (LAY.fvg) (ch.fvgs || []).forEach(z => zone(z, "rgba(124,92,230,.14)", "var(--ink)", `FVG ${z.lo}–${z.hi} · ${z.status}`));
+    if (LAY.ob) (ch.obs || []).forEach(z => zone(z, z.dir > 0 ? "rgba(47,158,95,.14)" : "rgba(214,69,93,.14)", z.dir > 0 ? th.green : th.red, `Order Block ${z.lo}–${z.hi}`));
+    if (LAY.fvg) (ch.fvgs || []).forEach(z => zone(z, "rgba(124,92,230,.14)", th.ink, `FVG ${z.lo}–${z.hi} · ${z.status}`));
     tdraw(x, pw);
     x.restore();
   }
@@ -711,10 +741,10 @@ PollGuard.register("smart-trades", 60000, function () {
 });
 function tmarks() {
   if (!MS || !MD) return;
-  const have = new Set(MD.candles.map(c => c.time)), m = SMK.filter(k => have.has(k.time));
+  const th = chartTheme(), have = new Set(MD.candles.map(c => c.time)), m = SMK.filter(k => have.has(k.time));
   if (LAY.trades && TR && TR.trades && TR.sym === MSYM) TR.trades.forEach(t => {
-    if (have.has(t.t_in)) m.push({time: t.t_in, position: t.side > 0 ? "belowBar" : "aboveBar", color: "var(--forest)", shape: t.side > 0 ? "arrowUp" : "arrowDown", text: t.side > 0 ? "BUY" : "SELL"});
-    if (t.status === "CLOSED" && have.has(t.t_out)) m.push({time: t.t_out, position: t.side > 0 ? "aboveBar" : "belowBar", color: t.R > 0 ? "var(--green)" : "var(--red)", shape: "circle", text: (t.R > 0 ? "+" : "") + t.R + "R"});
+    if (have.has(t.t_in)) m.push({time: t.t_in, position: t.side > 0 ? "belowBar" : "aboveBar", color: th.forest, shape: t.side > 0 ? "arrowUp" : "arrowDown", text: t.side > 0 ? "BUY" : "SELL"});
+    if (t.status === "CLOSED" && have.has(t.t_out)) m.push({time: t.t_out, position: t.side > 0 ? "aboveBar" : "belowBar", color: t.R > 0 ? th.green : th.red, shape: "circle", text: (t.R > 0 ? "+" : "") + t.R + "R"});
   });
   m.sort((a, b) => a.time - b.time);
   MS.setMarkers(m);
@@ -901,5 +931,5 @@ function rdraw() {
 
 window.labShow = (sym, strat, tf) => { TSTRAT = strat || "candidate"; TEXIT = ""; LAY.trades = true; MSYM = sym; MTF = tf || (isIdx(sym) ? "5m" : "1d"); $("modal").style.display = "flex"; $("tip").style.display = "none"; $("msum").textContent = `Loading chart for ${sym}.`; loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 3000); $("mx").focus(); };
 window.openChart = openChart;     // tiles and cards call it from their HTML
-window.addEventListener("bml-themechange", () => { if (typeof D !== "undefined" && D) { draw(); beads(); if (typeof cards === "function") cards(); } });
+window.addEventListener("bml-themechange", () => { if (typeof D !== "undefined" && D) { draw(); beads(); if (typeof cards === "function") cards(); } applyChartTheme(); });
 };

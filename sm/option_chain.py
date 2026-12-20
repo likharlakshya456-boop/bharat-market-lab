@@ -1,8 +1,9 @@
 """Live index option chain (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX).
 
-Source: Upstox public option-analytics endpoints. NSE's own API blocks this
-machine (403/404), so Upstox is the primary source; it serves both NSE and BSE
-index chains over plain JSON and needs no auth.
+Source: NSE's own option-chain-v3 endpoint is primary for the four NSE
+indices (official exchange chain, expiry snapshot timestamp). Upstox public
+option-analytics endpoints remain the source for BSE indices (SENSEX/BANKEX)
+and the fallback for NSE indices. Both return plain JSON with no auth.
 """
 
 import json
@@ -17,6 +18,7 @@ from datetime import datetime
 
 from sx import market as M
 from . import breakers as B
+from . import nse as NSE
 from . import quote_contract as Q
 
 # Any LTP below intrinsic value by more than this many rupees is flagged.
@@ -34,6 +36,12 @@ UNDERLYINGS = {
 }
 INDICES = set(UNDERLYINGS)
 
+# NSE hosts these four indices on its own option-chain-v3 endpoint. SENSEX
+# and BANKEX are BSE contracts and stay with Upstox.
+NSE_INDICES = {"NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY"}
+_NSE_BASE = "https://www.nseindia.com"
+_NSE_CHAIN_REFERER = "https://www.nseindia.com/option-chain"
+
 _BASE = "https://service.upstox.com"
 _HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36",
@@ -47,6 +55,13 @@ _EXPIRY_TTL = 3600.0
 _lock = threading.Lock()
 _cache = {}
 _expiry_cache = {}
+_nse_expiry_cache = {}
+
+
+def _get_nse_json(url, timeout=15):
+    """NSE option-chain JSON GET (separate breaker; cookies come from nse.py)."""
+    return NSE.fetch_url(url, timeout=timeout, referer=_NSE_CHAIN_REFERER,
+                         provider="nse_option")
 
 
 def _get_json(url, timeout=15):
@@ -200,8 +215,8 @@ def _max_pain(rows):
     return _strike_num(min(pain)[1])
 
 
-def fetch(sym="NIFTY", strikes_around=8, expiry=None):
-    """Fetch a live option chain.
+def _fetch_upstox(sym="NIFTY", strikes_around=8, expiry=None):
+    """Fetch a live option chain from Upstox (BSE indices + NSE fallback).
 
     Returns the shape the UI and options engine expect: sym, spot, pcr,
     total_ce_oi, total_pe_oi, resistance, support, atm, chain[] — plus
@@ -444,6 +459,292 @@ def fetch(sym="NIFTY", strikes_around=8, expiry=None):
     return result
 
 
+def _parse_nse_expiry(s):
+    try:
+        return datetime.strptime(str(s).strip(), "%d-%b-%Y").date()
+    except Exception:
+        return None
+
+
+def _parse_nse_ts(s):
+    """NSE's '18-Dec-2026 15:45:00' footer timestamp is IST."""
+    try:
+        dt = datetime.strptime(str(s).strip(), "%d-%b-%Y %H:%M:%S")
+        return dt.replace(tzinfo=M.IST).timestamp()
+    except Exception:
+        return None
+
+
+def _nse_expiries(sym):
+    """NSE expiry list for an index as [(iso, dd-mm-yyyy, nse_raw)], nearest first."""
+    now = time.time()
+    hit = _nse_expiry_cache.get(sym)
+    if hit and now - hit[0] < _EXPIRY_TTL:
+        return hit[1]
+    data = _get_nse_json(
+        f"{_NSE_BASE}/api/option-chain-contract-info?symbol={urllib.parse.quote(sym)}")
+    parsed, seen = [], set()
+    for raw in data.get("expiryDates") or []:
+        d = _parse_nse_expiry(raw)
+        if d and d.isoformat() not in seen:
+            seen.add(d.isoformat())
+            parsed.append((d.isoformat(), d.strftime("%d-%m-%Y"), str(raw)))
+    parsed.sort(key=lambda x: x[0])
+    if not parsed:
+        raise ValueError(f"NSE returned no valid expiries for {sym}")
+    _nse_expiry_cache[sym] = (now, parsed)
+    return parsed
+
+
+def _pick_nse_expiry(sym, expiry=None):
+    options = _nse_expiries(sym)
+    if expiry:
+        needle = str(expiry).strip()
+        for iso, display, raw in options:
+            if needle in (iso, display, raw) or needle.lower() == raw.lower():
+                return iso, display, raw
+        d = _parse_expiry(expiry) or _parse_nse_expiry(expiry)
+        wanted = d.isoformat() if d else needle
+        raise ValueError(f"Expiry {wanted} is not listed for {sym} "
+                         f"(available: {', '.join(iso for iso, _, _ in options[:6])})")
+    now = M.now_ist()
+    today = now.date().isoformat()
+    after_close = (now.hour, now.minute) >= (15, 30)
+    for iso, display, raw in options:
+        if iso == today and after_close:
+            continue
+        if iso >= today:
+            return iso, display, raw
+    return options[-1]
+
+
+def _fetch_nse(sym, strikes_around=8, expiry=None):
+    """NSE official option-chain-v3 chain for one NSE index."""
+    try:
+        iso_expiry, raw_expiry, nse_expiry = _pick_nse_expiry(sym, expiry)
+    except Exception as e:
+        return {"error": f"NSE expiry lookup failed for {sym}: {type(e).__name__}: {str(e)[:120]}"}
+
+    key = (sym, iso_expiry)
+    now = time.time()
+    with _lock:
+        hit = _cache.get(key)
+        if hit and now - hit[0] < _TTL:
+            return hit[1]
+
+    name, ik, lot_size = UNDERLYINGS[sym]
+    query = urllib.parse.urlencode({"type": "Indices", "symbol": sym, "expiry": nse_expiry})
+    try:
+        data = _get_nse_json(f"{_NSE_BASE}/api/option-chain-v3?{query}")
+    except urllib.error.HTTPError as e:
+        return {"error": f"NSE option chain HTTP {e.code} for {sym} {raw_expiry}"}
+    except Exception as e:
+        return {"error": f"NSE option chain failed for {sym}: {type(e).__name__}: {str(e)[:120]}"}
+
+    records = data.get("records") or {}
+    raw_rows = records.get("data") or []
+    if not raw_rows:
+        return {"error": f"NSE returned an empty chain for {sym} {raw_expiry}"}
+
+    snap_ts = _parse_nse_ts(records.get("timestamp"))
+    quote_row = None
+    try:
+        quote_row = NSE.quote(sym)
+    except Exception:
+        quote_row = None
+    spot = Q.num(records.get("underlyingValue"))
+    if spot is None or spot <= 0:
+        spot = Q.num((quote_row or {}).get("last"))
+    if spot is None or spot <= 0:
+        return {"error": f"No live spot price available for {sym}"}
+    prev = Q.num((quote_row or {}).get("prev"))
+
+    rows = []
+    for r in raw_rows:
+        if not isinstance(r, dict):
+            continue
+        strike_f = Q.num(r.get("strikePrice"))
+        if strike_f is None or strike_f <= 0:
+            continue
+        ce = r.get("CE") or {}
+        pe = r.get("PE") or {}
+        ce_oi = int(max(0.0, _num(ce.get("openInterest"))))
+        pe_oi = int(max(0.0, _num(pe.get("openInterest"))))
+        ce_ltp_f = _opt_num(ce.get("lastPrice"))
+        pe_ltp_f = _opt_num(pe.get("lastPrice"))
+        ce_ltp = round(ce_ltp_f, 2) if ce_ltp_f is not None and ce_ltp_f > 0 else None
+        pe_ltp = round(pe_ltp_f, 2) if pe_ltp_f is not None and pe_ltp_f > 0 else None
+        ce_iv_raw = _opt_num(ce.get("impliedVolatility"))
+        pe_iv_raw = _opt_num(pe.get("impliedVolatility"))
+        ce_iv = (round(ce_iv_raw, 2) if ce_iv_raw is not None
+                 and IV_PLAUSIBLE[0] <= ce_iv_raw <= IV_PLAUSIBLE[1] and ce_iv_raw > 0 else None)
+        pe_iv = (round(pe_iv_raw, 2) if pe_iv_raw is not None
+                 and IV_PLAUSIBLE[0] <= pe_iv_raw <= IV_PLAUSIBLE[1] and pe_iv_raw > 0 else None)
+        ce_intrinsic = round(max(0.0, spot - strike_f), 2)
+        pe_intrinsic = round(max(0.0, strike_f - spot), 2)
+        rows.append({
+            "strike": _strike_num(strike_f),
+            "_strike": strike_f,
+            "ce_oi": ce_oi,
+            "ce_chg_oi": int(round(_num(ce.get("changeinOpenInterest")))),
+            "ce_ltp": ce_ltp,
+            "ce_ltp_raw": ce.get("lastPrice"),
+            "ce_intrinsic": ce_intrinsic,
+            "ce_below_intrinsic": bool(ce_ltp is not None
+                                       and ce_ltp < ce_intrinsic - INTRINSIC_TOL),
+            "ce_iv": ce_iv,
+            "ce_iv_raw": ce.get("impliedVolatility"),
+            "ce_iv_invalid": bool(ce_iv_raw is None or ce_iv is None),
+            "ce_volume": int(max(0.0, _num(ce.get("totalTradedVolume")))),
+            "pe_ltp": pe_ltp,
+            "pe_ltp_raw": pe.get("lastPrice"),
+            "pe_intrinsic": pe_intrinsic,
+            "pe_below_intrinsic": bool(pe_ltp is not None
+                                       and pe_ltp < pe_intrinsic - INTRINSIC_TOL),
+            "pe_iv": pe_iv,
+            "pe_iv_raw": pe.get("impliedVolatility"),
+            "pe_iv_invalid": bool(pe_iv_raw is None or pe_iv is None),
+            "pe_chg_oi": int(round(_num(pe.get("changeinOpenInterest")))),
+            "pe_oi": pe_oi,
+            "pe_volume": int(max(0.0, _num(pe.get("totalTradedVolume")))),
+        })
+    rows.sort(key=lambda r: r["_strike"])
+    if not rows:
+        return {"error": f"NSE returned no usable strikes for {sym}"}
+
+    filtered = data.get("filtered") or {}
+    ext_ce = _opt_num((filtered.get("CE") or {}).get("totOI"))
+    ext_pe = _opt_num((filtered.get("PE") or {}).get("totOI"))
+    if ext_ce is not None and ext_pe is not None and (ext_ce > 0 or ext_pe > 0):
+        total_ce_oi, total_pe_oi = int(ext_ce), int(ext_pe)
+        totals_basis = "provider_full_chain"
+    else:
+        total_ce_oi = sum(r["ce_oi"] for r in rows)
+        total_pe_oi = sum(r["pe_oi"] for r in rows)
+        totals_basis = "sum_of_strike_map_rows"
+    pcr = round(total_pe_oi / total_ce_oi, 2) if total_ce_oi > 0 else None
+
+    live_rows = [r for r in rows if r["ce_oi"] > 0 or r["pe_oi"] > 0]
+    support = resistance = None
+    if live_rows:
+        below = [r for r in live_rows if r["_strike"] <= spot] or live_rows
+        above = [r for r in live_rows if r["_strike"] >= spot] or live_rows
+        support_row = max(below, key=lambda r: r["pe_oi"])
+        resist_row = max(above, key=lambda r: r["ce_oi"])
+        support = support_row["strike"] if support_row["pe_oi"] > 0 else None
+        resistance = resist_row["strike"] if resist_row["ce_oi"] > 0 else None
+
+    max_pain = _max_pain(rows)
+    atm_row = min(rows, key=lambda r: abs(r["_strike"] - spot))
+    atm_idx = rows.index(atm_row)
+    lo = max(0, atm_idx - int(strikes_around))
+    hi = min(len(rows), atm_idx + int(strikes_around) + 1)
+    win_rows = rows[lo:hi]
+    ret_ce = sum(r["ce_oi"] for r in win_rows)
+    ret_pe = sum(r["pe_oi"] for r in win_rows)
+    pcr_returned = round(ret_pe / ret_ce, 2) if ret_ce > 0 else None
+    max_pain_returned = _max_pain(win_rows)
+
+    fetch_ts = time.time()
+    session = M.market_status()
+    snap_cls = Q.classify(snap_ts, fetch_ts, session, "session_snapshot", "nse")
+    spot_cls = Q.classify(snap_ts, fetch_ts, session, "session_snapshot", "nse")
+
+    chain = []
+    for r in win_rows:
+        row = {k: v for k, v in r.items() if not k.startswith("_")}
+        row["source_time"] = None
+        row["time_basis"] = "chain_snapshot"
+        chain.append(row)
+
+    try:
+        vix_raw = NSE.india_vix()
+    except Exception:
+        vix_raw = None
+    below_intrinsic = sum(1 for r in rows if r["ce_below_intrinsic"] or r["pe_below_intrinsic"])
+    invalid_iv = sum(1 for r in rows if r["ce_iv_invalid"] or r["pe_iv_invalid"])
+    result = {
+        "sym": sym,
+        "spot": round(spot, 2),
+        "prev_close": round(prev, 2) if prev is not None else None,
+        "change": Q.round_to(spot - prev, 2) if prev is not None else None,
+        "pct": Q.round_to(Q.pct_change(spot, prev), 4) if prev is not None else None,
+        "spot_source": "nse_option_chain",
+        "spot_time": Q.iso_utc(snap_ts),
+        "spot_time_ist": Q.iso_ist(snap_ts),
+        "spot_time_quality": "provider" if snap_ts is not None else "unavailable",
+        "spot_age_sec": spot_cls["age_sec"],
+        "spot_status": spot_cls["status"],
+        "spot_freshness_basis": spot_cls["freshness_basis"],
+        "pcr": pcr,
+        "pcr_scope": totals_basis,
+        "pcr_returned": pcr_returned,
+        "pcr_returned_scope": "returned_strikes_only",
+        "total_ce_oi": total_ce_oi,
+        "total_pe_oi": total_pe_oi,
+        "resistance": resistance,
+        "support": support,
+        "levels_scope": "strike_map_side_constrained",
+        "max_pain": max_pain,
+        "max_pain_scope": "provider_strike_map",
+        "max_pain_returned": max_pain_returned,
+        "max_pain_returned_scope": "returned_strikes_only",
+        "max_pain_note": ("max_pain uses every strike in the provider chain; "
+                          "max_pain_returned uses only the displayed window. They "
+                          "can differ — check the scope before acting."),
+        "atm": atm_row["strike"],
+        "expiry": raw_expiry,
+        "expiry_iso": iso_expiry,
+        "expiry_valid": True,
+        "lot_size": lot_size,
+        "lot_size_valid": isinstance(lot_size, int) and lot_size > 0,
+        "lot_size_source": "static_config",
+        "india_vix": vix_raw if vix_raw is not None and vix_raw > 0 else None,
+        "updated": Q.iso_utc(snap_ts),
+        "snapshot_time": Q.iso_utc(snap_ts),
+        "snapshot_time_ist": Q.iso_ist(snap_ts),
+        "snapshot_time_utc": Q.iso_utc(snap_ts),
+        "snapshot_age_sec": snap_cls["age_sec"],
+        "snapshot_status": snap_cls["status"],
+        "snapshot_freshness_basis": snap_cls["freshness_basis"],
+        "fetched_at": Q.iso_utc(fetch_ts),
+        "source": "nse",
+        "source_time_quality": "provider" if snap_ts is not None else "unavailable",
+        "row_time_basis": "chain_snapshot",
+        "strike_rows_total": len(rows),
+        "window": {"lo": chain[0]["strike"], "hi": chain[-1]["strike"], "n": len(chain)},
+        "flags": {
+            "below_intrinsic_rows": below_intrinsic,
+            "invalid_or_missing_iv_rows": invalid_iv,
+            "ohlc_not_supplied": True,
+        },
+        "chain": chain,
+    }
+    with _lock:
+        _cache[key] = (time.time(), result)
+    return result
+
+
+def fetch(sym="NIFTY", strikes_around=8, expiry=None):
+    """Fetch a live option chain: NSE first for NSE indices, Upstox fallback/ BSE."""
+    sym = (sym or "NIFTY").upper().strip()
+    if sym not in UNDERLYINGS:
+        return {"error": f"Unsupported index {sym}. Choose from {sorted(UNDERLYINGS)}"}
+    nse_err = None
+    if sym in NSE_INDICES:
+        try:
+            res = _fetch_nse(sym, strikes_around, expiry)
+        except Exception as e:
+            res = {"error": f"NSE option chain failed for {sym}: {type(e).__name__}: {str(e)[:120]}"}
+        if "error" not in res:
+            return res
+        nse_err = res.get("error")
+    res = _fetch_upstox(sym, strikes_around, expiry)
+    if "error" in res and nse_err:
+        res = {**res, "error": f"{nse_err}; Upstox fallback: {res['error']}"}
+    return res
+
+
 def cached_snapshot(sym="NIFTY"):
     """Metadata for the most recent cached chain, without a provider call.
 
@@ -493,6 +794,32 @@ def expiries(sym="NIFTY"):
     sym = (sym or "NIFTY").upper().strip()
     if sym not in UNDERLYINGS:
         return {"error": f"Unsupported index {sym}"}
+    if sym in NSE_INDICES:
+        try:
+            rows = _nse_expiries(sym)
+            with _lock:
+                hit = _nse_expiry_cache.get(sym)
+            fetched = hit[0] if hit else None
+            age = max(0, int(time.time() - fetched)) if fetched else None
+            return {
+                "sym": sym,
+                "expiries": [display for _, display, _ in rows],
+                "expiries_iso": [iso for iso, _, _ in rows],
+                "source": "nse",
+                "source_url": f"{_NSE_BASE}/api/option-chain-contract-info?symbol={sym}",
+                "scope": f"{sym} index option expiries only",
+                "fetched_at": Q.iso_utc(fetched) if fetched else None,
+                "fetched_at_ist": Q.iso_ist(fetched) if fetched else None,
+                "cache_age_sec": age,
+                "cache_ttl_sec": int(_EXPIRY_TTL),
+                "freshness_basis": "fetch_time_only",
+                "is_live": False,
+                "value_kind": "provider_calendar_list",
+                "note": ("NSE expiry calendar, fetched only when explicitly requested. "
+                         "This is not a live quote and no expiry is predicted."),
+            }
+        except Exception:
+            pass
     try:
         rows = _expiries(sym)
         with _lock:

@@ -29,6 +29,15 @@ function olBadge(status) {
   const s = status || 'unavailable';
   return '<span class="olab-badge ' + s + '">' + (OL_LABEL[s] || String(s).toUpperCase()) + '</span>';
 }
+function syncSymButtons(sym) {
+  const bar = document.getElementById('olab-sym-bar');
+  if (!bar) return;
+  bar.querySelectorAll('.olab-sym-btn[data-sym]').forEach(btn => {
+    const active = btn.getAttribute('data-sym') === sym;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+}
 async function loadExpiries(sym) {
   const sel = document.getElementById('olab-expiry-sel');
   if (!sel || sel.dataset.sym === sym) return;
@@ -55,8 +64,10 @@ function olLtp(v, below, intrinsic, ivInvalid, ivRaw) {
   return price + flags;
 }
 async function loadOptionLab(sym) {
-  if (sym && sym !== _olabSym) _olabExpiry = '';
+  const switched = !!(sym && sym !== _olabSym);
+  if (switched) _olabExpiry = '';
   if (sym) _olabSym = sym;
+  syncSymButtons(_olabSym);
   const strat = document.getElementById('olab-strat');
   const body = document.getElementById('olab-body');
   const statusEl = document.getElementById('olab-status');
@@ -72,7 +83,7 @@ async function loadOptionLab(sym) {
       if (statusEl) statusEl.innerHTML = '<b>Option chain unavailable</b> · ' + d.error;
       if (warnEl) { warnEl.hidden = true; }
       if (strat) strat.innerHTML = `<span style="color:var(--red-text);">Option Chain unavailable: ${d.error}</span>`;
-      if (body) body.innerHTML = `<tr><td colspan="7" style="padding:10px;text-align:center;color:var(--soft);">${d.error}</td></tr>`;
+      if (body) body.innerHTML = `<tr><td colspan="7" style="padding:12px;text-align:center;color:var(--soft);">${d.error}</td></tr>`;
       if (document.getElementById('olab-flags')) document.getElementById('olab-flags').textContent = '';
       return;
     }
@@ -87,7 +98,7 @@ async function loadOptionLab(sym) {
       statusEl.innerHTML = olBadge(snapStatus) +
         ' <span>Snapshot <b>' + olTime(snapTime) + '</b> · ' + olAge(d.snapshot_age_sec) +
         ' · source <b>' + (d.source || '—') + '</b> · fetched ' + olTime(d.fetched_at) + '</span>' +
-        '<span style="flex-basis:100%;font-size:10px;">Basis: ' +
+        '<span style="flex-basis:100%;font-size:10.5px;">Basis: ' +
         (d.snapshot_freshness_basis === 'source_time' ? 'provider snapshot timestamp' : 'server receipt time only') +
         ' · per-contract rows: ' + (d.row_time_basis === 'chain_snapshot' ? 'no provider timestamp, chain snapshot applies' : d.row_time_basis || '—') +
         '</span>';
@@ -205,16 +216,27 @@ async function loadOptionLab(sym) {
         : '';
     }
 
-    body.innerHTML = (d.chain || []).map(x => `
-      <tr style="border-bottom:1px solid var(--line);${x.strike===d.atm?'background:var(--chip-bg);':''}">
-        <td style="padding:6px;">${olInt(x.ce_oi)}</td>
-        <td style="padding:6px;color:${x.ce_chg_oi>=0?'var(--green)':'var(--red)'};">${x.ce_chg_oi>0?'+':''}${olInt(x.ce_chg_oi)}</td>
-        <td style="padding:6px;" title="${x.ce_iv_invalid ? 'Provider IV unavailable; raw ' + x.ce_iv_raw : 'IV ' + x.ce_iv}">${olLtp(x.ce_ltp, x.ce_below_intrinsic, x.ce_intrinsic, x.ce_iv_invalid, x.ce_iv_raw)}</td>
-        <td style="padding:6px;text-align:center;font-weight:700;color:var(--amber-ink);" title="Row time basis: ${x.time_basis || 'chain_snapshot'}">${x.strike}</td>
-        <td style="padding:6px;" title="${x.pe_iv_invalid ? 'Provider IV unavailable; raw ' + x.pe_iv_raw : 'IV ' + x.pe_iv}">${olLtp(x.pe_ltp, x.pe_below_intrinsic, x.pe_intrinsic, x.pe_iv_invalid, x.pe_iv_raw)}</td>
-        <td style="padding:6px;color:${x.pe_chg_oi>=0?'var(--green)':'var(--red)'};">${x.pe_chg_oi>0?'+':''}${olInt(x.pe_chg_oi)}</td>
-        <td style="padding:6px;">${olInt(x.pe_oi)}</td>
-      </tr>`).join('');
+    const chain = d.chain || [];
+    const maxOi = Math.max(1, ...chain.map(x => Math.max(Number(x.ce_oi) || 0, Number(x.pe_oi) || 0)));
+    body.innerHTML = chain.map(x => {
+      const ceW = Math.min(96, Math.round(((Number(x.ce_oi) || 0) / maxOi) * 92));
+      const peW = Math.min(96, Math.round(((Number(x.pe_oi) || 0) / maxOi) * 92));
+      const isAtm = x.strike === d.atm;
+      return `<tr class="${isAtm ? 'is-atm' : ''}">
+        <td class="olab-oi-cell"><span class="olab-oi-bar ce" style="width:${ceW}%"></span><span class="olab-oi-val">${olInt(x.ce_oi)}</span></td>
+        <td style="color:${x.ce_chg_oi>=0?'var(--green)':'var(--red)'};">${x.ce_chg_oi>0?'+':''}${olInt(x.ce_chg_oi)}</td>
+        <td title="${x.ce_iv_invalid ? 'Provider IV unavailable; raw ' + x.ce_iv_raw : 'IV ' + x.ce_iv}">${olLtp(x.ce_ltp, x.ce_below_intrinsic, x.ce_intrinsic, x.ce_iv_invalid, x.ce_iv_raw)}</td>
+        <td class="col-strike" title="Row time basis: ${x.time_basis || 'chain_snapshot'}">${x.strike}${isAtm ? ' ·' : ''}</td>
+        <td title="${x.pe_iv_invalid ? 'Provider IV unavailable; raw ' + x.pe_iv_raw : 'IV ' + x.pe_iv}">${olLtp(x.pe_ltp, x.pe_below_intrinsic, x.pe_intrinsic, x.pe_iv_invalid, x.pe_iv_raw)}</td>
+        <td style="color:${x.pe_chg_oi>=0?'var(--green)':'var(--red)'};">${x.pe_chg_oi>0?'+':''}${olInt(x.pe_chg_oi)}</td>
+        <td class="olab-oi-cell"><span class="olab-oi-bar pe" style="width:${peW}%"></span><span class="olab-oi-val">${olInt(x.pe_oi)}</span></td>
+      </tr>`;
+    }).join('');
+    if (switched && body) {
+      body.classList.remove('bml-crossfade');
+      void body.offsetWidth;
+      body.classList.add('bml-crossfade');
+    }
 
     const flagsEl = document.getElementById('olab-flags');
     if (flagsEl) {
@@ -229,9 +251,10 @@ async function loadOptionLab(sym) {
   } catch (e) {
     if (statusEl) statusEl.innerHTML = '<b>Option chain failed to load</b> · network or server error. No cached values are substituted.';
     if (strat) strat.innerHTML = '<span style="color:var(--red-text);">Option chain failed to load.</span>';
-    if (body) body.innerHTML = '<tr><td colspan="7" style="padding:10px;text-align:center;color:var(--soft);">Option chain failed to load.</td></tr>';
+    if (body) body.innerHTML = '<tr><td colspan="7" style="padding:12px;text-align:center;color:var(--soft);">Option chain failed to load.</td></tr>';
   }
 }
+window.loadOptionLab = loadOptionLab;
 loadOptionLab('NIFTY');
 PollGuard.register("optionlab", 45000, loadOptionLab);
 };

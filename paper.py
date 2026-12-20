@@ -177,15 +177,18 @@ def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual
     with LOCK:
         state = _load()
         if instrument != "option":
-            meta = _quote_meta(sym, 0)
-            if meta.get("ltp", 0) <= 0:
-                return {"error": f"Could not determine a live price for {sym}"}
-            # Honest fill: without a user-given entry, use the live quote (never a stale guess).
-            price = float(entry) if entry else float(meta["ltp"])
-            if entry is None and meta.get("status") not in {"fresh", "live", "delayed", "closed"}:
-                return {"error": f"No live price for {sym} (status {meta.get('status')}); enter a price manually."}
-            fill_basis = "manual_entry" if entry else "live_quote"
-            fill_status = "manual" if entry else meta.get("status")
+            if entry is not None and float(entry) > 0:
+                price = float(entry)
+                fill_basis, fill_status = "manual_entry", "manual"
+            else:
+                meta = _quote_meta(sym, 0)
+                if meta.get("ltp", 0) <= 0:
+                    return {"error": f"Could not determine a live price for {sym}"}
+                # Honest fill: without a user-given entry, use the live quote (never a stale guess).
+                if meta.get("status") not in {"fresh", "live", "delayed", "closed"}:
+                    return {"error": f"No live price for {sym} (status {meta.get('status')}); enter a price manually."}
+                price = float(meta["ltp"])
+                fill_basis, fill_status = "live_quote", meta.get("status")
         else:
             price = float(entry) if entry else 0.0
             if price <= 0:

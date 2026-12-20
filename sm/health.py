@@ -96,10 +96,10 @@ SOURCES = [
      "affects": "Smart Money · Global · Sector Map · every chart",
      "note": "Indices, 5m bars, global board"},
 
-    {"key": "optionchain", "label": "Upstox option chain", "group": "Market data",
+    {"key": "optionchain", "label": "Option chain (NSE · Upstox fallback)", "group": "Market data",
      "probe": _chain, "critical": True,
      "affects": "Option Lab · Options Signal · Sensex/Nifty chain",
-     "note": "Server-side PC chain via Upstox public JSON API"},
+     "note": "NSE official option-chain-v3 primary; Upstox public JSON for BSE and fallback"},
 
     {"key": "dhan", "label": "Dhan Data API", "group": "Broker",
      "probe": _dhan, "critical": False,

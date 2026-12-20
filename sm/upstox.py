@@ -75,7 +75,7 @@ def get_json(url, timeout=15, retries=3):
     raise last
 
 
-def quote(sym_or_key, ttl=8.0):
+def quote(sym_or_key, ttl=1.0):
     """Latest index quote: {last, prev, open, high, low, time} or None.
 
     Mirrors the official BSE/NSE print (verified against Moneycontrol and

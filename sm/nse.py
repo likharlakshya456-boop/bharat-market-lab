@@ -139,10 +139,67 @@ def _prime(opener, timeout=15):
         pass
 
 
-def _fetch_once(opener, url, timeout=15):
-    req = urllib.request.Request(url, headers=HEADERS)
+def _fetch_once(opener, url, timeout=15, headers=None):
+    req = urllib.request.Request(url, headers=headers or HEADERS)
     with opener.open(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+def fetch_url(url, *, timeout=15, referer=None, provider="nse_option"):
+    """Fetch one NSE JSON endpoint with the shared cookie jar and its own breaker.
+
+    Used by the option-chain reader so the NSE chain does not share failure
+    state with the 1-second index poll. On 401/403 the cookies are re-primed
+    once, mirroring ``fetch_all``.
+    """
+    global _opener
+    if not B.allow(provider):
+        raise B.BreakerOpen(provider, B.retry_after(provider))
+    if _opener is None:
+        _opener = _make_opener()
+        _prime(_opener, timeout)
+    headers = dict(HEADERS)
+    if referer:
+        headers["Referer"] = referer
+    try:
+        data = _fetch_once(_opener, url, timeout, headers=headers)
+        B.record(provider, True)
+        return data
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            _opener = _make_opener()
+            _prime(_opener, timeout)
+            try:
+                data = _fetch_once(_opener, url, timeout, headers=headers)
+                B.record(provider, True)
+                return data
+            except urllib.error.HTTPError as e2:
+                retry = 120.0 if e2.code == 429 else 300.0
+                B.record(provider, False, retry_after_sec=retry, error=f"HTTP {e2.code}")
+                raise
+            except Exception as e2:
+                B.record(provider, False, error=type(e2).__name__)
+                raise
+        retry = 120.0 if e.code == 429 else None
+        B.record(provider, False, retry_after_sec=retry, error=f"HTTP {e.code}")
+        raise
+    except Exception as e:
+        B.record(provider, False, error=type(e).__name__)
+        raise
+
+
+def india_vix(ttl=None):
+    """Latest INDIA VIX print from allIndices, or None (never fabricated)."""
+    try:
+        for r in all_rows(ttl):
+            name = (r.get("indexSymbol") or r.get("index") or "").strip().upper()
+            if name in ("INDIA VIX", "INDIAVIX"):
+                v = _num(r.get("last"))
+                if v is not None and v > 0:
+                    return v
+    except Exception:
+        pass
+    return None
 
 
 def fetch_all(timeout=15):

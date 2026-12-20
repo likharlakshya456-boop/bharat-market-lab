@@ -3,6 +3,7 @@ Sector Map (sectors, the stocks inside, one stock up close) below, on one page.
 Run ./run.sh, then open http://localhost:8810.
 
 Two data engines run side by side: sm/ (the Smart Money tape) and sx/ (the Sector Map)."""
+import calendar
 import gzip
 import hashlib
 import hmac
@@ -1034,9 +1035,9 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(F.snapshot(paths=q.get("paths", "1") == "1",
                                                  brief=q.get("brief", "0") == "1",
                                                  smart=q.get("smart", "0") == "1"),
-                                      cache="public, max-age=2")
+                                      cache="no-store")
             if u.path == "/api/pulse":
-                return self.send_json(F.pulse(), cache="public, max-age=2")
+                return self.send_json(F.pulse(), cache="no-store")
             if u.path == "/api/sm/chart":
                 return self.send_json(F.chart(q.get("sym", "NIFTY").upper(), q.get("tf", "5m")))
             if u.path == "/api/sm/quote":
