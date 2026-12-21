@@ -1401,6 +1401,8 @@ class Handler(SimpleHTTPRequestHandler):
                 ))
             if u.path == "/api/paper/close":
                 return self.send_json(P.close_position(body.get("id", ""), body.get("exit_price")))
+            if u.path == "/api/paper/rebase":
+                return self.send_json(P.rebase_capital(body.get("capital", P.DEFAULT_CAPITAL)))
             if u.path == "/api/paper/reset":
                 return self.send_json(P.reset_portfolio())
             if u.path == "/api/agent/execute":

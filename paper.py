@@ -190,10 +190,27 @@ def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual
                 price = float(meta["ltp"])
                 fill_basis, fill_status = "live_quote", meta.get("status")
         else:
-            price = float(entry) if entry else 0.0
-            if price <= 0:
-                return {"error": "Option entry premium required"}
-            fill_basis, fill_status = "manual_entry", "manual"
+            und = str(underlying or sym).upper().strip()
+            ot = str(opt_type or "CE").upper().strip()
+            if ot not in {"CE", "PE"}:
+                return {"error": "opt_type must be CE or PE"}
+            st_val = float(strike or 0)
+            if not lot_size or int(lot_size) <= 0:
+                lot_size = (OC.UNDERLYINGS.get(und) or (None, None, 1))[2]
+            if entry is not None and float(entry) > 0:
+                price = float(entry)
+                fill_basis, fill_status = "manual_entry", "manual"
+            else:
+                if st_val <= 0:
+                    return {"error": "Strike is required for option orders"}
+                ltp, basis = _option_mark({
+                    "underlying": und, "sym": sym, "opt_type": ot,
+                    "strike": st_val, "entry": 0.0,
+                })
+                if basis != "chain_ltp" or ltp <= 0:
+                    return {"error": f"Live option chain LTP unavailable for {und} {int(st_val)} {ot}; enter premium manually."}
+                price = float(ltp)
+                fill_basis, fill_status = "chain_ltp", "live"
         notional = round(price * qty * (float(lot_size or 1) if instrument == "option" else 1), 2)
         if side == "BUY" and notional > float(state.get("cash", 0)) + 0.01:
             return {"error": f"Not enough paper cash: need ₹{notional:,.2f}, have ₹{float(state.get('cash',0)):,.2f}"}
@@ -211,9 +228,8 @@ def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual
             "fill_status": fill_status,
         }
         if instrument == "option":
-            pos.update(instrument="option", underlying=str(underlying or sym).upper().strip(),
-                       opt_type=str(opt_type or "CE").upper().strip(),
-                       strike=float(strike or 0), lot_size=int(lot_size or 1),
+            pos.update(instrument="option", underlying=und, opt_type=ot,
+                       strike=st_val, lot_size=int(lot_size or 1),
                        cost_per_lot=float(cost_per_lot or 0))
         state["positions"].append(pos)
         _save(state)

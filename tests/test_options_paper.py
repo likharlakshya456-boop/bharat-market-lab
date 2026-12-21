@@ -110,6 +110,30 @@ class TestOptionPaperPnL(unittest.TestCase):
         self.assertEqual(state["closed_trades"], [{"sym": "X"}])
         self.assertTrue(any(x.get("event") == "capital_rebase" for x in state["agent_log"]))
 
+    def test_option_order_auto_fills_live_chain_ltp(self):
+        state = {"initial_capital": 1000000.0, "cash": 1000000.0,
+                 "positions": [], "closed_trades": [], "agent_log": []}
+        with patch.object(P, "_load", return_value=state), patch.object(P, "_save"), \
+             patch.object(P, "_option_mark", return_value=(142.5, "chain_ltp")):
+            r = P.place_order("NIFTY 25850 CE", "BUY", 1, entry=None,
+                              instrument="option", underlying="NIFTY",
+                              opt_type="CE", strike=25850)
+        self.assertTrue(r.get("ok"))
+        self.assertEqual(r["position"]["entry"], 142.5)
+        self.assertEqual(r["position"]["fill_basis"], "chain_ltp")
+        self.assertEqual(r["position"]["lot_size"], 75)
+
+    def test_option_order_refuses_when_chain_unavailable(self):
+        state = {"initial_capital": 1000000.0, "cash": 1000000.0,
+                 "positions": [], "closed_trades": [], "agent_log": []}
+        with patch.object(P, "_load", return_value=state), patch.object(P, "_save"), \
+             patch.object(P, "_option_mark", return_value=(0.0, "entry_fallback")):
+            r = P.place_order("NIFTY 25850 CE", "BUY", 1, entry=None,
+                              instrument="option", underlying="NIFTY",
+                              opt_type="CE", strike=25850)
+        self.assertIn("error", r)
+        self.assertEqual(state["positions"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="color-scheme" content="light">
-<meta name="description" content="Bharat Market Lab paper trade ledger — every paper trade the daily options bot took, with instrument, strike, premium, stops and realised P&L. Paper only, no real orders.">
+<meta name="description" content="Bharat Market Lab online paper trading desk — place simulated NSE equity and index-option orders at live prices, track real-time MTM P&L, and manage your virtual portfolio. Paper only, no real orders.">
 <link rel="canonical" href="https://bharat-market-lab.pages.dev/trades.html">
 <link rel="icon" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -14,19 +14,19 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bharat Market Lab">
 <meta property="og:locale" content="en_IN">
-<meta property="og:title" content="Paper Trade Ledger · Bharat Market Lab">
-<meta property="og:description" content="Bharat Market Lab paper trade ledger — every paper trade the daily options bot took, with instrument, strike, premium, stops and realised P&L. Paper only, no real orders.">
+<meta property="og:title" content="Online Paper Trading · Bharat Market Lab">
+<meta property="og:description" content="Bharat Market Lab online paper trading desk — place simulated NSE equity and index-option orders at live prices, track real-time MTM P&L, and manage your virtual portfolio. Paper only, no real orders.">
 <meta property="og:url" content="https://bharat-market-lab.pages.dev/trades.html">
 <meta property="og:image" content="/og-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Paper Trade Ledger · Bharat Market Lab">
+<meta property="og:image:alt" content="Online Paper Trading · Bharat Market Lab">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Paper Trade Ledger · Bharat Market Lab">
-<meta name="twitter:description" content="Bharat Market Lab paper trade ledger — every paper trade the daily options bot took, with instrument, strike, premium, stops and realised P&L. Paper only, no real orders.">
+<meta name="twitter:title" content="Online Paper Trading · Bharat Market Lab">
+<meta name="twitter:description" content="Bharat Market Lab online paper trading desk — place simulated NSE equity and index-option orders at live prices, track real-time MTM P&L, and manage your virtual portfolio. Paper only, no real orders.">
 <meta name="twitter:image" content="/og-1200x630.png">
 
-<title>Paper Trade Ledger · Bharat Market Lab</title>
+<title>Online Paper Trading · Bharat Market Lab</title>
 <link rel="stylesheet" href="/palette.css?v=1">
 <script src="/theme.js?v=1"></script>
 <link rel="stylesheet" href="/site.css">
@@ -44,6 +44,40 @@
 .ledger-note{font-size:12px;color:var(--soft);margin:6px 0 0;line-height:1.55}
 .opt-chip{display:inline-block;font:700 10px var(--mono);padding:2px 6px;border-radius:4px;background:var(--forest-100);color:var(--forest-ink)}
 .eq-chip{display:inline-block;font:700 10px var(--mono);padding:2px 6px;border-radius:4px;background:var(--amber-100);color:var(--amber-ink)}
+.hit-chip{display:inline-block;font:700 10px var(--mono);padding:2px 6px;border-radius:4px;margin-left:5px}
+.hit-chip.tp{background:var(--forest-100);color:var(--forest-ink)}
+.hit-chip.sl{background:#FDECEC;color:var(--red-text)}
+
+.pt-desk{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0}
+.pt-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line2)}
+.pt-tabs{display:inline-flex;gap:6px;background:var(--panel-2);padding:3px;border-radius:7px;border:1px solid var(--line)}
+.pt-tab{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:700;padding:6px 12px;border-radius:5px;cursor:pointer}
+.pt-tab.active{background:var(--forest);color:#FFFEFA}
+.pt-live-ctrls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.pt-live-ctrls label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.pt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end}
+.pt-field{display:flex;flex-direction:column;gap:4px}
+.pt-field label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.pt-field input,.pt-field select{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:13px;font-family:inherit}
+.pt-field input:focus,.pt-field select:focus{outline:2px solid var(--forest);outline-offset:1px}
+.pt-quote-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;padding:9px 12px;background:var(--panel-2);border:1px solid var(--line2);border-radius:7px;font-size:12px;color:var(--muted)}
+.pt-quote-bar strong{color:var(--ink);font-family:var(--mono)}
+.pt-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.pt-btn{border:1px solid var(--line);background:var(--panel-2);color:var(--ink);border-radius:6px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.pt-btn:hover{border-color:var(--forest)}
+.pt-btn.primary{background:var(--forest);border-color:var(--forest);color:#FFFEFA;padding:9px 18px;font-size:13px}
+.pt-btn.short{background:#991B1B;border-color:#991B1B;color:#FFFEFA;padding:9px 18px;font-size:13px}
+.pt-btn.close-btn{padding:4px 9px;font-size:11px;border-color:var(--line);background:var(--bg);color:var(--ink)}
+.pt-btn.close-btn:hover{background:#991B1B;border-color:#991B1B;color:#FFFEFA}
+.pt-btn:disabled{opacity:.55;cursor:not-allowed}
+.pt-msg{font-size:12px;font-weight:600;min-height:18px}
+.pt-msg.ok{color:var(--green)}.pt-msg.err{color:var(--red-text)}
+.pt-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:10px 0 18px;font-size:12px}
+.pt-bar-grp{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pt-bar input{width:130px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:12px}
+.chip.online{background:var(--forest-100);color:var(--forest-ink);border:1px solid var(--forest)}
+.chip.offline{background:#FDECEC;color:var(--red-text);border:1px solid var(--red-text)}
+.is-hidden{display:none!important}
 </style>
 </head>
 <body data-page="tools">
@@ -52,11 +86,14 @@
 <main class="tool-wrap" id="main-content">
   <header class="tool-head">
     <div>
-      <p class="tool-kicker">Paper trade ledger · read-only</p>
-      <h1>Every trade <em>the bot took.</em></h1>
-      <p class="tool-lede">The daily paper book, shown as it is — fills, stops, targets and P&amp;L from this machine's own paper engine. Every row is paper: no real order, no broker execution, no advice. Options come from live index chains; F&amp;O stock options are unavailable from public data and are never invented.</p>
+      <p class="tool-kicker">Online paper trading · live virtual desk</p>
+      <h1>Paper trade <em>online.</em></h1>
+      <p class="tool-lede">Place simulated NSE equity and index-option orders against live market quotes, monitor real-time MTM P&amp;L every 5 seconds, and close or reset your virtual book from anywhere. Paper only — zero real orders, zero broker execution, not investment advice.</p>
     </div>
-    <div class="tool-actions"><span class="chip paper">PAPER ONLY</span></div>
+    <div class="tool-actions">
+      <span class="chip paper">PAPER ONLY</span>
+      <span class="chip" id="ld-conn-badge">Connecting…</span>
+    </div>
   </header>
 
   <nav class="tool-nav" aria-label="Market tools">
@@ -64,7 +101,7 @@
     <a href="/watchlists.html">Watchlists</a>
     <a href="/replay.html">Replay</a>
     <a href="/journal.html">Journal</a>
-    <a href="/trades.html">Trade ledger</a>
+    <a href="/trades.html">Paper Trade</a>
     <a href="/glossary.html">Glossary</a>
     <a href="/providers.html">Provider compare</a>
     <a href="/terminal.html">Terminal →</a>
@@ -72,9 +109,139 @@
 
   <p class="ledger-note" id="ld-source" style="margin-top:10px"></p>
 
+  <!-- Live Online Order Ticket -->
+  <section class="pt-desk" aria-label="Paper order ticket">
+    <div class="pt-head">
+      <div class="pt-tabs" role="tablist" aria-label="Instrument type">
+        <button type="button" class="pt-tab active" id="pt-tab-eq" data-mode="equity" role="tab" aria-selected="true">NSE Equity</button>
+        <button type="button" class="pt-tab" id="pt-tab-opt" data-mode="option" role="tab" aria-selected="false">Index Options (CE / PE)</button>
+      </div>
+      <div class="pt-live-ctrls">
+        <label><input type="checkbox" id="pt-autorefresh" checked> Live 5s MTM refresh</label>
+        <button type="button" class="pt-btn" id="pt-refresh-now">Refresh</button>
+      </div>
+    </div>
+
+    <form id="pt-order-form" autocomplete="off">
+      <!-- Equity Row -->
+      <div class="pt-grid" id="pt-eq-fields">
+        <div class="pt-field">
+          <label for="pt-sym">NSE Symbol</label>
+          <input id="pt-sym" list="pt-sym-list" value="RELIANCE" placeholder="RELIANCE, TCS, HDFCBANK…" required>
+          <datalist id="pt-sym-list"></datalist>
+        </div>
+        <div class="pt-field">
+          <label for="pt-eq-side">Side</label>
+          <select id="pt-eq-side">
+            <option value="BUY">BUY (Long)</option>
+            <option value="SHORT">SHORT (Intraday)</option>
+          </select>
+        </div>
+        <div class="pt-field">
+          <label for="pt-eq-qty">Quantity (Shares)</label>
+          <input id="pt-eq-qty" type="number" min="1" step="1" value="10" required>
+        </div>
+        <div class="pt-field">
+          <label for="pt-eq-entry">Entry ₹ (blank = Live)</label>
+          <input id="pt-eq-entry" type="number" min="0" step="0.05" placeholder="Live LTP">
+        </div>
+        <div class="pt-field">
+          <label for="pt-eq-sl">Stop-Loss ₹</label>
+          <input id="pt-eq-sl" type="number" min="0" step="0.05" placeholder="Optional">
+        </div>
+        <div class="pt-field">
+          <label for="pt-eq-target">Target ₹</label>
+          <input id="pt-eq-target" type="number" min="0" step="0.05" placeholder="Optional">
+        </div>
+      </div>
+
+      <!-- Index Option Row -->
+      <div class="pt-grid is-hidden" id="pt-opt-fields">
+        <div class="pt-field">
+          <label for="pt-und">Index</label>
+          <select id="pt-und">
+            <option value="NIFTY">NIFTY</option>
+            <option value="BANKNIFTY">BANKNIFTY</option>
+            <option value="SENSEX">SENSEX</option>
+          </select>
+        </div>
+        <div class="pt-field">
+          <label for="pt-opt-type">Option Type</label>
+          <select id="pt-opt-type">
+            <option value="CE">CALL (CE)</option>
+            <option value="PE">PUT (PE)</option>
+          </select>
+        </div>
+        <div class="pt-field">
+          <label for="pt-strike">Strike (Live Chain)</label>
+          <select id="pt-strike">
+            <option value="">Loading strikes…</option>
+          </select>
+        </div>
+        <div class="pt-field">
+          <label for="pt-opt-side">Side</label>
+          <select id="pt-opt-side">
+            <option value="BUY">BUY (Long)</option>
+            <option value="SHORT">SHORT (Write)</option>
+          </select>
+        </div>
+        <div class="pt-field">
+          <label for="pt-opt-lots">Lots</label>
+          <input id="pt-opt-lots" type="number" min="1" step="1" value="1">
+        </div>
+        <div class="pt-field">
+          <label for="pt-opt-entry">Premium ₹ (blank = Live)</label>
+          <input id="pt-opt-entry" type="number" min="0" step="0.05" placeholder="Live Chain LTP">
+        </div>
+        <div class="pt-field">
+          <label for="pt-opt-sl">Stop-Loss ₹</label>
+          <input id="pt-opt-sl" type="number" min="0" step="0.05" placeholder="Optional">
+        </div>
+        <div class="pt-field">
+          <label for="pt-opt-target">Target ₹</label>
+          <input id="pt-opt-target" type="number" min="0" step="0.05" placeholder="Optional">
+        </div>
+      </div>
+
+      <div class="pt-grid" style="margin-top:10px">
+        <div class="pt-field" style="grid-column:1 / -1">
+          <label for="pt-reason">Trade Thesis / Note</label>
+          <input id="pt-reason" type="text" maxlength="120" placeholder="e.g. VWAP reclaim, breakout retest, hedging">
+        </div>
+      </div>
+
+      <div class="pt-quote-bar">
+        <div id="pt-live-quote">Live quote: <strong>—</strong></div>
+        <div id="pt-preview">Notional: <strong>—</strong> · Risk: <strong>—</strong> · R:R: <strong>—</strong></div>
+        <button type="button" class="pt-btn" id="pt-fetch-quote">Fetch Live LTP</button>
+      </div>
+
+      <div class="pt-actions">
+        <div class="pt-msg" id="pt-msg" role="status" aria-live="polite"></div>
+        <button type="submit" class="pt-btn primary" id="pt-submit">Place Paper BUY Order</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Portfolio Controls -->
+  <div class="pt-bar">
+    <div class="pt-bar-grp">
+      <label for="pt-cap-input" style="font-weight:700;color:var(--muted)">Paper Capital (₹):</label>
+      <input id="pt-cap-input" type="number" min="10000" step="10000" value="1000000">
+      <button type="button" class="pt-btn" id="pt-rebase-btn">Set Capital</button>
+      <button type="button" class="pt-btn" id="pt-reset-btn">Reset Book (₹10L)</button>
+    </div>
+    <div class="pt-bar-grp">
+      <button type="button" class="pt-btn" id="pt-export-csv">Export CSV</button>
+      <button type="button" class="pt-btn" id="pt-export-json">Export JSON</button>
+    </div>
+  </div>
+
   <div class="ledger-stats">
     <div class="s"><div class="k">Starting capital</div><div class="v" id="ld-cap">—</div></div>
     <div class="s"><div class="k">Equity</div><div class="v" id="ld-eq">—</div></div>
+    <div class="s"><div class="k">Available cash</div><div class="v" id="ld-cash">—</div></div>
+    <div class="s"><div class="k">Unrealised P&amp;L</div><div class="v" id="ld-upnl">—</div></div>
     <div class="s"><div class="k">Realised P&amp;L</div><div class="v" id="ld-pnl">—</div></div>
     <div class="s"><div class="k">Closed trades</div><div class="v" id="ld-count">—</div></div>
     <div class="s"><div class="k">Win rate</div><div class="v" id="ld-win">—</div></div>
@@ -100,8 +267,8 @@
   <p class="tool-kicker" style="margin-top:8px">Open positions</p>
   <div class="ledger-wrap">
     <table class="ledger-tbl">
-      <thead><tr><th>Underlying</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Stop</th><th>Target</th><th>LTP</th><th>Unrealised</th><th>Reason</th></tr></thead>
-      <tbody id="ld-open-body"><tr><td colspan="11" style="color:var(--soft)">Loading open positions…</td></tr></tbody>
+      <thead><tr><th>Underlying</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Stop</th><th>Target</th><th>LTP</th><th>Unrealised</th><th>Reason</th><th>Action</th></tr></thead>
+      <tbody id="ld-open-body"><tr><td colspan="12" style="color:var(--soft)">Loading open positions…</td></tr></tbody>
     </table>
   </div>
 
@@ -121,7 +288,7 @@
     </table>
   </div>
 
-  <p class="ledger-note">Figures are the local paper engine's own ledger, polled from <code>/api/paper/portfolio</code>. If the feed is unreachable the tables say so rather than showing a guessed number. A reachable source can still be stale; check <a href="/health.html">source health</a> for freshness. Past paper results do not predict future outcomes. Educational software, not investment advice.</p>
+  <p class="ledger-note">Orders execute against the online paper engine at <code>/api/paper/portfolio</code> and <code>/api/paper/order</code>. If the live backend is unreachable the page falls back to the deploy-time snapshot and disables order entry rather than guessing prices. Check <a href="/health.html">source health</a> for feed freshness. Past paper results do not predict future outcomes. Educational software, not investment advice.</p>
 </main>
 <div id="site-footer"></div>
 <script src="/site.js"></script>
