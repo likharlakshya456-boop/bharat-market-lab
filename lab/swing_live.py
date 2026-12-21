@@ -1,7 +1,10 @@
 """Swing system live: trades for the daily chart, tomorrow's buy list and the model portfolio's open
 positions, refreshed after each close; plus the research summary for the Lab panel."""
 import json
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -21,9 +24,22 @@ CAND = {"strat": "VCP tightening break", "exit": "rr3_40", "k": 10,
                   "Stop: under the 10-day low (−0.3 ATR); target 3 × risk; exit after 40 trading days at the latest",
                   "Up to 10 positions of 10% each; when several trigger, take the strongest vs Nifty (63-day relative strength) first"]}
 OUT = M.DATA / "swing_summary.json"
-STATE = {"live": None, "t": 0}
+SEED_OUT = Path(__file__).resolve().parent / "swing_summary_seed.json"
+STATE = {"live": None, "t": 0, "scanning": False, "universe_count": 0}
+_SCAN_LOCK = threading.Lock()
 EXIT_NAMES = {"trail3": "3-ATR trailing stop", "ema20": "close under 20 EMA", "rr2_20": "2R or 20 days", "rr3_40": "3R or 40 days",
               "time5": "5 days", "time10": "10 days", "mr5": "close above 5 SMA"}
+
+# Liquid NSE F&O / Nifty leaders used to bootstrap live scanning on fresh cloud containers
+BOOTSTRAP_SYMS = [
+    "RELIANCE", "TCS", "HDFCBANK", "ICICIBANK", "INFY", "SBIN", "BHARTIARTL", "LT",
+    "ITC", "AXISBANK", "BAJFINANCE", "MARUTI", "SUNPHARMA", "TITAN", "KOTAKBANK",
+    "M&M", "HCLTECH", "NTPC", "POWERGRID", "ULTRACEMCO", "BEL", "HAL", "TRENT",
+    "BAJAJ-AUTO", "COALINDIA", "ONGC", "INDIGO", "JSWSTEEL", "TATASTEEL", "HINDALCO",
+    "CIPLA", "DRREDDY", "APOLLOHOSP", "SHRIRAMFIN", "EICHERMOT", "GRASIM", "BAJAJFINSV",
+    "ASIANPAINT", "TECHM", "WIPRO", "NESTLEIND", "BRITANNIA", "DLF", "VBL",
+    "CHOLAFIN", "TVSMOTOR", "ADANIENT", "ADANIPORTS", "DIVISLAB", "PIDILITIND",
+]
 
 
 def _load(sym):
@@ -112,34 +128,119 @@ def trades_for(sym, strat=None, exit_mode=None, nifty=None):
                         "pct": round(float(np.sum([x["pct"] for x in closed])), 1) if closed else 0}}
 
 
+def _bootstrap_symbols():
+    """Return symbols to scan: all cached 1d bars on disk, or liquid leaders on fresh cloud boots."""
+    d1 = B.ROOT / "1d"
+    existing = [p.stem for p in sorted(d1.glob("*.pkl")) if p.stem not in S.SKIP] if d1.exists() else []
+    if len(existing) >= 20:
+        return existing
+    syms = list(BOOTSTRAP_SYMS)
+    try:
+        seed = json.loads((OUT if OUT.exists() else SEED_OUT).read_text())
+        for row in (seed.get("best_stocks") or [])[:30]:
+            s = row.get("sym")
+            if s and s not in syms and s not in S.SKIP:
+                syms.append(s)
+    except Exception:
+        pass
+    for s in existing:
+        if s not in syms:
+            syms.append(s)
+    return syms
+
+
+def _ensure_bars(syms, log=print):
+    """Download missing or stale (>18h) 1d bars in small parallel batches so cloud Swing Lab is live."""
+    need = ["NIFTY"] + [s for s in syms if s != "NIFTY"]
+    to_fetch = []
+    now = time.time()
+    for s in need:
+        p = B.path(s, "1d")
+        if not p.exists() or now - p.stat().st_mtime > 18 * 3600:
+            to_fetch.append(s)
+    if not to_fetch:
+        return
+    if "NIFTY" in to_fetch:
+        try:
+            B.save("NIFTY", "1d", B.download("NIFTY", "1d"))
+        except Exception as e:
+            log(f"swing bootstrap NIFTY error: {e}")
+        to_fetch = [s for s in to_fetch if s != "NIFTY"]
+    if not to_fetch:
+        return
+    def _one(sym):
+        try:
+            B.save(sym, "1d", B.download(sym, "1d"))
+            return True
+        except Exception:
+            return False
+    done = 0
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        futs = [ex.submit(_one, s) for s in to_fetch[:80]]
+        for f in as_completed(futs):
+            if f.result():
+                done += 1
+    log(f"swing live bootstrap: refreshed {done}/{min(len(to_fetch), 80)} daily charts")
+
+
 def scan(log=print):
     """Tomorrow's buy list and the open positions of the candidate, over the whole universe."""
-    nifty = S.nifty_table()
-    sig, opn, forming, recent = [], [], [], []
-    cut = time.time() - 15 * 86400
-    syms = [p.stem for p in sorted((B.ROOT / "1d").glob("*.pkl")) if p.stem not in S.SKIP]
-    for s in syms:
+    with _SCAN_LOCK:
+        STATE["scanning"] = True
         try:
-            r = trades_for(s, CAND["strat"], CAND["exit"], nifty)
-        except Exception:
-            continue
-        for t in r["trades"]:
-            if t["status"] == "SIGNAL":
-                sig.append({**t, "sym": s})
-            elif t["status"] == "OPEN" and t["mkt_up"]:
-                opn.append({**t, "sym": s})
-            elif t["status"] == "CLOSED" and t["t_in"] >= cut:
-                recent.append({**t, "sym": s})
-        st = r.get("state") or {}
-        if st.get("state") == "FORMING":
-            forming.append({**st, "sym": s})
-    n = nifty.dropna()
-    up = bool(n.c.iloc[-1] > n.sma200.iloc[-1])
-    STATE["live"] = {"time": int(time.time()), "nifty": round(float(n.c.iloc[-1]), 1), "nifty_200": round(float(n.sma200.iloc[-1]), 1),
-                     "mkt_up": up, "signals": sorted(sig, key=lambda x: -x["rs63"]), "open": sorted(opn, key=lambda x: -x["t_in"]),
-                     "forming": sorted(forming, key=lambda x: x["dist_pct"]), "recent": sorted(recent, key=lambda x: -x["t_in"])}
-    log(f"swing scan: {len(forming)} forming, {len(sig)} signals, {len(opn)} open, market {'up' if up else 'down'}")
-    return STATE["live"]
+            syms = _bootstrap_symbols()
+            _ensure_bars(syms, log=log)
+            nifty = S.nifty_table()
+            if nifty is None or nifty.dropna().empty:
+                log("swing scan: NIFTY daily table unavailable")
+                return STATE["live"]
+            sig, opn, forming, recent = [], [], [], []
+            cut = time.time() - 15 * 86400
+            d1 = B.ROOT / "1d"
+            disk_syms = [p.stem for p in sorted(d1.glob("*.pkl")) if p.stem not in S.SKIP] if d1.exists() else []
+            scan_syms = disk_syms or syms
+            for s in scan_syms:
+                try:
+                    r = trades_for(s, CAND["strat"], CAND["exit"], nifty)
+                except Exception:
+                    continue
+                for t in r["trades"]:
+                    if t["status"] == "SIGNAL":
+                        sig.append({**t, "sym": s})
+                    elif t["status"] == "OPEN" and t["mkt_up"]:
+                        opn.append({**t, "sym": s})
+                    elif t["status"] == "CLOSED" and t["t_in"] >= cut:
+                        recent.append({**t, "sym": s})
+                st = r.get("state") or {}
+                if st.get("state") == "FORMING":
+                    forming.append({**st, "sym": s})
+            n = nifty.dropna()
+            up = bool(n.c.iloc[-1] > n.sma200.iloc[-1])
+            STATE["universe_count"] = len(scan_syms)
+            STATE["t"] = int(time.time())
+            STATE["live"] = {
+                "time": STATE["t"],
+                "universe": len(scan_syms),
+                "nifty": round(float(n.c.iloc[-1]), 1),
+                "nifty_200": round(float(n.sma200.iloc[-1]), 1),
+                "mkt_up": up,
+                "signals": sorted(sig, key=lambda x: -x["rs63"]),
+                "open": sorted(opn, key=lambda x: -x["t_in"]),
+                "forming": sorted(forming, key=lambda x: x["dist_pct"]),
+                "recent": sorted(recent, key=lambda x: -x["t_in"]),
+            }
+            log(f"swing scan ({len(scan_syms)} syms): {len(forming)} forming, {len(sig)} signals, {len(opn)} open, market {'up' if up else 'down'}")
+            return STATE["live"]
+        finally:
+            STATE["scanning"] = False
+
+
+def trigger_scan(log=print):
+    """Trigger an async live swing scan if one is not already running."""
+    if STATE.get("scanning"):
+        return False
+    threading.Thread(target=scan, kwargs={"log": log}, daemon=True).start()
+    return True
 
 
 def build_summary():
@@ -204,9 +305,10 @@ def stock_profile(t):
     return out, best
 
 
-def summary():
+def summary(refresh=False):
+    src = OUT if OUT.exists() else SEED_OUT
     try:
-        s = json.loads(OUT.read_text())
+        s = json.loads(src.read_text())
     except Exception:
         s = {"error": "run: python -m lab.setup"}
     # on a fresh install the backtest runs before the company classification exists: redo the stock profile once it does
@@ -218,21 +320,33 @@ def summary():
             OUT.write_text(json.dumps({k: v for k, v in s.items() if k not in ("live", "list", "exits")}, default=float))
         except Exception:
             pass
+    if refresh or (STATE["live"] is None and not STATE["scanning"]):
+        trigger_scan()
     s["live"] = STATE["live"]
+    s["scanning"] = bool(STATE.get("scanning"))
+    s["universe_count"] = int(STATE.get("universe_count") or 0)
     s["list"] = list(S.STRATS)
     s["exits"] = EXIT_NAMES
     return s
 
 
 def run(log=print):
-    last = None
+    last_close = None
+    last_scan_ts = 0.0
     while True:
         try:
             now = M.now_ist()
-            key = (now.date(), now.hour >= 16)
-            if STATE["live"] is None or (key != last and now.hour >= 16):
-                last = key
+            now_ts = time.time()
+            in_session = (now.weekday() < 5) and (9 * 60 + 15 <= now.hour * 60 + now.minute <= 15 * 60 + 45)
+            close_key = (now.date(), now.hour >= 16)
+            need_boot = STATE["live"] is None
+            need_intraday = in_session and (now_ts - last_scan_ts >= 900)
+            need_close = (close_key != last_close and now.hour >= 16)
+            if need_boot or need_intraday or need_close:
+                if need_close:
+                    last_close = close_key
+                last_scan_ts = now_ts
                 scan(log)
         except Exception as e:
             log(f"swing scan error: {e}")
-        time.sleep(300)
+        time.sleep(180)

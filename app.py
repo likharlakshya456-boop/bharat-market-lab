@@ -1045,7 +1045,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if q.get("tf") == "1d":
                     return self.send_json({"trades": [], "note": "Index: the intraday system runs on the 5m chart."})
             if u.path == "/api/lab/swing":
-                return self.send_json(SW.summary())
+                return self.send_json(SW.summary(refresh=q.get("refresh") == "1"))
             if u.path == "/api/lab/trades":
                 return self.send_json(LV.chart_trades(q.get("sym", "NIFTY").upper(), q.get("tf", "5m"), q.get("strat") or None,
                                                       q.get("trend") or None, q.get("exit") or None))
@@ -1405,6 +1405,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(P.rebase_capital(body.get("capital", P.DEFAULT_CAPITAL)))
             if u.path == "/api/paper/reset":
                 return self.send_json(P.reset_portfolio())
+            if u.path == "/api/paper/daily-trade":
+                return self.send_json(P.ensure_daily_trade(force=bool(body.get("force", True))))
             if u.path == "/api/agent/execute":
                 cap = float(body.get("capital", 100000))
                 risk = float(body.get("risk", 1.0))
@@ -1558,6 +1560,7 @@ def boot():
     threading.Thread(target=SW.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=entry_ready_watcher, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=OIT.run, kwargs={"log": log}, daemon=True).start()
+    threading.Thread(target=P.daily_trade_watcher, kwargs={"log": log}, daemon=True).start()
 
 
     def slow():

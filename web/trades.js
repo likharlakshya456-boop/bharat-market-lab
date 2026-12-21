@@ -48,6 +48,8 @@
     if (rebase) rebase.disabled = !online;
     var reset = $("pt-reset-btn");
     if (reset) reset.disabled = !online;
+    var dailyBtn = $("pt-daily-btn");
+    if (dailyBtn) dailyBtn.disabled = !online;
     if (online && detail) set("ld-source", detail);
   }
 
@@ -165,6 +167,7 @@
     set("ld-worst", (m.worst >= 0 ? "+" : "") + inr(m.worst));
     set("ld-streak", "W" + m.maxW + " / L" + m.maxL);
     drawCurve(m.curve, cap);
+    paintDailyRule(d.daily_rule);
 
     var ob = $("ld-open-body");
     if (ob) {
@@ -615,6 +618,61 @@
       if (el) el.addEventListener("input", updatePreview);
       if (el) el.addEventListener("change", updatePreview);
     });
+  function paintDailyRule(dr) {
+    var banner = $("pt-daily-banner");
+    var title = $("pt-daily-title");
+    var sub = $("pt-daily-sub");
+    var streak = $("pt-daily-streak");
+    var btn = $("pt-daily-btn");
+    if (!banner || !dr) return;
+    if (streak) streak.textContent = "Daily Streak: " + (dr.streak_days || 0) + " day" + (dr.streak_days === 1 ? "" : "s");
+    if (dr.traded_today) {
+      banner.className = "daily-banner done";
+      if (title) title.textContent = "DAILY RULE MET · " + dr.trades_today + " paper trade" + (dr.trades_today === 1 ? "" : "s") + " logged today (" + dr.date_ist + ")";
+      if (sub) sub.textContent = "Compulsory daily paper trade requirement is satisfied for today. You can still place additional manual or auto trades anytime.";
+      if (btn) btn.textContent = "Take Another Auto Trade";
+    } else if (!dr.is_trading_day) {
+      banner.className = "daily-banner done";
+      if (title) title.textContent = "MARKET HOLIDAY / WEEKEND · Daily rule resumes next NSE session";
+      if (sub) sub.textContent = "Today (" + dr.date_ist + ") is not an NSE trading day. Manual paper orders are still available.";
+      if (btn) btn.textContent = "Run Auto Trade Now";
+    } else {
+      banner.className = "daily-banner pending";
+      if (title) title.textContent = "COMPULSORY DAILY TRADE PENDING · 0 trades today (" + dr.date_ist + ")";
+      if (sub) sub.textContent = "Place a manual order below or click the button to execute today's #1 live setup. Auto-executes at " + (dr.auto_cutoff_ist || "14:45 IST") + " if still pending.";
+      if (btn) btn.textContent = "Take Today's Compulsory Trade";
+    }
+  }
+
+  function runCompulsoryDailyTrade() {
+    if (!STATE.online) { setMsg("Paper engine is offline.", "err"); return; }
+    var btn = $("pt-daily-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "Executing…"; }
+    setMsg("Selecting #1 live setup for today's compulsory daily trade…", "");
+    fetch("/api/paper/daily-trade", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ force: true }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (btn) btn.disabled = !STATE.online;
+        if (res && res.ok) {
+          var pos = res.order && res.order.position;
+          setMsg(pos ? ("Compulsory daily trade filled: " + pos.side + " " + pos.sym + " × " + pos.qty + " @ " + inr(pos.entry)) : "Daily paper trade completed.", "ok");
+          loadPortfolio(true);
+        } else {
+          setMsg((res && res.error) || "No live setup available right now — enter a manual trade below.", "err");
+          if (res && res.daily_rule) paintDailyRule(res.daily_rule);
+        }
+      })
+      .catch(function () {
+        if (btn) btn.disabled = !STATE.online;
+        setMsg("Network error executing compulsory daily trade.", "err");
+      });
+  }
+
+  $("pt-daily-btn").addEventListener("click", runCompulsoryDailyTrade);
   $("pt-rebase-btn").addEventListener("click", rebaseCapital);
   $("pt-reset-btn").addEventListener("click", resetBook);
   $("pt-export-csv").addEventListener("click", exportCsv);

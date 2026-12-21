@@ -160,6 +160,7 @@ def get_portfolio():
             "positions": positions,
             "closed_trades": state.get("closed_trades", [])[-50:],
             "agent_log": state.get("agent_log", [])[-20:],
+            "daily_rule": daily_trade_status(state),
         }
 
 
@@ -284,6 +285,140 @@ def reset_portfolio():
         state = _default_state()
         _save(state)
         return {"ok": True, "portfolio": state}
+
+
+def _trade_dates(state):
+    """Set of YYYY-MM-DD dates on which at least one paper trade was opened or closed."""
+    dates = set()
+    for p in state.get("positions", []):
+        d = str(p.get("opened_at") or "")[:10]
+        if len(d) == 10:
+            dates.add(d)
+    for t in state.get("closed_trades", []):
+        for k in ("opened_at", "closed_at"):
+            d = str(t.get(k) or "")[:10]
+            if len(d) == 10:
+                dates.add(d)
+    return dates
+
+
+def daily_trade_status(state=None):
+    """Compulsory daily paper-trade status: checks today's IST count, streak, and cutoff."""
+    st = state if state is not None else _load()
+    now_ist = M.now_ist()
+    today = now_ist.date()
+    today_str = today.isoformat()
+    is_trading_day = today.weekday() < 5
+    try:
+        from sm import market_calendar as CAL
+        if CAL.is_holiday(today):
+            is_trading_day = False
+    except Exception:
+        pass
+
+    count_today = 0
+    for p in st.get("positions", []):
+        if str(p.get("opened_at") or "").startswith(today_str):
+            count_today += 1
+    for t in st.get("closed_trades", []):
+        if str(t.get("opened_at") or "").startswith(today_str) or str(t.get("closed_at") or "").startswith(today_str):
+            count_today += 1
+
+    traded_today = count_today >= 1
+    dates = _trade_dates(st)
+    streak = 0
+    from datetime import timedelta
+    cur = today if traded_today else (today - timedelta(days=1))
+    for _ in range(365):
+        if cur.weekday() >= 5:
+            cur -= timedelta(days=1)
+            continue
+        if cur.isoformat() in dates:
+            streak += 1
+            cur -= timedelta(days=1)
+        else:
+            break
+
+    status = "completed" if traded_today else ("pending" if is_trading_day else "holiday_or_weekend")
+    return {
+        "compulsory_daily": True,
+        "date_ist": today_str,
+        "is_trading_day": is_trading_day,
+        "trades_today": count_today,
+        "traded_today": traded_today,
+        "streak_days": streak,
+        "auto_cutoff_ist": "14:45 IST",
+        "status": status,
+        "market_status": M.market_status(),
+    }
+
+
+def ensure_daily_trade(capital=None, risk_pct=1.0, force=False):
+    """Guarantee at least 1 paper trade per trading day (live equity or index option #1 setup)."""
+    st = _load()
+    info = daily_trade_status(st)
+    if info["traded_today"] and not force:
+        return {"ok": True, "already_traded": True, "daily_rule": info}
+    if not force and M.market_status() != "open":
+        return {"ok": False, "skipped": True, "error": "Market is closed; auto daily trade executes during NSE market hours (09:15–15:30 IST).", "daily_rule": info}
+
+    cap = float(capital if capital is not None else (st.get("cash") or DEFAULT_CAPITAL))
+    rec = run_agent_scan(capital=cap, risk_pct=risk_pct, auto_execute=True)
+    if rec and not rec.get("error") and (rec.get("order") or {}).get("ok"):
+        return {"ok": True, "source": "equity_agent", "order": rec["order"], "setup": rec, "daily_rule": daily_trade_status()}
+
+    try:
+        from engines import options_selector as OS
+        opt_scan = OS.scan_options(capital=cap, risk_pct=0.5, limit=3)
+        top = (opt_scan.get("top") or [])
+        if top:
+            s = top[0]
+            res = place_order(
+                sym=f"{s['underlying']} {int(s['strike'])} {s['opt_type']}",
+                side=s.get("side", "BUY"),
+                qty=int(s.get("qty") or 1),
+                entry=s.get("entry"),
+                sl=s.get("sl"),
+                target=s.get("target"),
+                reason=f"Compulsory Daily Auto-Trade ({s['underlying']} {int(s['strike'])} {s['opt_type']})",
+                instrument="option",
+                underlying=s["underlying"],
+                opt_type=s["opt_type"],
+                strike=s["strike"],
+                lot_size=s.get("lot_size"),
+                cost_per_lot=s.get("cost_per_lot", 0.0),
+            )
+            if res.get("ok"):
+                return {"ok": True, "source": "index_option_agent", "order": res, "daily_rule": daily_trade_status()}
+    except Exception:
+        pass
+
+    err = (rec or {}).get("error") or "No live market setup available right now (wait for market feed or enter a manual order)."
+    return {"ok": False, "error": err, "daily_rule": daily_trade_status()}
+
+
+def daily_trade_watcher(log=print, interval=60):
+    """Enforces compulsory daily paper trade: auto-executes at 14:45 IST if 0 trades placed today."""
+    last_attempt_day = None
+    while True:
+        try:
+            now = M.now_ist()
+            today_str = now.date().isoformat()
+            mins = now.hour * 60 + now.minute
+            if M.market_status() == "open" and (14 * 60 + 45 <= mins <= 15 * 60 + 25) and last_attempt_day != today_str:
+                info = daily_trade_status()
+                if not info["traded_today"]:
+                    res = ensure_daily_trade(force=False)
+                    if res.get("ok"):
+                        last_attempt_day = today_str
+                        log(f"compulsory daily paper trade executed via {res.get('source')}")
+                    else:
+                        log(f"compulsory daily paper trade pending: {res.get('error')}")
+                else:
+                    last_attempt_day = today_str
+        except Exception as e:
+            log(f"daily trade watcher: {e}")
+        time.sleep(interval)
 
 
 def size_intraday(ltp, capital, risk_pct):

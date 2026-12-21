@@ -77,6 +77,11 @@
 .pt-bar input{width:130px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:12px}
 .chip.online{background:var(--forest-100);color:var(--forest-ink);border:1px solid var(--forest)}
 .chip.offline{background:#FDECEC;color:var(--red-text);border:1px solid var(--red-text)}
+.daily-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:9px;margin:14px 0 4px;border:1px solid var(--line);background:var(--panel)}
+.daily-banner.done{border-left:5px solid var(--green);background:rgba(11,138,75,.07)}
+.daily-banner.pending{border-left:5px solid #B45309;background:rgba(217,119,6,.08)}
+.daily-banner .d-title{font-size:13px;font-weight:800;color:var(--ink)}
+.daily-banner .d-sub{font-size:12px;color:var(--muted);margin-top:2px}
 .is-hidden{display:none!important}
 </style>
 </head>
@@ -108,6 +113,18 @@
   </nav>
 
   <p class="ledger-note" id="ld-source" style="margin-top:10px"></p>
+
+  <!-- Compulsory Daily Trade Status Banner -->
+  <section class="daily-banner pending" id="pt-daily-banner" aria-label="Compulsory daily paper trade status">
+    <div>
+      <div class="d-title" id="pt-daily-title">Compulsory Daily Paper Trade · Checking today's book…</div>
+      <div class="d-sub" id="pt-daily-sub">At least 1 paper trade is mandatory every NSE trading day. If no manual trade is placed by 14:45 IST, the engine auto-executes the #1 live setup.</div>
+    </div>
+    <div class="pt-bar-grp">
+      <span class="chip" id="pt-daily-streak">Streak: —</span>
+      <button type="button" class="pt-btn primary" id="pt-daily-btn">Take Today's Compulsory Trade</button>
+    </div>
+  </section>
 
   <!-- Live Online Order Ticket -->
   <section class="pt-desk" aria-label="Paper order ticket">

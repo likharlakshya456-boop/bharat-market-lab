@@ -94,6 +94,12 @@ table.lb{width:100%;border-collapse:collapse;font-size:11.5px}
 .f b{display:block;font-size:12px;margin-bottom:3px;padding-right:22px}.f p{margin:0;color:var(--muted);font-size:11.5px;line-height:1.45}
 .f .n{position:absolute;right:10px;top:6px;font:700 22px "Barlow Condensed";color:var(--input-border)}
 .note{color:var(--muted);font-size:11px;margin-top:10px;line-height:1.5}
+.live-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.scan-btn{border:1px solid var(--forest);background:var(--forest);color:#FFFEFA;border-radius:6px;padding:5px 11px;font-size:11.5px;font-weight:700;cursor:pointer}
+.scan-btn:disabled{opacity:.55;cursor:not-allowed}
+.pt-mini{border:1px solid var(--forest);background:transparent;color:var(--forest);border-radius:5px;padding:2px 7px;font-size:10.5px;font-weight:700;cursor:pointer;margin-left:6px}
+.pt-mini:hover{background:var(--forest);color:#FFFEFA}
+.pt-toast{font-size:11.5px;font-weight:600;color:var(--green)}
 .flash{animation:fl 1s}@keyframes fl{0%{background:rgba(217,119,6,.11)}100%{background:transparent}}
 .tw{overflow-x:auto}
 @media (max-width:1200px){.prof{grid-template-columns:repeat(3,minmax(0,1fr))}.find{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -116,7 +122,8 @@ option{background:var(--panel);color:var(--ink)}
 <main id="main-content">
   <div class="top">
     <div><h1>SWING <span>LAB</span></h1>
-      <div class="sub">Holds of 2–40 days in delivery, tested on 5 years of NSE stocks after every cost. Click any stock on this page: its chart opens on the daily view with every past trade, the setup right now and its risk:reward.</div></div>
+      <div class="sub">Holds of 2–40 days in delivery, tested on 5 years of NSE stocks after every cost, paired with a live NSE VCP scanner. Click any stock to inspect its daily chart, or send setups straight to Online Paper Trading.</div>
+      <div class="live-bar"><button type="button" class="scan-btn" id="sw-scan-now">Scan Live Now</button><span class="badge" id="sw-live-pill">LIVE SCANNER</span><span class="pt-toast" id="sw-toast"></span></div></div>
     <div class="badges" id="badges"></div>
   </div>
   <div class="verdict" id="verdict">Loading…</div>

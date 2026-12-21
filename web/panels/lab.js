@@ -28,19 +28,50 @@ async function load() {
   $("foot").textContent = `Research built ${SWD.built.replace("T", " ")} · Yahoo daily bars (5 years), NSE's Nifty 500 and F&O lists · entry at the next day's open, stop checked before target, gaps through the stop fill at the open · ₹10 lakh, 10 slots of 10% · a research tool, not investment advice.`;
 }
 
+async function sendPaperOrder(sym, entry, sl, target, btn) {
+  const toast = $("sw-toast");
+  if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+  const qty = entry > 0 ? Math.max(1, Math.floor(100000 / entry)) : 1;
+  try {
+    const r = await fetch("/api/paper/order", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({sym, side: "BUY", qty, entry: entry || null, sl: sl || null, target: target || null, reason: "Swing Lab Live VCP", instrument: "equity"})
+    });
+    const res = await r.json();
+    if (res && res.ok) {
+      if (toast) toast.textContent = `Paper BUY ${sym} × ${qty} @ ₹${res.position.entry} placed → /trades.html`;
+      if (btn) btn.textContent = "In Paper Book ✓";
+    } else {
+      if (toast) toast.textContent = (res && res.error) || "Paper order rejected";
+      if (btn) { btn.disabled = false; btn.textContent = "Paper BUY"; }
+    }
+  } catch (e) {
+    if (toast) toast.textContent = "Network error placing paper order";
+    if (btn) { btn.disabled = false; btn.textContent = "Paper BUY"; }
+  }
+}
+
 function radar() {
   const L = SWD.live;
-  if (!L) { $("swmk").innerHTML = '<div class="empty">Scanning the universe…</div>'; return; }
+  const pill = $("sw-live-pill");
+  const scanBtn = $("sw-scan-now");
+  if (scanBtn) scanBtn.disabled = !!SWD.scanning;
+  if (!L) {
+    $("swmk").innerHTML = '<div class="empty">Scanning live NSE daily charts… this takes ~10 seconds on a fresh boot.</div>';
+    if (pill) pill.textContent = SWD.scanning ? "SCANNING LIVE…" : "BOOTSTRAPPING LIVE…";
+    return;
+  }
+  if (pill) pill.innerHTML = `LIVE · <b>${L.universe || SWD.universe_count || "—"}</b> stocks scanned${SWD.scanning ? " (refreshing…)" : ""}`;
   $("swmk").innerHTML = `<div class="mk ${L.mkt_up ? "on" : "off"}"><span class="d"></span><span><b>Market filter ${L.mkt_up ? "ON: new buys allowed" : "OFF: no new buys"}</b><br>Nifty ${L.nifty.toLocaleString("en-IN")} vs 200-DMA ${L.nifty_200.toLocaleString("en-IN")} (${sg(+((L.nifty / L.nifty_200 - 1) * 100).toFixed(1))}%)</span></div>`;
-  $("radt").textContent = "· scanned " + new Date(L.time * 1000).toLocaleString("en-IN", {timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"}) + " IST · refreshed after every close";
+  $("radt").textContent = "· scanned " + new Date(L.time * 1000).toLocaleString("en-IN", {timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"}) + " IST · auto-refreshes live every 15m";
   const filt = L.mkt_up ? "" : '<span class="pill r">FILTER OFF</span>';
   const maxd = Math.max(5, ...L.forming.map(x => x.dist_pct));
   $("nform").textContent = L.forming.length;
-  $("form").innerHTML = L.forming.map(x => `<div class="row" data-s="${esc(x.sym)}"><span class="s">${esc(x.sym)} <span class="pill b">READY</span>${filt}</span><span class="r">buy &gt; ₹${x.trigger}</span>
+  $("form").innerHTML = L.forming.map(x => `<div class="row" data-s="${esc(x.sym)}"><span class="s">${esc(x.sym)} <span class="pill b">READY</span>${filt}<button type="button" class="pt-mini" data-pt-sym="${esc(x.sym)}" data-pt-e="${x.close}" data-pt-sl="${x.stop}" data-pt-t="${x.target}">Paper BUY</button></span><span class="r">buy &gt; ₹${x.trigger}</span>
     <span class="m">now ₹${x.close} · ${x.dist_pct}% to trigger · SL ₹${x.stop} · T ₹${x.target} · risk ${x.risk_pct}% · 1:3 · RS ${sg(x.rs63)}</span><div class="dist"><i style="width:${Math.max(4, 100 - x.dist_pct / maxd * 100)}%"></i></div></div>`).join("")
     || '<div class="empty">No stock is in a ready VCP base right now. In a weak market (Nifty under its 200-DMA) very few stocks hold near their highs.</div>';
   const tm = t => new Date(t * 1000).toLocaleDateString("en-IN", {timeZone: "Asia/Kolkata", day: "2-digit", month: "short"});
-  const trig = L.signals.map(x => `<div class="row live" data-s="${esc(x.sym)}"><span class="s">${esc(x.sym)} <span class="pill b">TRIGGERED</span>${filt}</span><span class="r">buy ~₹${x.p_in}</span>
+  const trig = L.signals.map(x => `<div class="row live" data-s="${esc(x.sym)}"><span class="s">${esc(x.sym)} <span class="pill b">TRIGGERED</span>${filt}<button type="button" class="pt-mini" data-pt-sym="${esc(x.sym)}" data-pt-e="${x.p_in}" data-pt-sl="${x.stop}" data-pt-t="${x.target || ""}">Paper BUY</button></span><span class="r">buy ~₹${x.p_in}</span>
       <span class="m">at the next open · SL ₹${x.stop} · T ₹${x.target} · RS ${sg(x.rs63)}</span></div>`)
     .concat(L.open.map(x => `<div class="row" data-s="${esc(x.sym)}"><span class="s">${esc(x.sym)} <span class="pill g">OPEN</span></span><span class="r ${x.p_out >= x.p_in ? "up" : "down"}">${sg(+((x.p_out / x.p_in - 1) * 100).toFixed(1))}%</span>
       <span class="m">since ${tm(x.t_in)} · in ₹${x.p_in} · now ₹${x.p_out} · SL ₹${x.stop} · T ₹${x.target}</span></div>`))
@@ -52,7 +83,14 @@ function radar() {
   $("nbest").textContent = B.length;
   $("best").innerHTML = B.map(x => `<div class="row" data-s="${esc(x.sym)}"><span class="s">${esc(x.sym)} <span class="muted" style="font-weight:500;font-size:10.5px">${esc(x.sector)}</span></span><span class="r up">${sg(x.avg)}% / trade</span>
     <span class="m">${x.n} trades · ${x.win}% won · total ${sg(x.tot)}%</span><div class="dist"><i style="width:${x.avg / mx * 100}%;background:var(--up)"></i></div></div>`).join("");
-  document.querySelectorAll("#form .row, #trig .row, #best .row").forEach(r => r.onclick = () => show(r.dataset.s));
+  document.querySelectorAll("#form .row, #trig .row, #best .row").forEach(r => r.onclick = e => {
+    if (e.target && e.target.closest(".pt-mini")) return;
+    show(r.dataset.s);
+  });
+  document.querySelectorAll(".pt-mini").forEach(btn => btn.onclick = e => {
+    e.stopPropagation();
+    sendPaperOrder(btn.dataset.ptSym, Number(btn.dataset.ptE || 0), Number(btn.dataset.ptSl || 0), Number(btn.dataset.ptT || 0), btn);
+  });
 }
 
 function profile() {
@@ -122,11 +160,20 @@ $("swcv").onmousemove = e => {
   t.style.left = Math.max(0, Math.min(r.width - t.offsetWidth - 4, mx + 10)) + "px"; t.style.top = "4px";
 };
 $("swcv").onmouseleave = () => { SWH = null; $("swtip").style.display = "none"; };
+const scanBtn = $("sw-scan-now");
+if (scanBtn) scanBtn.onclick = async () => {
+  scanBtn.disabled = true;
+  const pill = $("sw-live-pill");
+  if (pill) pill.textContent = "SCANNING LIVE…";
+  try { const s = await (await fetch("/api/lab/swing?refresh=1")).json(); if (SWD) { SWD.scanning = s.scanning; SWD.live = s.live || SWD.live; radar(); } } catch (e) {}
+};
 requestAnimationFrame(draw);
 load();
 setInterval(async () => {
-  try { const s = await (await fetch("/api/lab/swing")).json(); if (!SWD || !s.live) return;
+  try { const s = await (await fetch("/api/lab/swing")).json(); if (!SWD) return;
+    SWD.scanning = s.scanning; SWD.universe_count = s.universe_count;
+    if (!s.live) { radar(); return; }
     const key = JSON.stringify(s.live); if (key !== PREV) { const first = !PREV; PREV = key; SWD.live = s.live; radar();
-      if (!first) document.querySelectorAll(".list").forEach(l => { l.classList.add("flash"); setTimeout(() => l.classList.remove("flash"), 1000); }); } } catch (e) {}
-}, 30000);
+      if (!first) document.querySelectorAll(".list").forEach(l => { l.classList.add("flash"); setTimeout(() => l.classList.remove("flash"), 1000); }); } else if (!s.scanning && $("sw-scan-now")) { $("sw-scan-now").disabled = false; } } catch (e) {}
+}, 8000);
 };
