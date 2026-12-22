@@ -5,6 +5,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
+import os
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -14,8 +15,9 @@ from sm import breakers as B
 
 IST = ZoneInfo("Asia/Kolkata")
 UA = {"User-Agent": "Mozilla/5.0"}
-DATA = Path(__file__).resolve().parent.parent / "data"
-DATA.mkdir(exist_ok=True)
+_ENV_DATA = (os.environ.get("BML_DATA_DIR") or os.environ.get("RAILWAY_VOLUME_MOUNT_PATH") or "").strip()
+DATA = Path(_ENV_DATA) if _ENV_DATA else Path(__file__).resolve().parent.parent / "data"
+DATA.mkdir(parents=True, exist_ok=True)
 HOLI = DATA / "holidays.json"
 
 

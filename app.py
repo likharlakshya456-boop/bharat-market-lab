@@ -982,6 +982,10 @@ class Handler(SimpleHTTPRequestHandler):
         return ctype
 
     def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
         # Local app: never let a browser serve a stale page after an update.
         if not self.path.startswith("/api/"):
             self.send_header("Cache-Control", "no-cache, must-revalidate")
@@ -1038,16 +1042,15 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.send_json({"error": "indices have no company report"})
                 return self.send_json(RS.report(sym, fresh=q.get("fresh") == "1"))
             # Strategy Lab
+            if u.path == "/api/lab/swing":
+                return self.send_json(SW.summary(refresh=q.get("refresh") == "1"))
             if u.path == "/api/lab/trades":
                 sym = q.get("sym", "NIFTY").upper()
                 if sym not in LV.B.INDICES:          # stocks: swing system only
                     return self.send_json(SW.trades_for(sym, q.get("strat") or None, q.get("exit") or None))
                 if q.get("tf") == "1d":
                     return self.send_json({"trades": [], "note": "Index: the intraday system runs on the 5m chart."})
-            if u.path == "/api/lab/swing":
-                return self.send_json(SW.summary(refresh=q.get("refresh") == "1"))
-            if u.path == "/api/lab/trades":
-                return self.send_json(LV.chart_trades(q.get("sym", "NIFTY").upper(), q.get("tf", "5m"), q.get("strat") or None,
+                return self.send_json(LV.chart_trades(sym, q.get("tf", "5m"), q.get("strat") or None,
                                                       q.get("trend") or None, q.get("exit") or None))
             if u.path == "/api/lab/summary":
                 p = M.DATA / "lab_summary.json"
@@ -1144,6 +1147,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(P.get_portfolio())
             if u.path == "/api/paper/learning":
                 return self.send_json(E4.paper_learning_status())
+            if u.path == "/api/paper/readiness":
+                return self.send_json(P.pre_market_check())
             if u.path == "/api/dhan/status":
                 return self.send_json(DF.status())
             if u.path == "/api/dhan/account":
@@ -1400,26 +1405,33 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/contact":
                 send = (lambda s, m: AL.send(s, m)) if AL.configured() else None
                 return self.send_json(CONTACT.submit(body, ip=self.client_address[0], send=send))
-            if u.path == "/api/paper/order":
-                return self.send_json(P.place_order(
-                    body.get("sym", ""), body.get("side", "BUY"), body.get("qty", 1),
-                    body.get("entry"), body.get("sl"), body.get("target"), body.get("reason", "Manual"),
-                    instrument=body.get("instrument", "equity"), underlying=body.get("underlying"),
-                    opt_type=body.get("opt_type"), strike=body.get("strike"),
-                    lot_size=body.get("lot_size"), cost_per_lot=body.get("cost_per_lot", 0.0),
-                ))
-            if u.path == "/api/paper/close":
-                return self.send_json(P.close_position(body.get("id", ""), body.get("exit_price")))
-            if u.path == "/api/paper/rebase":
-                return self.send_json(P.rebase_capital(body.get("capital", P.DEFAULT_CAPITAL)))
-            if u.path == "/api/paper/reset":
-                return self.send_json(P.reset_portfolio())
-            if u.path == "/api/paper/daily-trade":
-                return self.send_json(P.ensure_daily_trade(force=bool(body.get("force", True))))
-            if u.path == "/api/agent/execute":
-                cap = float(body.get("capital", 100000))
-                risk = float(body.get("risk", 1.0))
-                return self.send_json(P.run_agent_scan(capital=cap, risk_pct=risk, auto_execute=True))
+            if u.path in ("/api/paper/order", "/api/paper/close", "/api/paper/rebase", "/api/paper/reset", "/api/paper/daily-trade", "/api/agent/execute"):
+                if not _same_origin(self):
+                    return self.send_json({"ok": False, "error": "Bad origin"}, 403)
+                if os.environ.get("BML_REQUIRE_PAPER_AUTH", "0") == "1":
+                    row, _ = current_user(self)
+                    if not alert_access(self, row):
+                        return self.send_json({"ok": False, "error": "Authentication required for paper mutations."}, 401)
+                if u.path == "/api/paper/order":
+                    return self.send_json(P.place_order(
+                        body.get("sym", ""), body.get("side", "BUY"), body.get("qty", 1),
+                        body.get("entry"), body.get("sl"), body.get("target"), body.get("reason", "Manual"),
+                        instrument=body.get("instrument", "equity"), underlying=body.get("underlying"),
+                        opt_type=body.get("opt_type"), strike=body.get("strike"),
+                        lot_size=body.get("lot_size"), cost_per_lot=body.get("cost_per_lot", 0.0),
+                    ))
+                if u.path == "/api/paper/close":
+                    return self.send_json(P.close_position(body.get("id", ""), body.get("exit_price")))
+                if u.path == "/api/paper/rebase":
+                    return self.send_json(P.rebase_capital(body.get("capital", P.DEFAULT_CAPITAL)))
+                if u.path == "/api/paper/reset":
+                    return self.send_json(P.reset_portfolio())
+                if u.path == "/api/paper/daily-trade":
+                    return self.send_json(P.ensure_daily_trade(force=bool(body.get("force", True))))
+                if u.path == "/api/agent/execute":
+                    cap = float(body.get("capital", 100000))
+                    risk = float(body.get("risk", 1.0))
+                    return self.send_json(P.run_agent_scan(capital=cap, risk_pct=risk, auto_execute=True))
             if u.path == "/api/alerts/email":
                 if not _same_origin(self):
                     return self.send_json({"ok": False, "error": "Bad origin"}, 403)

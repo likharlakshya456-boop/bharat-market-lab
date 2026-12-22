@@ -52,6 +52,53 @@ def available_capital(state):
     return round(max(0.0, float(state.get("cash", 0)) - deployed_capital(state)), 2)
 
 
+def _notify_event(title, body):
+    """Best-effort Telegram/Email alert for paper-trading automation events (safe no-op if unconfigured)."""
+    try:
+        from sm import alerts as AL
+        if AL.telegram_configured():
+            AL.send_telegram(f"{title}\n{body}")
+        if AL.configured():
+            AL.send(title, body)
+    except Exception:
+        pass
+
+def pre_market_check():
+    """Health and readiness check for autonomous paper trading (F&O universe, quotes, option chain, learning)."""
+    checks = {}
+    try:
+        fno = F.fno_symbols()
+        checks["fno_universe"] = {"ok": len(fno) >= 50, "count": len(fno), "indices": len(ALLOWED_INDICES)}
+    except Exception as e:
+        checks["fno_universe"] = {"ok": False, "count": 0, "error": str(e)[:120]}
+    try:
+        q = F.quote("NIFTY")
+        ltp = float((q or {}).get("ltp") or 0)
+        checks["live_quote"] = {"ok": ltp > 0, "symbol": "NIFTY", "ltp": round(ltp, 2) if ltp > 0 else None, "status": (q or {}).get("status")}
+    except Exception as e:
+        checks["live_quote"] = {"ok": False, "symbol": "NIFTY", "error": str(e)[:120]}
+    try:
+        oc = OC.fetch("NIFTY")
+        ok_oc = bool(oc and not oc.get("error") and (oc.get("chain") or []))
+        checks["option_chain"] = {"ok": ok_oc, "strikes": len((oc or {}).get("chain") or [])}
+    except Exception as e:
+        checks["option_chain"] = {"ok": False, "error": str(e)[:120]}
+    ls = _learning_status()
+    checks["self_learning"] = {
+        "ok": bool(ls.get("enabled")),
+        "reviewed": int(ls.get("total_reviewed") or 0),
+        "active_guardrails": len(ls.get("blocked_rules") or []),
+    }
+    all_ok = all(v.get("ok") for v in checks.values())
+    return {
+        "ok": all_ok,
+        "status": "ready" if all_ok else "degraded",
+        "market_status": M.market_status(),
+        "data_dir": str(M.DATA),
+        "checked_at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
+        "checks": checks,
+    }
+
 def _learning_status():
     try:
         from engines import learning as E4
@@ -526,6 +573,7 @@ def check_auto_exits(now_ist=None):
                 p["sl"] = round(entry, 2)
                 p["sl_trailed"] = True
                 trailed = True
+                _notify_event(f"Paper SL Trailed: {p['sym']}", f"Moved SL to breakeven ₹{entry:.2f} at +1R (LTP ₹{ltp:.2f})")
         else:
             if tg is not None and ltp <= tg:
                 reason = "Auto-Exit: Target Hit"
@@ -535,6 +583,7 @@ def check_auto_exits(now_ist=None):
                 p["sl"] = round(entry, 2)
                 p["sl_trailed"] = True
                 trailed = True
+                _notify_event(f"Paper SL Trailed: {p['sym']}", f"Moved SL to breakeven ₹{entry:.2f} at +1R (LTP ₹{ltp:.2f})")
         if reason is None and eod_window:
             rtxt = str(p.get("reason") or "")
             is_intraday_auto = ("Auto-Agent" in rtxt) or ("Compulsory Daily" in rtxt)
@@ -543,8 +592,10 @@ def check_auto_exits(now_ist=None):
         if reason:
             res = close_position(p["id"], exit_price=ltp, close_reason=reason)
             if res.get("ok"):
+                pnl_val = res["closed"]["realised_pnl"]
                 closed_out.append({"id": p["id"], "sym": p["sym"], "exit": ltp, "reason": reason,
-                                   "realised_pnl": res["closed"]["realised_pnl"]})
+                                   "realised_pnl": pnl_val})
+                _notify_event(f"Paper Auto-Exit: {p['sym']}", f"{reason} @ ₹{ltp:.2f} | P&L: ₹{pnl_val:+,.2f}")
     if trailed and not closed_out:
         with LOCK:
             _save(state)
@@ -574,6 +625,11 @@ def daily_trade_watcher(log=print, interval=30):
                         res = ensure_daily_trade(force=False)
                         if res.get("ok"):
                             last_entry_day = today_str
+                            pos = ((res.get("order") or {}).get("position") or {})
+                            _notify_event(
+                                f"Paper Auto-Entry: {pos.get('sym', res.get('source'))}",
+                                f"{pos.get('side', '')} qty {pos.get('qty', '')} @ ₹{pos.get('entry', '')} | SL ₹{pos.get('sl', '')} | TGT ₹{pos.get('target', '')}",
+                            )
                             log(f"auto daily paper trade executed via {res.get('source')}")
                         else:
                             log(f"auto daily paper trade waiting for live setup: {res.get('error')}")
@@ -588,6 +644,10 @@ def daily_trade_watcher(log=print, interval=30):
                         st = _load()
                         rev = E4.run_daily_review(st.get("closed_trades", []), now_ist=now)
                         last_review_day = today_str
+                        _notify_event(
+                            f"Paper Daily Review ({rev['date']})",
+                            f"Trades: {rev['trades_closed']} (W:{rev['wins']} L:{rev['losses']}) | Net P&L: ₹{rev['net_pnl']:+,.2f} | Guardrails: {rev['active_guardrails']}",
+                        )
                         log(f"daily self-learning review complete: {rev['trades_closed']} trades, P&L {rev['net_pnl']}, {rev['active_guardrails']} guardrails")
                     except Exception as e:
                         log(f"daily review: {e}")

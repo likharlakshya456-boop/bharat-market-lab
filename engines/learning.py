@@ -25,6 +25,7 @@ def _default_memory():
         "wins": 0,
         "losses": 0,
         "mistake_counts": {},
+        "mistake_pnl": {},
         "symbol_side_stats": {},     # "SYM:SIDE" -> {wins, losses, streak_losses, last_loss_date, blocked_until, last_mistake}
         "blocked_rules": [],         # active human-readable guardrails
         "adaptive": {
@@ -237,6 +238,8 @@ def record_trade_lesson(trade):
             stats["last_mistake"] = mistake_code
             mc = mem.setdefault("mistake_counts", {})
             mc[mistake_code] = int(mc.get(mistake_code, 0)) + 1
+            mp = mem.setdefault("mistake_pnl", {})
+            mp[mistake_code] = round(float(mp.get(mistake_code, 0.0)) + abs(pnl), 2)
             # Never repeat the same losing symbol+side: 1 trading day cooldown on 1st loss,
             # 5 trading days blocklist on 2+ consecutive losses on that setup.
             cooldown_days = 5 if stats["streak_losses"] >= 2 else 1
@@ -371,6 +374,7 @@ def paper_learning_status():
             "wins": mem.get("wins", 0),
             "losses": mem.get("losses", 0),
             "mistake_counts": mem.get("mistake_counts", {}),
+            "mistake_pnl": mem.get("mistake_pnl", {}),
             "adaptive": mem.get("adaptive", {}),
             "active_blocks": active_blocks,
             "blocked_rules": mem.get("blocked_rules", []),

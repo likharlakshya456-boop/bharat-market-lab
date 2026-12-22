@@ -97,6 +97,7 @@
     </div>
     <div class="tool-actions">
       <span class="chip paper">PAPER ONLY</span>
+      <span class="chip" id="ld-ready-badge" title="Pre-market readiness check">Readiness: …</span>
       <span class="chip" id="ld-conn-badge">Connecting…</span>
     </div>
   </header>
@@ -299,8 +300,8 @@
   <p class="tool-kicker">Closed trades (most recent 50)</p>
   <div class="ledger-wrap">
     <table class="ledger-tbl">
-      <thead><tr><th>Opened</th><th>Underlying</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Exit</th><th>Realised</th><th>Closed</th><th>Reason</th></tr></thead>
-      <tbody id="ld-closed-body"><tr><td colspan="11" style="color:var(--soft)">Loading closed trades…</td></tr></tbody>
+      <thead><tr><th>Opened</th><th>Underlying</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Exit</th><th>Realised</th><th>Closed</th><th>Reason</th><th>Review</th></tr></thead>
+      <tbody id="ld-closed-body"><tr><td colspan="12" style="color:var(--soft)">Loading closed trades…</td></tr></tbody>
     </table>
   </div>
 
@@ -311,6 +312,7 @@
       <div id="ld-learn-params">Entry window: <strong>09:25–15:10 IST</strong> · SL buffer: <strong>0.8%</strong> · Chase cap: <strong>±4.5%</strong></div>
     </div>
     <div id="ld-learn-rules" class="ledger-note" style="margin-bottom:10px"></div>
+    <div id="ld-mistake-bars" class="ledger-note" style="margin:6px 0 10px"></div>
     <div class="ledger-wrap" style="margin:8px 0 0">
       <table class="ledger-tbl">
         <thead><tr><th>Reviewed At</th><th>Symbol</th><th>Side</th><th>P&amp;L</th><th>Mistake Detected</th><th>Lesson Learned &amp; Action</th></tr></thead>

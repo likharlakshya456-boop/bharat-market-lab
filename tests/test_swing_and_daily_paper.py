@@ -269,5 +269,43 @@ class TestSelfLearningMistakeAvoidance(unittest.TestCase):
         self.assertEqual(rev["net_pnl"], 12000.0)
 
 
+    def test_mistake_pnl_tracks_rupee_cost_per_pattern(self):
+        today = P.M.now_ist().date().isoformat()
+        self.E4.record_trade_lesson({
+            "sym": "SBIN", "side": "BUY", "instrument": "equity",
+            "opened_at": f"{today} 10:15:00", "closed_at": f"{today} 10:45:00",
+            "realised_pnl": -5000.0, "reason": "Auto-Agent (4.8% chg)",
+            "close_reason": "Auto-Exit: Stop-Loss Hit",
+        })
+        self.E4.record_trade_lesson({
+            "sym": "ICICIBANK", "side": "BUY", "instrument": "equity",
+            "opened_at": f"{today} 10:20:00", "closed_at": f"{today} 10:50:00",
+            "realised_pnl": -3200.5, "reason": "Auto-Agent (4.1% chg)",
+            "close_reason": "Auto-Exit: Stop-Loss Hit",
+        })
+        st = self.E4.paper_learning_status()
+        self.assertEqual(st["mistake_counts"]["CHASED_EXTENDED_MOVE"], 2)
+        self.assertAlmostEqual(st["mistake_pnl"]["CHASED_EXTENDED_MOVE"], 8200.5, places=2)
+
+
+class TestPreMarketReadinessAndAlerts(unittest.TestCase):
+    def test_pre_market_check_reports_all_subchecks(self):
+        fake_fno = {f"SYM{i}" for i in range(60)}
+        fake_oc = {"chain": [{"strike": 25000}]}
+        with patch.object(P.F, "fno_symbols", return_value=fake_fno), \
+             patch.object(P.F, "quote", return_value={"ltp": 25000.0, "status": "live"}), \
+             patch.object(P.OC, "fetch", return_value=fake_oc), \
+             patch.object(P, "_learning_status", return_value={"enabled": True, "total_reviewed": 3, "blocked_rules": ["r1"]}):
+            res = P.pre_market_check()
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["status"], "ready")
+        self.assertEqual(res["checks"]["fno_universe"]["count"], 60)
+        self.assertEqual(res["checks"]["self_learning"]["active_guardrails"], 1)
+
+    def test_notify_event_is_safe_noop_on_error(self):
+        with patch("sm.alerts.telegram_configured", side_effect=RuntimeError("unconfigured")):
+            P._notify_event("Test", "Body")
+
+
 if __name__ == "__main__":
     unittest.main()

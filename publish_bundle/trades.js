@@ -201,12 +201,16 @@
     if (cb) {
       cb.innerHTML = closed.length ? closed.slice().reverse().map(function (t) {
         var p = Number(t.realised_pnl || 0);
+        var symRaw = String(t.underlying || t.sym || "").split(" ")[0].toUpperCase();
+        var dtRaw = String(t.closed_at || t.opened_at || "").slice(0, 10);
+        var reviewLinks = '<a href="/replay.html?sym=' + encodeURIComponent(symRaw) + '&date=' + encodeURIComponent(dtRaw) + '" style="color:var(--forest);font-weight:700;text-decoration:none;margin-right:6px">Replay</a>' +
+          '<a href="/journal.html?sym=' + encodeURIComponent(symRaw) + '" style="color:var(--muted);text-decoration:none">Journal</a>';
         return "<tr><td>" + esc(t.opened_at) + "</td><td><b>" + esc(t.underlying || t.sym) + "</b></td><td>" +
           typeOf(t) + "</td><td>" + strikeOf(t) + "</td><td>" + esc(t.side) + "</td><td>" + qtyOf(t) +
           "</td><td>" + esc(t.entry) + "</td><td>" + esc(t.exit) + "</td><td class='" + cls(p) + "'>" +
           (p >= 0 ? "+" : "") + inr(p) + "</td><td>" + esc(t.closed_at) + "</td><td title='" + esc(t.reason) +
-          "'>" + esc(txt(t.reason).slice(0, 80)) + "</td></tr>";
-      }).join("") : '<tr><td colspan="11" style="color:var(--soft)">No closed paper trades yet.</td></tr>';
+          "'>" + esc(txt(t.reason).slice(0, 80)) + "</td><td>" + reviewLinks + "</td></tr>";
+      }).join("") : '<tr><td colspan="12" style="color:var(--soft)">No closed paper trades yet.</td></tr>';
     }
     updatePreview();
   }
@@ -219,7 +223,7 @@
     var ob = $("ld-open-body");
     if (ob) ob.innerHTML = '<tr><td colspan="12" style="color:var(--soft)">Paper book unreachable — no number shown rather than a guessed one.</td></tr>';
     var cb = $("ld-closed-body");
-    if (cb) cb.innerHTML = '<tr><td colspan="11" style="color:var(--soft)">Paper book unreachable — no number shown rather than a guessed one.</td></tr>';
+    if (cb) cb.innerHTML = '<tr><td colspan="12" style="color:var(--soft)">Paper book unreachable — no number shown rather than a guessed one.</td></tr>';
   }
 
   function loadPortfolio(silent) {
@@ -673,6 +677,27 @@
         ? "<strong>Active Guardrails:</strong> " + rules.map(function (r) { return '<span class="opt-chip" style="margin:2px 4px 2px 0">' + esc(r) + "</span>"; }).join("")
         : "No mistake blocks triggered yet — every losing trade automatically adds a cooldown &amp; adaptive rule so mistakes are not repeated.";
     }
+    var mbEl = $("ld-mistake-bars");
+    if (mbEl) {
+      var mp = ln.mistake_pnl || {};
+      var mc = ln.mistake_counts || {};
+      var keys = Object.keys(mp).sort(function (a, b) { return Number(mp[b] || 0) - Number(mp[a] || 0); });
+      if (!keys.length) {
+        mbEl.innerHTML = "";
+      } else {
+        var maxLoss = Math.max.apply(null, keys.map(function (k) { return Number(mp[k] || 0); })) || 1;
+        mbEl.innerHTML = '<div style="margin-bottom:4px;font-weight:700;color:var(--ink)">Mistake Cost Attribution (₹ lost by pattern):</div>' +
+          keys.map(function (k) {
+            var amt = Number(mp[k] || 0);
+            var cnt = Number(mc[k] || 0);
+            var pct = Math.max(4, Math.round((amt / maxLoss) * 100));
+            return '<div style="display:grid;grid-template-columns:170px 1fr 110px;gap:8px;align-items:center;margin:3px 0">' +
+              '<span style="font:700 10.5px var(--mono);color:var(--muted)">' + esc(k) + ' (' + esc(cnt) + ')</span>' +
+              '<div style="height:8px;background:var(--panel-2);border-radius:999px;overflow:hidden"><div style="width:' + pct + '%;height:100%;background:var(--red)"></div></div>' +
+              '<span style="font:700 11px var(--mono);color:var(--red-text);text-align:right">-' + inr(amt) + '</span></div>';
+          }).join("");
+      }
+    }
     if (body) {
       var lessons = ln.recent_lessons || [];
       body.innerHTML = lessons.length ? lessons.map(function (l) {
@@ -784,9 +809,32 @@
     });
   }
 
+  function loadReadiness() {
+    var el = $("ld-ready-badge");
+    if (!el) return;
+    fetch("/api/paper/readiness", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) { el.textContent = "Readiness: —"; el.className = "chip"; return; }
+        var ok = Boolean(d.ok);
+        var fnoN = d.checks && d.checks.fno_universe ? d.checks.fno_universe.count : 0;
+        el.textContent = ok ? ("READY · " + fnoN + " F&O") : "DEGRADED";
+        el.className = "chip " + (ok ? "online" : "offline");
+        var parts = [];
+        if (d.checks) {
+          Object.keys(d.checks).forEach(function (k) {
+            parts.push(k + ": " + (d.checks[k].ok ? "OK" : "FAIL"));
+          });
+        }
+        el.title = "Pre-market readiness (" + (d.checked_at || "") + "): " + parts.join(", ");
+      })
+      .catch(function () { el.textContent = "Readiness: offline"; el.className = "chip offline"; });
+  }
+
   /* ---- Boot ---- */
   loadSymbols();
   loadPortfolio(false);
+  loadReadiness();
   fetchEquityQuote();
   renderSavedSpreads();
 })();
