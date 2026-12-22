@@ -628,19 +628,19 @@
     if (streak) streak.textContent = "Daily Streak: " + (dr.streak_days || 0) + " day" + (dr.streak_days === 1 ? "" : "s");
     if (dr.traded_today) {
       banner.className = "daily-banner done";
-      if (title) title.textContent = "DAILY RULE MET · " + dr.trades_today + " paper trade" + (dr.trades_today === 1 ? "" : "s") + " logged today (" + dr.date_ist + ")";
-      if (sub) sub.textContent = "Compulsory daily paper trade requirement is satisfied for today. You can still place additional manual or auto trades anytime.";
+      if (title) title.textContent = "AUTO-TRADING ACTIVE · " + dr.trades_today + " paper trade" + (dr.trades_today === 1 ? "" : "s") + " logged today (" + dr.date_ist + ")";
+      if (sub) sub.textContent = "Daily trade requirement met. Live SL/Target auto-exit (30s) and 15:18 IST intraday square-off are running automatically.";
       if (btn) btn.textContent = "Take Another Auto Trade";
     } else if (!dr.is_trading_day) {
       banner.className = "daily-banner done";
-      if (title) title.textContent = "MARKET HOLIDAY / WEEKEND · Daily rule resumes next NSE session";
+      if (title) title.textContent = "MARKET HOLIDAY / WEEKEND · Auto-trading resumes next NSE session (09:25 IST)";
       if (sub) sub.textContent = "Today (" + dr.date_ist + ") is not an NSE trading day. Manual paper orders are still available.";
       if (btn) btn.textContent = "Run Auto Trade Now";
     } else {
       banner.className = "daily-banner pending";
-      if (title) title.textContent = "COMPULSORY DAILY TRADE PENDING · 0 trades today (" + dr.date_ist + ")";
-      if (sub) sub.textContent = "Place a manual order below or click the button to execute today's #1 live setup. Auto-executes at " + (dr.auto_cutoff_ist || "14:45 IST") + " if still pending.";
-      if (btn) btn.textContent = "Take Today's Compulsory Trade";
+      if (title) title.textContent = "AUTO-TRADING ARMED · 0 trades today (" + dr.date_ist + ")";
+      if (sub) sub.textContent = "Auto-enters the #1 live setup during " + (dr.auto_entry_window_ist || "09:25–15:10 IST") + " with live SL/Target auto-exit (30s) & 15:18 IST square-off.";
+      if (btn) btn.textContent = "Execute Auto Trade Now";
     }
   }
 

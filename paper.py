@@ -237,7 +237,7 @@ def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual
         return {"ok": True, "position": pos}
 
 
-def close_position(pos_id, exit_price=None):
+def close_position(pos_id, exit_price=None, close_reason=None):
     with LOCK:
         state = _load()
         idx = next((i for i, p in enumerate(state["positions"]) if p["id"] == pos_id), None)
@@ -260,6 +260,10 @@ def close_position(pos_id, exit_price=None):
             "realised_pnl": round(pnl, 2),
             "closed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
+        if close_reason:
+            closed["close_reason"] = close_reason
+            base_r = str(closed.get("reason") or "").strip()
+            closed["reason"] = f"{base_r} · {close_reason}" if base_r else close_reason
         state["closed_trades"].append(closed)
         _save(state)
         return {"ok": True, "closed": closed, "cash": state["cash"]}
@@ -342,12 +346,15 @@ def daily_trade_status(state=None):
     status = "completed" if traded_today else ("pending" if is_trading_day else "holiday_or_weekend")
     return {
         "compulsory_daily": True,
+        "auto_mode": True,
         "date_ist": today_str,
         "is_trading_day": is_trading_day,
         "trades_today": count_today,
         "traded_today": traded_today,
         "streak_days": streak,
-        "auto_cutoff_ist": "14:45 IST",
+        "auto_cutoff_ist": "09:25 IST",
+        "auto_entry_window_ist": "09:25–15:10 IST",
+        "auto_exit_rules": "Live SL / Target (30s) + 15:18 IST intraday square-off",
         "status": status,
         "market_status": M.market_status(),
     }
@@ -397,25 +404,72 @@ def ensure_daily_trade(capital=None, risk_pct=1.0, force=False):
     return {"ok": False, "error": err, "daily_rule": daily_trade_status()}
 
 
-def daily_trade_watcher(log=print, interval=60):
-    """Enforces compulsory daily paper trade: auto-executes at 14:45 IST if 0 trades placed today."""
-    last_attempt_day = None
+def check_auto_exits(now_ist=None):
+    """Auto-close open paper positions when live LTP hits SL/Target, or intraday EOD (15:18+ IST)."""
+    now = now_ist or M.now_ist()
+    mins = now.hour * 60 + now.minute
+    today_str = now.date().isoformat()
+    eod_window = (15 * 60 + 18 <= mins <= 15 * 60 + 30)
+    state = _load()
+    positions = list(state.get("positions", []))
+    closed_out = []
+    for p in positions:
+        ltp, basis, status, _ = _position_mark(p)
+        if basis == "entry_fallback" or ltp <= 0:
+            continue
+        side = str(p.get("side") or "BUY").upper()
+        sl = float(p["sl"]) if p.get("sl") else None
+        tg = float(p["target"]) if p.get("target") else None
+        reason = None
+        if side == "BUY":
+            if tg is not None and ltp >= tg:
+                reason = "Auto-Exit: Target Hit"
+            elif sl is not None and ltp <= sl:
+                reason = "Auto-Exit: Stop-Loss Hit"
+        else:
+            if tg is not None and ltp <= tg:
+                reason = "Auto-Exit: Target Hit"
+            elif sl is not None and ltp >= sl:
+                reason = "Auto-Exit: Stop-Loss Hit"
+        if reason is None and eod_window:
+            rtxt = str(p.get("reason") or "")
+            is_intraday_auto = ("Auto-Agent" in rtxt) or ("Compulsory Daily" in rtxt)
+            if is_intraday_auto and str(p.get("opened_at") or "").startswith(today_str):
+                reason = "Auto-Exit: Intraday EOD Square-Off (15:18 IST)"
+        if reason:
+            res = close_position(p["id"], exit_price=ltp, close_reason=reason)
+            if res.get("ok"):
+                closed_out.append({"id": p["id"], "sym": p["sym"], "exit": ltp, "reason": reason,
+                                   "realised_pnl": res["closed"]["realised_pnl"]})
+    return closed_out
+
+
+def daily_trade_watcher(log=print, interval=30):
+    """Fully automatic paper trading daemon:
+    1) Auto-executes compulsory daily trade starting 09:25 IST (09:25–15:10 IST) if 0 trades today.
+    2) Monitors all open positions every 30s for live SL/Target hits and 15:18 IST intraday square-off.
+    """
+    last_entry_day = None
     while True:
         try:
-            now = M.now_ist()
-            today_str = now.date().isoformat()
-            mins = now.hour * 60 + now.minute
-            if M.market_status() == "open" and (14 * 60 + 45 <= mins <= 15 * 60 + 25) and last_attempt_day != today_str:
-                info = daily_trade_status()
-                if not info["traded_today"]:
-                    res = ensure_daily_trade(force=False)
-                    if res.get("ok"):
-                        last_attempt_day = today_str
-                        log(f"compulsory daily paper trade executed via {res.get('source')}")
+            if M.market_status() == "open":
+                now = M.now_ist()
+                today_str = now.date().isoformat()
+                mins = now.hour * 60 + now.minute
+                if (9 * 60 + 25 <= mins <= 15 * 60 + 10) and last_entry_day != today_str:
+                    info = daily_trade_status()
+                    if not info["traded_today"]:
+                        res = ensure_daily_trade(force=False)
+                        if res.get("ok"):
+                            last_entry_day = today_str
+                            log(f"auto daily paper trade executed via {res.get('source')}")
+                        else:
+                            log(f"auto daily paper trade waiting for live setup: {res.get('error')}")
                     else:
-                        log(f"compulsory daily paper trade pending: {res.get('error')}")
-                else:
-                    last_attempt_day = today_str
+                        last_entry_day = today_str
+                exits = check_auto_exits(now)
+                for ex in exits:
+                    log(f"auto exit {ex['sym']} @ {ex['exit']} ({ex['reason']}, P&L {ex['realised_pnl']})")
         except Exception as e:
             log(f"daily trade watcher: {e}")
         time.sleep(interval)
