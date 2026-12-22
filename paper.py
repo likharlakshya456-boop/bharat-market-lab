@@ -224,7 +224,7 @@ def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual
             "sl": round(float(sl), 2) if sl else None,
             "target": round(float(target), 2) if target else None,
             "reason": reason,
-            "opened_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "opened_at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
             "fill_basis": fill_basis,
             "fill_status": fill_status,
         }
@@ -258,7 +258,7 @@ def close_position(pos_id, exit_price=None, close_reason=None):
             **pos,
             "exit": round(ltp, 2),
             "realised_pnl": round(pnl, 2),
-            "closed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "closed_at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
         }
         if close_reason:
             closed["close_reason"] = close_reason
@@ -279,7 +279,7 @@ def rebase_capital(target):
         state["initial_capital"] = target
         state["cash"] = target
         state.setdefault("agent_log", []).append({
-            "event": "capital_rebase", "to": target, "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+            "event": "capital_rebase", "to": target, "at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S")})
         _save(state)
         return {"ok": True, "initial_capital": target, "cash": target}
 
@@ -528,7 +528,7 @@ def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False):
         "qty": qty,
         "risk_budget": round(risk_budget, 2),
         "reason": f"Auto-Agent {regime} #1 ({top.get('chg_pct', 0)}% chg, OB/FVG/Structure confluence)",
-        "scanned_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "scanned_at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
     }
 
     if auto_execute:

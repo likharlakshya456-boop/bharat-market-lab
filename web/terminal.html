@@ -138,6 +138,7 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
     <div class="nav-group"><span class="nav-glabel">Options &amp; Map</span><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="/charts.html">Multi-Chart</a><a class="navbtn" href="/scanner.html">Scanner</a><a class="navbtn" href="/fii.html">FII / DII</a></div>
     <div class="nav-group"><span class="nav-glabel">Tools</span><a class="navbtn" href="#health-host">Source Health</a><a class="navbtn" href="/tools.html">Tools &amp; Calendar</a></div>
     <div class="cmd-actions">
+      <a class="navbtn" id="term-paper-btn" href="/trades.html" title="Open live online Paper Trading desk" style="border-color:var(--forest-200);background:var(--forest-100);color:var(--forest-ink);font-weight:700">Paper Trade <span id="term-paper-badge" class="kbd-hint">LIVE</span></a>
       <button class="navbtn" id="alerts-jump-btn" type="button" title="Jump to local price &amp; PCR alerts">Alerts <span id="alerts-count-badge" class="kbd-hint">0</span></button>
       <button class="navbtn" id="snapshot-export-btn" type="button" onclick="window.bmlExportSnapshot && window.bmlExportSnapshot()" title="Download a clean warm-cream PNG snapshot of current terminal readings">📷 Snapshot</button>
       <button class="navbtn" id="layout-open" type="button" title="Reorder or hide dashboard panels">Arrange panels</button>
@@ -178,9 +179,9 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
         <div id="pmb-vix-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/calendar.html" style="color:var(--forest)">Open Event Radar →</a></div>
       </div>
       <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
-        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Execution Safeguards</div>
-        <div style="font:700 12.5px/1.4 'JetBrains Mono',monospace;color:var(--forest-ink);margin-top:4px">Paper-first · Manual</div>
-        <div style="font-size:10.5px;color:var(--soft);margin-top:2px">No auto-orders · <a href="/option.html" style="color:var(--forest)">Open Spread Builder →</a></div>
+        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Live Online Paper Book</div>
+        <div id="pmb-paper" style="font:700 12.5px/1.4 'JetBrains Mono',monospace;color:var(--forest-ink);margin-top:4px">Paper-first · Auto</div>
+        <div id="pmb-paper-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/trades.html" style="color:var(--forest);font-weight:700">Open Paper Trade →</a> · <a href="/option.html" style="color:var(--forest)">Spreads →</a></div>
       </div>
     </div>
   </details>
@@ -1430,7 +1431,34 @@ PollGuard.register("signals", 5000, pollSignals);
         var vx = document.getElementById("pmb-vix"); if (vx) vx.textContent = "Unavailable";
       });
   }
+  function refreshPaperBadge() {
+    fetch("/api/paper/portfolio", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (p) {
+        var b = document.getElementById("term-paper-badge");
+        var pm = document.getElementById("pmb-paper"), pms = document.getElementById("pmb-paper-sub");
+        if (!p || p.equity == null) return;
+        var open = (p.positions || []).length;
+        var upnl = Number(p.unrealised_pnl || 0);
+        var sign = upnl < 0 ? "−" : "+";
+        var fmt = function (v) { return Number(v).toLocaleString("en-IN", { maximumFractionDigits: 0 }); };
+        if (b) {
+          b.textContent = open > 0 ? (open + " open · " + sign + "₹" + fmt(Math.abs(upnl))) : "AUTO";
+          b.style.color = open > 0 ? (upnl >= 0 ? "var(--green-ink)" : "var(--red-ink)") : "var(--forest-ink)";
+        }
+        if (pm) {
+          pm.textContent = "₹" + fmt(p.equity) + " · " + open + " open (" + sign + "₹" + fmt(Math.abs(upnl)) + ")";
+          pm.style.color = upnl < 0 ? "var(--red-ink)" : "var(--forest-ink)";
+        }
+        if (pms) {
+          var dr = p.daily_rule || {};
+          pms.innerHTML = (dr.traded_today ? "Auto-traded today" : "Auto armed") + " · <a href=\"/trades.html\" style=\"color:var(--forest);font-weight:700\">Paper Trade →</a> · <a href=\"/option.html\" style=\"color:var(--forest)\">Spreads →</a>";
+        }
+      }).catch(function () {});
+  }
   refreshPreMarketBrief();
+  refreshPaperBadge();
+  if (window.PollGuard) PollGuard.register("paperBadge", 10000, refreshPaperBadge);
 })();
 </script>
 <script src="/snapshot.js?v=1"></script>

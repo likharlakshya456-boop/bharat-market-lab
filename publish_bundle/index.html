@@ -1,0 +1,1469 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="The Bharat Market Lab terminal: live index board, sector pulse, smart-money structure, option chain and paper trading in one view.">
+<link rel="canonical" href="https://bharat-market-lab.pages.dev/terminal.html">
+<link rel="icon" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0B4D38">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bharat Market Lab">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Live Terminal · Bharat Market Lab">
+<meta property="og:description" content="The Bharat Market Lab terminal: live index board, sector pulse, smart-money structure, option chain and paper trading in one view.">
+<meta property="og:url" content="https://bharat-market-lab.pages.dev/terminal.html">
+<meta property="og:image" content="/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Live Terminal · Bharat Market Lab">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Live Terminal · Bharat Market Lab">
+<meta name="twitter:description" content="The Bharat Market Lab terminal: live index board, sector pulse, smart-money structure, option chain and paper trading in one view.">
+<meta name="twitter:image" content="/og-1200x630.png">
+
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Terminal · Bharat Market Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="/vendor/lightweight-charts.standalone.production.js" integrity="sha384-OK7vELvjHdhUFi31JYioPIcRHTROLdcDa6ZsNWgvgLaKj+9JqhU0Ad8g4wz3CXjA" crossorigin="anonymous"></script>
+<script src="/indicators.js?v=1"></script>
+<link rel="stylesheet" href="/palette.css?v=1">
+<script src="/theme.js?v=1"></script>
+<script src="/poll-guard.js"></script>
+<style>
+html{scroll-behavior:smooth}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter Tight",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+.command{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--bg-2),var(--bg));color:var(--ink);padding:16px 24px 14px;border-bottom:1px solid var(--line)}
+.command:after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;right:-160px;top:-300px;background:radial-gradient(circle,rgba(11,77,56,.08),transparent 68%);pointer-events:none}
+.command-top{display:flex;align-items:center;gap:22px;position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:12px;min-width:258px}
+.brand-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,var(--forest-2),var(--forest));color:var(--on-brand);font:900 17px "JetBrains Mono",monospace;box-shadow:inset 0 -2.5px 0 var(--gold),inset 0 0 0 1px rgba(255,255,255,.22),0 6px 16px -8px rgba(7,59,43,.45)}
+.brand h1{font:800 20px/1 Inter,sans-serif;margin:0;letter-spacing:-.4px}.brand h1 span{color:var(--forest)}.brand small{display:block;color:var(--soft);margin-top:5px;font-size:10.5px;letter-spacing:.55px;text-transform:uppercase;font-weight:600}
+.pulse{display:grid;grid-template-columns:repeat(3,minmax(145px,1fr));gap:10px;flex:1;max-width:660px}
+.pulse-card{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 12px;min-height:58px;box-shadow:0 1px 2px rgba(8,37,26,.04);transition:border-color var(--dur-fast,180ms) var(--ease-bml,ease),transform var(--dur-fast,180ms) var(--ease-bml,ease),box-shadow var(--dur-fast,180ms) var(--ease-bml,ease)}.pulse-card:hover{transform:translateY(-2px);border-color:var(--forest-200);box-shadow:0 8px 18px -14px rgba(8,37,26,.35)}
+.pulse-card .k{color:var(--soft);font-size:10px;font-weight:700;letter-spacing:.75px;text-transform:uppercase}.pulse-card .v{color:var(--ink);font:800 16.5px/1.2 "JetBrains Mono",monospace;margin-top:4px;font-variant-numeric:tabular-nums}.pulse-card .v .ltp-num{display:inline-block;padding:0 2px;border-radius:4px}.pulse-card .v .pct-num{font-size:11.5px;font-weight:700;margin-left:5px}.pulse-card .v .card-note{display:block;margin-left:0;margin-top:3px;color:var(--soft);font:600 10px "JetBrains Mono",monospace}.pos{color:var(--green)}.neg{color:var(--red-text)}
+.session{margin-left:auto;text-align:right;white-space:nowrap}.session .state{display:inline-flex;justify-content:flex-end;align-items:center;gap:7px;font:700 10.5px "JetBrains Mono",monospace;letter-spacing:.4px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted)}.session .state i{width:7px;height:7px;border-radius:50%;background:var(--soft);flex:none}.session .state.open.is-live{border-color:var(--green-200);background:var(--green-100);color:var(--green-ink)}.session .state.open.is-live i{background:var(--green);animation:bml-pulse-dot 1.8s infinite}.session .state.pre-open,.session .state.warn{border-color:var(--amber-200);background:var(--amber-100);color:var(--amber-ink)}.session .state.pre-open i,.session .state.warn i{background:var(--amber)}.session .state.off{border-color:var(--red-200);background:var(--red-100);color:var(--red-ink)}.session .state.off i{background:var(--crimson)}.session .clock{font:700 13.5px "JetBrains Mono",monospace;margin-top:5px;font-variant-numeric:tabular-nums;color:var(--ink)}.session small{color:var(--soft);font-size:10px}
+.command-bottom{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line2);position:relative;z-index:1}
+.nav-group{display:inline-flex;align-items:center;gap:5px;padding-right:10px;border-right:1px solid var(--line)}
+.nav-group:last-of-type{border-right:0;padding-right:0}
+.nav-glabel{font:700 10px "JetBrains Mono",monospace;letter-spacing:.7px;text-transform:uppercase;color:var(--soft);margin-right:2px}
+.cmd-actions{display:inline-flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.app-foot{padding:14px 24px;color:var(--soft);font-size:10.5px;line-height:1.5;border-top:1px solid var(--line);background:var(--bg)}.navbtn,.risk-open{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 9px;text-decoration:none;font-size:11.5px;font-weight:600;cursor:pointer;transition:border-color var(--dur-fast,180ms) var(--ease-bml,ease),color var(--dur-fast,180ms) var(--ease-bml,ease),background-color var(--dur-fast,180ms) var(--ease-bml,ease),transform var(--dur-fast,180ms) var(--ease-bml,ease);white-space:nowrap}.navbtn:hover{border-color:var(--forest-200);color:var(--forest-ink);background:var(--forest-100)}.risk-open:hover{transform:translateY(-1px);background:var(--forest-hover);border-color:var(--forest-hover);color:var(--on-brand)}.risk-open{background:var(--forest);border-color:var(--forest);color:var(--on-brand);font-weight:700}
+.cmd-mob-bar{display:none;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line2);position:relative;z-index:1}
+.cmd-mob-toggle{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 11px;min-height:38px;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
+.cmd-mob-toggle[aria-expanded="true"]{border-color:var(--forest);background:var(--forest-100);color:var(--forest-ink)}.source-note{color:var(--soft);font-size:10px;margin-left:4px}@media(max-width:1520px){.source-note{display:none}}
+.bml-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(8,37,26,.04)}
+.bml-table{width:100%;border-collapse:collapse;font:500 12px/1.4 "JetBrains Mono",monospace;font-variant-numeric:tabular-nums;color:var(--muted)}
+.bml-table th{font:700 10px Inter,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:var(--soft);padding:6px 6px;border-bottom:1px solid var(--line)}
+.bml-table td{padding:6px 6px}
+.oc-sym-btn{background:var(--panel-2);color:var(--muted);border:1px solid var(--line);padding:4px 9px;border-radius:7px;cursor:pointer;font:700 11px "JetBrains Mono",monospace;transition:border-color var(--dur-fast,180ms) var(--ease-bml,ease),background-color var(--dur-fast,180ms) var(--ease-bml,ease),color var(--dur-fast,180ms) var(--ease-bml,ease)}
+.oc-sym-btn:hover{border-color:var(--forest-200);color:var(--ink)}
+.oc-sym-btn.is-active{background:var(--forest);color:var(--on-brand);border-color:var(--forest)}
+.oc-oi-cell{position:relative;overflow:hidden}
+.oc-oi-bar{position:absolute;top:2px;bottom:2px;border-radius:3px;pointer-events:none;z-index:0}
+.oc-oi-bar.ce{right:2px;background:rgba(217,58,74,.14)}
+.oc-oi-bar.pe{left:2px;background:rgba(10,138,75,.14)}
+.oc-oi-val{position:relative;z-index:1}
+.oc-strike{position:sticky;left:0;z-index:1;background:var(--panel-2);text-align:center;font-weight:800;color:var(--ink);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
+.risk-panel{display:none;position:fixed;inset:0;background:rgba(5,10,20,.72);z-index:100;align-items:center;justify-content:center;padding:18px}.risk-panel.on{display:flex}.risk-box{width:min(520px,100%);background:var(--panel);border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,.28);overflow:hidden}.risk-head{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;background:var(--bg);color:var(--ink)}.risk-head h2{margin:0;font-size:17px}.risk-head button{background:transparent;color:var(--ink);border:0;font-size:21px;cursor:pointer}.risk-body{padding:16px 18px 18px}.risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field label{display:block;color:var(--soft);font-size:10px;font-weight:800;letter-spacing:.45px;text-transform:uppercase;margin-bottom:4px}.field input{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:600 13px "JetBrains Mono",monospace;outline:none}.field input:focus{border-color:var(--forest);box-shadow:0 0 0 3px rgba(11,95,68,.18)}
+.risk-result{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}.metric{background:var(--panel);border-radius:9px;padding:9px}.metric span{display:block;color:var(--soft);font-size:10px;font-weight:700;text-transform:uppercase}.metric b{display:block;margin-top:4px;font:800 15px "JetBrains Mono",monospace}.risk-message{margin-top:10px;border-left:3px solid var(--forest);background:rgba(11,95,68,.13);padding:8px 10px;border-radius:5px;font-size:11px;line-height:1.45;color:var(--muted)}.risk-foot{color:var(--soft);font-size:10px;line-height:1.45;margin-top:10px}
+.section{display:block;scroll-margin-top:72px}
+.divider{height:1px;background:var(--line);margin:8px 22px 6px}
+#disc{position:sticky;top:0;z-index:50;background:var(--amber-100);border-bottom:1px solid var(--amber-200);color:var(--amber-ink);font:12px Inter,system-ui,sans-serif;padding:7px 22px;text-align:center}
+#boot{font:13px Inter,system-ui,sans-serif;color:var(--soft);padding:40px;text-align:center}
+@media(max-width:900px){.command-top{flex-wrap:wrap}.pulse{order:3;min-width:100%;max-width:none}.session{margin-left:auto}.source-note{display:none}}
+@media(max-width:768px){.cmd-mob-bar{display:flex}.command-bottom{display:none;flex-direction:column;align-items:stretch;gap:8px;padding-top:10px}.command-bottom.is-open{display:flex}.nav-group{flex-wrap:wrap;border-right:0;padding-right:0;padding-bottom:6px;border-bottom:1px solid var(--line2)}.cmd-actions{margin-left:0}}
+@media(max-width:580px){.command{padding:12px 12px}.command-top{gap:10px}.brand{min-width:0;gap:9px}.brand-mark{width:34px;height:34px;font-size:15px}.brand h1{font-size:16px}.brand small{display:none}.pulse{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pulse-card{min-height:auto;padding:7px 8px}.pulse-card .k{font-size:10px;letter-spacing:.4px}.pulse-card .v{font-size:12.5px}.pulse-card .v .pct-num{display:block;margin-left:0;font-size:10.5px}.pulse-card .v .card-note{font-size:10px}.navbtn{white-space:nowrap}.risk-open{white-space:nowrap}.risk-grid{grid-template-columns:1fr 1fr}.risk-result{grid-template-columns:1fr}.session .clock{font-size:12px}.session small{display:none}}
+.cmdk-panel{display:none;position:fixed;inset:0;background:rgba(5,20,14,.55);z-index:120;align-items:flex-start;justify-content:center;padding:64px 16px 16px}.cmdk-panel.on{display:flex}
+.cmdk-box{width:min(560px,100%);background:var(--panel);border:1px solid var(--input-border);border-radius:12px;box-shadow:0 30px 80px rgba(8,37,26,.35);overflow:hidden}
+.cmdk-box input{width:100%;border:0;border-bottom:1px solid var(--line);padding:14px 16px;font:600 15px Inter,system-ui,sans-serif;outline:none;color:var(--ink);background:var(--panel)}
+.cmdk-results{max-height:340px;overflow-y:auto;padding:6px}
+.cmdk-item{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:9px 10px;cursor:pointer;font:600 13px Inter,system-ui,sans-serif;color:var(--ink)}
+.cmdk-item.sel,.cmdk-item:hover{background:var(--surface-hover)}
+.cmdk-item .tag{font-size:10px;font-weight:800;letter-spacing:.05em;color:var(--forest);text-transform:uppercase;white-space:nowrap}
+.cmdk-empty{padding:14px;color:var(--soft);font-size:12px}
+.cmdk-foot{padding:8px 12px;border-top:1px solid var(--line);font-size:10.5px;color:var(--soft)}
+.kbd-hint{font:700 10px "JetBrains Mono",monospace;border:1px solid var(--input-border);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--bg);color:var(--ink)}
+#sector-param-note{display:none;margin:10px 22px 0;padding:10px 14px;border:1px solid var(--input-border);border-left:4px solid var(--forest);border-radius:8px;background:var(--panel);font-size:12.5px;color:var(--muted)}
+#sector-param-note button{float:right;border:0;background:none;cursor:pointer;font-size:14px;color:var(--soft)}
+.layout-panel{display:none;position:fixed;inset:0;background:rgba(5,20,14,.55);z-index:130;align-items:flex-start;justify-content:center;padding:56px 14px 20px}
+.layout-panel.on{display:flex}
+.layout-box{width:min(520px,100%);max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);border:1px solid var(--input-border);border-radius:12px;box-shadow:0 30px 80px rgba(8,37,26,.35)}
+.layout-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.layout-head h2{margin:0;font-size:16px;color:var(--ink)}
+.layout-head button{border:0;background:none;font-size:21px;line-height:1;cursor:pointer;color:var(--ink)}
+.layout-body{padding:10px 14px 14px}
+.layout-row{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line2)}
+.layout-row:last-of-type{border-bottom:0}
+.layout-row .nm{flex:1;font:600 13px Inter,system-ui,sans-serif;color:var(--ink)}
+.layout-row .pin{font:800 10.5px "JetBrains Mono",monospace;letter-spacing:.05em;color:var(--forest);text-transform:uppercase}
+.layout-row button{border:1px solid var(--input-border);background:var(--panel);color:var(--ink);border-radius:6px;padding:3px 8px;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
+.layout-row button:disabled{opacity:.35;cursor:not-allowed}
+.layout-row button.hide[aria-pressed="true"]{background:var(--surface-hover);border-color:var(--amber-100);color:var(--amber-ink)}
+.layout-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0 0}
+.layout-foot .tbtn-lite{border:1px solid var(--input-border);background:var(--panel);border-radius:7px;padding:6px 10px;font:700 11px Inter,system-ui,sans-serif;cursor:pointer;color:var(--ink)}
+.layout-note{font-size:11px;color:var(--soft);margin:6px 0 0}
+@media (max-width:640px){.layout-row .nm{font-size:12px}.layout-row button{padding:4px 7px}}
+@media (prefers-reduced-motion:reduce){.layout-panel *{scroll-behavior:auto!important}}
+</style>
+<link rel="stylesheet" href="/motion.css?v=1">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+<!-- Each part keeps its own styles and code inside its own shadow root, so the two never clash
+     and more parts can be added below the same way. -->
+<div id="disc"><b>Educational software · not investment advice.</b> Everything on this page is computed on your own computer from public data. Patterns and backtests are not recommendations. You are responsible for your own trades.</div>
+<header class="command" aria-label="India market command centre">
+  <div class="command-top">
+    <div class="brand"><div class="brand-mark">₹</div><div><h1>BHARAT <span>MARKET LAB</span></h1><small>NSE · BSE · India-first research</small></div></div>
+    <div class="pulse" id="pulse">
+      <div class="pulse-card" data-index="NIFTY"><div class="k">NIFTY 50</div><div class="v">Loading…</div></div>
+      <div class="pulse-card" data-index="BANKNIFTY"><div class="k">BANK NIFTY</div><div class="v">Loading…</div></div>
+      <div class="pulse-card" data-index="SENSEX"><div class="k">SENSEX</div><div class="v">Loading…</div></div>
+    </div>
+    <div class="session"><div class="state" id="market-state" role="status" aria-live="polite"><i></i><span>CONNECTING</span></div><div class="clock" id="ist-clock">--:--:-- IST</div><small id="market-date">Indian market time</small></div>
+  </div>
+  <div class="cmd-mob-bar">
+    <button class="cmd-mob-toggle" id="cmd-mob-toggle" type="button" aria-expanded="false" aria-controls="cmd-nav-drawer">☰ Sections &amp; tools</button>
+    <button class="navbtn" id="cmdk-open-mob" type="button" onclick="document.getElementById('cmdk-open').click()">Search</button>
+  </div>
+  <div class="command-bottom" id="cmd-nav-drawer" aria-label="Terminal sections">
+    <div class="nav-group"><span class="nav-glabel">Market</span><a class="navbtn" href="#global-host">Global Markets</a><a class="navbtn" href="#news-host">News Pulse</a></div>
+    <div class="nav-group"><span class="nav-glabel">Structure</span><a class="navbtn" href="#smart-host">Smart Money</a><a class="navbtn" href="#intraday-host">Intraday Lab</a><a class="navbtn" href="#lab-host">Swing Lab</a></div>
+    <div class="nav-group"><span class="nav-glabel">Options &amp; Map</span><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="/charts.html">Multi-Chart</a><a class="navbtn" href="/scanner.html">Scanner</a><a class="navbtn" href="/fii.html">FII / DII</a></div>
+    <div class="nav-group"><span class="nav-glabel">Tools</span><a class="navbtn" href="#health-host">Source Health</a><a class="navbtn" href="/tools.html">Tools &amp; Calendar</a></div>
+    <div class="cmd-actions">
+      <a class="navbtn" id="term-paper-btn" href="/trades.html" title="Open live online Paper Trading desk" style="border-color:var(--forest-200);background:var(--forest-100);color:var(--forest-ink);font-weight:700">Paper Trade <span id="term-paper-badge" class="kbd-hint">LIVE</span></a>
+      <button class="navbtn" id="alerts-jump-btn" type="button" title="Jump to local price &amp; PCR alerts">Alerts <span id="alerts-count-badge" class="kbd-hint">0</span></button>
+      <button class="navbtn" id="snapshot-export-btn" type="button" onclick="window.bmlExportSnapshot && window.bmlExportSnapshot()" title="Download a clean warm-cream PNG snapshot of current terminal readings">📷 Snapshot</button>
+      <button class="navbtn" id="layout-open" type="button" title="Reorder or hide dashboard panels">Arrange panels</button>
+      <button class="risk-open" id="risk-open">₹ Position Size Calculator</button>
+      <button class="navbtn" id="cmdk-open" type="button" title="Command palette — Ctrl/⌘+K or press /">Search <span class="kbd-hint">⌘K</span></button>
+      <button id="bml-lite-toggle" type="button" title="Lite mode — tape + pulse only">Lite: off</button>
+      <span data-auth-slot></span>
+    </div>
+  </div>
+</header>
+<main id="main-content">
+<div id="sector-param-note" role="status"></div>
+<section class="section" id="premarket-host" aria-label="09:00 IST Pre-Market Readiness Brief" style="padding:14px 24px 0;background:var(--bg)">
+  <details id="premarket-brief" class="bml-card" open style="margin-bottom:4px;border-left:3px solid var(--forest)">
+    <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;list-style:none;font:700 13px Inter,system-ui,sans-serif;color:var(--ink)">
+      <span>09:00 IST Pre-Market &amp; Session Readiness Brief <span style="font-weight:500;color:var(--soft);font-size:11.5px">· live feed &amp; option-chain snapshot</span></span>
+      <span id="pmb-badge" style="font:700 10px 'JetBrains Mono',monospace;letter-spacing:.05em;padding:2px 8px;border-radius:999px;background:var(--forest-100);color:var(--forest-ink);border:1px solid var(--forest-200)">MANUAL_ONLY · BML_LIVE_TRADING=0</span>
+    </summary>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;margin-top:11px">
+      <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
+        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Nifty Key Levels (OI)</div>
+        <div id="pmb-levels" style="font:700 13px/1.4 'JetBrains Mono',monospace;color:var(--ink);margin-top:4px">Loading…</div>
+        <div id="pmb-levels-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px">Support · Max Pain · Resistance</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
+        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Option Chain Bias (PCR)</div>
+        <div id="pmb-pcr" style="font:700 13px/1.4 'JetBrains Mono',monospace;color:var(--ink);margin-top:4px">Loading…</div>
+        <div id="pmb-pcr-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px">Nearest expiry positioning</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
+        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Global Macro Backdrop</div>
+        <div id="pmb-global" style="font:700 13px/1.4 'JetBrains Mono',monospace;color:var(--ink);margin-top:4px">Loading…</div>
+        <div id="pmb-global-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px">US · Crude · Yields · FX</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
+        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">India VIX IV-Rank &amp; Events</div>
+        <div id="pmb-vix" style="font:700 13px/1.4 'JetBrains Mono',monospace;color:var(--ink);margin-top:4px">Loading…</div>
+        <div id="pmb-vix-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/calendar.html" style="color:var(--forest)">Open Event Radar →</a></div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
+        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Live Online Paper Book</div>
+        <div id="pmb-paper" style="font:700 12.5px/1.4 'JetBrains Mono',monospace;color:var(--forest-ink);margin-top:4px">Paper-first · Auto</div>
+        <div id="pmb-paper-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/trades.html" style="color:var(--forest);font-weight:700">Open Paper Trade →</a> · <a href="/option.html" style="color:var(--forest)">Spreads →</a></div>
+      </div>
+    </div>
+  </details>
+</section>
+<div id="boot">Loading the dashboard…</div>
+<div class="section" id="global-host"></div>
+<div class="divider"></div>
+<div class="section" id="news-host"></div>
+<div class="divider"></div>
+<div class="section" id="signals-host" style="padding:18px 24px;background:var(--bg);border-bottom:1px solid var(--line);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+    <div style="font-size:14px;font-weight:700;color:var(--ink);">Intraday Stock BUY / SELL Signals (Live · 1% Risk · ₹1L Capital)</div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+      <input id="sig-filter" placeholder="Search any stock (e.g. SULA, INFY)..." oninput="renderTopSignals()" onkeydown="if(event.key==='Enter')searchAnyStock()" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:200px;">
+      <button onclick="searchAnyStock()" style="background:var(--forest);color:var(--on-brand);border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Search</button>
+      <label class="sr-only" for="sig-side">Signal side</label>
+<select id="sig-side" onchange="renderTopSignals(true)" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;"><option value="ALL">ALL</option><option value="BUY">BUY</option><option value="SHORT">SELL</option></select>
+      <label class="sr-only" for="sig-cap">Market cap filter</label>
+<select id="sig-cap" onchange="renderTopSignals(true)" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;"><option value="ALL">All Caps</option><option value="LARGE">Large Cap</option><option value="MID">Mid Cap</option><option value="SMALL">Small Cap</option></select>
+    </div>
+  </div>
+  <div id="global-search-res" style="display:none;background:var(--panel);border:1px solid var(--forest);border-radius:6px;padding:8px;margin-bottom:8px;font-size:12px;"></div>
+  <div class="bml-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+      <div style="font-size:12px;font-weight:700;color:var(--forest-2);">⚡ Liquidity Sweep + Displacement + CHoCH Strategy (MANUAL ONLY)</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="sc-email-status" style="font-size:10px;color:var(--soft);"></span>
+        <button id="sc-email-btn" onclick="emailEntryReady()" title="Email the current ENTRY_READY setups" style="background:var(--forest);color:var(--on-brand);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:10px;">✉ Email entry-ready</button>
+        <button id="sc-auto-btn" onclick="toggleAutoAlerts()" title="Automatic email when a new setup turns ENTRY_READY during market hours" style="background:var(--input-border);color:var(--muted);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:10px;">Auto: …</button>
+        <div id="sc-regime" style="font-size:11px;color:var(--soft);">Loading...</div>
+      </div>
+    </div>
+    <div style="max-height:180px;overflow-y:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left;color:var(--muted);">
+        <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
+          <th style="padding:4px;">Symbol</th><th style="padding:4px;">Dir</th><th style="padding:4px;">State</th>
+          <th style="padding:4px;">Score/120</th><th style="padding:4px;">EDGE</th><th style="padding:4px;">Entry</th>
+          <th style="padding:4px;">SL</th><th style="padding:4px;">T2 (2R)</th><th style="padding:4px;">Qty</th>
+        </tr></thead>
+        <tbody id="sc-body"></tbody>
+      </table>
+    </div>
+    <div id="sc-backtest" style="margin-top:6px;font-size:10px;color:var(--soft);line-height:1.5;">Loading backtest…</div>
+  </div>
+  <div class="bml-card">
+    <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+      <span>🔥 5m RSI 90+ Stocks (All Stocks · Bullish vs Bearish)</span>
+      <button id="rsi-alert-btn" onclick="enableRsiAlerts()" style="background:var(--red);color:var(--on-brand);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:10px;">🔔 Enable 5m RSI 90+ Alerts</button>
+    </div>
+    <canvas id="rsi90-chart" height="90" style="width:100%;display:block;"></canvas>
+    <div id="rsi90-summary" style="font-size:11px;color:var(--soft);margin-top:6px;"></div>
+  </div>
+  <div class="bml-card">
+    <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:2px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span>📈 Highest Volume Stocks (All Stocks · by traded value)</span>
+      <span id="vol-meta" style="font-size:10px;color:var(--soft);">Loading…</span>
+    </div>
+    <div style="font-size:10px;color:var(--soft);margin-bottom:6px;">Ranked by turnover (₹ crore traded). The live feed reports traded value, not share count — this is the same "most active" measure used by exchanges.</div>
+    <div style="max-height:240px;overflow-y:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left;color:var(--muted);">
+        <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
+          <th style="padding:4px;">#</th><th style="padding:4px;">Symbol</th><th style="padding:4px;">Turnover</th>
+          <th style="padding:4px;">Change</th><th style="padding:4px;">LTP</th><th style="padding:4px;">Relative</th>
+        </tr></thead>
+        <tbody id="vol-body"><tr><td colspan="6" style="padding:8px;color:var(--soft);">Waiting for live stock data…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="bml-card">
+    <div style="font-size:12px;font-weight:600;color:var(--green);margin-bottom:6px;">💪 Strong Buyers (Live Market Graph)</div>
+    <canvas id="buyers-chart" height="90" style="width:100%;display:block;"></canvas>
+  </div>
+  <div class="bml-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+      <div style="font-size:12px;font-weight:600;color:var(--ink);">📊 Index Option Chain — provider snapshot (PCR · Support / Resistance)</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button class="oc-sym-btn is-active" data-oc-sym="NIFTY" aria-pressed="true" onclick="loadOptionChain('NIFTY')">NIFTY</button>
+        <button class="oc-sym-btn" data-oc-sym="BANKNIFTY" aria-pressed="false" onclick="loadOptionChain('BANKNIFTY')">BANKNIFTY</button>
+        <button class="oc-sym-btn" data-oc-sym="FINNIFTY" aria-pressed="false" onclick="loadOptionChain('FINNIFTY')">FINNIFTY</button>
+        <button class="oc-sym-btn" data-oc-sym="MIDCPNIFTY" aria-pressed="false" onclick="loadOptionChain('MIDCPNIFTY')">MIDCPNIFTY</button>
+        <button class="oc-sym-btn" data-oc-sym="SENSEX" aria-pressed="false" onclick="loadOptionChain('SENSEX')">SENSEX</button>
+      </div>
+    </div>
+    <div id="oc-meta" style="font-size:11px;color:var(--soft);margin-bottom:6px;">Loading Option Chain...</div>
+    <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view all option chain columns</span><span>→</span></div>
+    <div style="max-height:220px;overflow:auto;">
+      <table class="bml-table" style="text-align:right;">
+        <thead><tr>
+          <th>Call OI</th><th>Chg OI</th><th>Call LTP</th>
+          <th class="oc-strike">Strike</th>
+          <th>Put LTP</th><th>Chg OI</th><th>Put OI</th>
+        </tr></thead>
+        <tbody id="oc-body"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="bml-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;flex-wrap:wrap;gap:8px;">
+      <span style="font-size:12px;font-weight:600;color:var(--ink);">🔔 Watchlist &amp; Alerts <span style="color:var(--soft);font-weight:400;">(stored only in this browser)</span></span>
+      <span id="wl-status" style="font-size:10px;color:var(--soft);">No rules yet</span>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin:8px 0;">
+      <div><label for="wl-sym" style="font-size:11px;color:var(--soft);display:block;">Symbol / Index</label><input id="wl-sym" value="NIFTY" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:110px;"></div>
+      <div><label for="wl-type" style="font-size:11px;color:var(--soft);display:block;">Alert when</label><select id="wl-type" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;">
+        <option value="above">Price ≥ level</option><option value="below">Price ≤ level</option>
+        <option value="pcrAbove">PCR ≥ level (index in Option Chain panel)</option><option value="pcrBelow">PCR ≤ level (index in Option Chain panel)</option>
+      </select></div>
+      <div><label for="wl-level" style="font-size:11px;color:var(--soft);display:block;">Level</label><input id="wl-level" type="number" step="0.01" placeholder="26000 or 0.8" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:110px;"></div>
+      <button onclick="wlAddRule()" style="background:var(--forest);color:var(--on-brand);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Add alert</button>
+      <button onclick="wlEnableNotifications()" style="background:var(--chip-bg);color:var(--muted);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Enable browser notifications</button>
+      <button id="wl-sound-btn" onclick="wlToggleSound()" style="background:var(--chip-bg);color:var(--ink);border:1px solid var(--line);padding:4px 9px;border-radius:4px;cursor:pointer;font-size:11px;">🔊 Sound: ON</button>
+      <button onclick="wlTestSound()" style="background:var(--panel);color:var(--muted);border:1px solid var(--line);padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;" title="Play alert chime">Test chime</button>
+      <button id="wl-tg-btn" onclick="wlTestTelegram()" style="background:var(--panel);color:var(--forest);border:1px solid var(--forest-200);padding:4px 9px;border-radius:4px;cursor:pointer;font-size:11px;" title="Test Telegram bot alert">✈ Telegram: checking…</button>
+    </div>
+    <div id="wl-list" style="font-size:12px;color:var(--muted);"><span style="color:var(--soft);">No watchlist rules. Example: NIFTY price ≥ 26000, or PCR ≥ 1.2.</span></div>
+    <div id="wl-fired" style="font-size:11px;margin-top:6px;color:var(--forest);" role="status"></div>
+    <div style="font-size:10px;color:var(--soft);margin-top:6px;line-height:1.5;">Price rules check the same quote feed as the pulse cards; PCR rules use the Option Chain panel above and only evaluate when the snapshot is fresh/delayed/closed and PCR is defined (never on a stale or zero-call-OI snapshot). A rule fires once when crossed, then re-arms after the value moves back across the level. Rules and fired history stay in this browser's localStorage — nothing is sent anywhere.</div>
+  </div>
+  <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view full signal table</span><span>→</span></div>
+  <div style="max-height:320px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;">
+    <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;color:var(--muted);">
+      <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
+        <th style="padding:6px 8px;">Symbol</th><th style="padding:6px 8px;">Signal</th><th style="padding:6px 8px;">Chg%</th>
+        <th style="padding:6px 8px;">Entry</th><th style="padding:6px 8px;">SL</th><th style="padding:6px 8px;">T1 (1R)</th>
+        <th style="padding:6px 8px;">T2 (2R)</th><th style="padding:6px 8px;">Qty</th><th style="padding:6px 8px;">Factor / News</th><th style="padding:6px 8px;">Logic</th>
+      </tr></thead>
+      <tbody id="top-signals-body"><tr><td colspan="10" style="padding:10px;color:var(--soft);">Loading live signals...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+<div class="section" id="smart-host"></div>
+<div class="divider"></div>
+<div class="section" id="option-host"></div>
+<div class="section" id="sector-host"></div>
+<div class="divider"></div>
+<div class="section" id="intraday-host"></div>
+<div class="section" id="lab-host"></div>
+<div class="divider"></div>
+<div class="section" id="health-host"></div>
+</main>
+<footer class="app-foot">Educational software · paper-only research · not investment advice</footer>
+<div class="cmdk-panel" id="cmdk" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="cmdk-box">
+    <input id="cmdk-q" type="text" role="combobox" aria-expanded="true" aria-controls="cmdk-results" aria-label="Search symbols, sectors and labs" placeholder="Search symbol, sector or lab… (INFY, Pharma, Option)" autocomplete="off">
+    <div class="cmdk-results" id="cmdk-results" role="listbox" aria-label="Palette results"></div>
+    <div class="cmdk-foot">↑↓ navigate · Enter open · Esc close · <span class="kbd-hint">⌘K</span> / <span class="kbd-hint">Ctrl K</span> or <span class="kbd-hint">/</span> anywhere</div>
+  </div>
+</div>
+<div class="risk-panel" id="risk-panel" role="dialog" aria-modal="true" aria-labelledby="risk-title">
+  <div class="risk-box">
+    <div class="risk-head"><h2 id="risk-title">Position Size Calculator</h2><button id="risk-close" aria-label="Close">×</button></div>
+    <div class="risk-body">
+      <div class="risk-grid">
+        <div class="field"><label for="capital">Trading capital (₹)</label><input id="capital" type="number" min="0" step="1000" value="500000"></div>
+        <div class="field"><label for="risk-pct">Risk per trade (%)</label><input id="risk-pct" type="number" min="0.1" max="5" step="0.1" value="1"></div>
+        <div class="field"><label for="entry">Entry price (₹)</label><input id="entry" type="number" min="0" step="0.05" value="1000"></div>
+        <div class="field"><label for="stop">Stop-loss price (₹)</label><input id="stop" type="number" min="0" step="0.05" value="970"></div>
+      </div>
+      <div class="risk-result"><div class="metric"><span>Quantity</span><b id="qty">166</b></div><div class="metric"><span>Capital used</span><b id="exposure">₹1,66,000</b></div><div class="metric"><span>Max loss</span><b id="max-loss">₹4,980</b></div></div>
+      <div class="risk-message" id="risk-message">Size is limited by your selected account risk.</div>
+      <div class="risk-foot">For cash-equity planning only. Excludes slippage, gap risk, taxes, brokerage and liquidity constraints. Keep actual risk lower where execution is uncertain.</div>
+    </div>
+  </div>
+</div>
+<div class="layout-panel" id="layout-panel" role="dialog" aria-modal="true" aria-labelledby="layout-title">
+  <div class="layout-box">
+    <div class="layout-head">
+      <h2 id="layout-title">Arrange dashboard panels</h2>
+      <button id="layout-close" type="button" aria-label="Close panel arrangement">×</button>
+    </div>
+    <div class="layout-body">
+      <p class="layout-note" id="layout-status" role="status" aria-live="polite">Reorder with the buttons or by dragging a row. Hiding a panel only changes this browser; no data or request changes. The market status header, disclaimer and Source Health panel always stay visible.</p>
+      <div id="layout-list"></div>
+      <div class="layout-foot">
+        <button class="tbtn-lite" id="layout-reset" type="button">Reset to default</button>
+        <button class="tbtn-lite" id="layout-done" type="button">Done</button>
+      </div>
+      <p class="layout-note">Saved only in this browser (localStorage). Invalid saved layout data falls back to the default order.</p>
+    </div>
+  </div>
+</div>
+<script>
+const money = new Intl.NumberFormat("en-IN", {maximumFractionDigits: 2});
+const fmtPrice = n => n == null ? "–" : money.format(n);
+
+function updateClock() {
+  const now = new Date();
+  const time = new Intl.DateTimeFormat("en-IN", {timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(now);
+  const date = new Intl.DateTimeFormat("en-IN", {timeZone:"Asia/Kolkata",weekday:"short",day:"2-digit",month:"short",year:"numeric"}).format(now);
+  document.getElementById("ist-clock").textContent = `${time} IST`;
+  document.getElementById("market-date").textContent = date;
+}
+
+function indexStatusNote(row) {
+  // Words, not colour alone: a card must say why a number is not current.
+  const st = row.status || (row.is_live ? "fresh" : null);
+  const age = row.age_sec;
+  const ago = age == null ? "" : age < 60 ? `${age}s` : age < 3600 ? `${Math.round(age / 60)}m` : age < 86400 ? `${Math.round(age / 3600)}h` : `${Math.round(age / 86400)}d`;
+  // A card must always carry a freshness word. A missing status is never
+  // silently presented as current data.
+  if (!st) return "status unknown — not current";
+  if (st === "fresh") return row.is_live ? `live${ago ? " · " + ago + " old" : ""}` : "fresh · not live";
+  if (st === "closed") return "closed · official/last print";
+  if (st === "delayed") return `delayed${ago ? " · " + ago + " old" : ""}`;
+  if (st === "stale") return `stale${ago ? " · last data " + ago + " old" : ""} — not current`;
+  if (st === "unavailable") return "unavailable — no value";
+  if (st === "invalid") return "invalid provider value — not shown";
+  if (st === "unverified") return "unverified time — treat as not current";
+  return st;
+}
+function paintMarket(data) {
+  const state = document.getElementById("market-state");
+  // An unknown session is never presented as "closed": without feed data
+  // the session is simply not known.
+  const market = ["open", "pre-open", "closed"].includes(data.market) ? data.market : "unknown";
+  const idx = data.indices || {};
+  const rows = Object.values(idx).filter(Boolean);
+  const bad = rows.filter(r => ["stale", "invalid", "unavailable", "unverified"].includes(r.status));
+  const delayed = rows.filter(r => r.status === "delayed");
+  const healthyLive = market === "open" && rows.length > 0 && !bad.length && !delayed.length && data.age_state !== "delayed" && data.age_state !== "stale";
+  const isWarn = market === "pre-open" || (market === "open" && !healthyLive);
+  state.className = `state ${healthyLive ? "open is-live" : isWarn ? "warn" : market === "closed" ? "closed" : ""}`;
+  let label = market === "open" ? "MARKET OPEN" : market === "pre-open" ? "PRE-OPEN"
+    : market === "closed" ? "MARKET CLOSED" : "SESSION UNKNOWN · NO FEED";
+  // Freshness in words: per-index status first, then the server feed age. A
+  // healthy feed age never overrides an index the server marked stale.
+  if (market === "open") {
+    if (!rows.length) label += " · NO INDEX DATA";
+    else if (bad.length) label += ` · ${bad.length} INDEX ${bad.length === 1 ? "IS" : "ES"} STALE/UNAVAILABLE`;
+    else if (delayed.length) label += ` · ${delayed.length} DELAYED`;
+    else if (data.age_state === "delayed") label += ` · DELAYED ${data.age ?? "—"}s`;
+    else if (data.age_state === "stale") label += " · STALE — last data shown";
+  } else if (data.time) {
+    const t = new Date(data.time);
+    if (!isNaN(t)) label += " · last print " + new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false}).format(t) + " IST";
+  }
+  state.querySelector("span").textContent = label;
+  state.title = data.time ? `Data as of ${new Intl.DateTimeFormat("en-IN", {timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false}).format(new Date(data.time))} IST` : "";
+  window._prevPulseLtp = window._prevPulseLtp || {};
+  document.querySelectorAll(".pulse-card").forEach(card => {
+    const key = card.dataset.index;
+    const row = idx[key];
+    const v = card.querySelector(".v");
+    if (!row || row.ltp == null) {
+      v.innerHTML = `— <span class="card-note">${row ? indexStatusNote(row) : "no value in this cycle"}</span>`;
+      return;
+    }
+    const pct = row.pct;
+    const cls = pct == null ? "" : pct >= 0 ? "pos" : "neg";
+    const pctTxt = pct == null ? "—" : (row.pct_display || (pct >= 0 ? "+" : "") + Number(pct).toFixed(2) + "%");
+    const note = indexStatusNote(row);
+    v.innerHTML = `<span class="ltp-num">${fmtPrice(row.ltp)}</span><span class="pct-num ${cls}">${pctTxt}</span>` +
+      (note ? `<span class="card-note">${note}</span>` : "");
+    const cur = Number(row.ltp), prev = window._prevPulseLtp[key];
+    if (row.is_live && row.status === "fresh" && prev != null && cur !== prev && window.bmlFlash) {
+      const ltpEl = v.querySelector(".ltp-num");
+      if (ltpEl) window.bmlFlash(ltpEl, cur > prev ? 1 : -1);
+    }
+    window._prevPulseLtp[key] = cur;
+  });
+  _liveStocks = data.stocks || _liveStocks;
+  renderVolumeLeaders();
+}
+
+let _pulseBusy = false;
+async function updatePulse() {
+  if (_pulseBusy || document.hidden) return;   // never duplicate or poll a hidden tab
+  _pulseBusy = true;
+  try {
+    const res = await fetch("/api/sm/live?paths=0&brief=1", {cache:"no-store"});
+    if (!res.ok) throw new Error("live " + res.status);   // JSON error envelope is not data
+    const data = await res.json();
+    if (!data.indices || !Object.keys(data.indices).length) {
+      // After a restart the live payload can be empty; the quote route returns
+      // the server-built envelope (status, age, pct, source_time) — never
+      // recompute a percentage client-side from mismatched fields.
+      const syms = ["NIFTY", "BANKNIFTY", "SENSEX"];
+      const quotes = await Promise.all(syms.map(s =>
+        fetch(`/api/sm/quote?sym=${s}`, {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null)));
+      data.indices = {};
+      syms.forEach((s, i) => {
+        const q = quotes[i];
+        if (q && q.ltp != null) {
+          data.indices[s] = {
+            ltp: q.ltp, pct: q.pct, pct_display: q.pct_display,
+            status: q.status, age_sec: q.age_sec, source_time: q.source_time,
+            freshness_basis: q.freshness_basis, is_live: q.is_live, source: q.source
+          };
+        }
+      });
+    }
+    paintMarket(data);
+  }
+  catch (_) {
+    // Never leave a "Loading…" placeholder looking like data is imminent: the
+    // feed is unreachable right now, so show honest unavailable state on every
+    // index card and stop claiming a successful connection.
+    const state = document.getElementById("market-state");
+    if (state) {
+      state.className = "state off";
+      state.querySelector("span").textContent = "FEED UNAVAILABLE · RETRYING";
+      state.title = "Live feed request failed; no quote is being shown.";
+    }
+    document.querySelectorAll(".pulse-card").forEach(card => {
+      const v = card.querySelector(".v");
+      if (v) v.innerHTML = `— <span style="color:var(--soft);font-size:10px;display:block;margin-left:0;">unavailable · retrying</span>`;
+    });
+    _liveStocks = [];
+    renderVolumeLeaders();
+  }
+  finally {
+    _pulseBusy = false;
+  }
+}
+PollGuard.register("pulse", 1000, updatePulse);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) updatePulse();
+});
+
+function calculateRisk() {
+  const capital = Math.max(0, +document.getElementById("capital").value || 0);
+  const riskPct = Math.max(0, +document.getElementById("risk-pct").value || 0);
+  const entry = Math.max(0, +document.getElementById("entry").value || 0);
+  const stop = Math.max(0, +document.getElementById("stop").value || 0);
+  const perShare = Math.abs(entry - stop), budget = capital * riskPct / 100;
+  const byRisk = perShare > 0 ? Math.floor(budget / perShare) : 0;
+  const byCapital = entry > 0 ? Math.floor(capital / entry) : 0;
+  const qty = Math.max(0, Math.min(byRisk, byCapital));
+  const exposure = qty * entry, loss = qty * perShare;
+  document.getElementById("qty").textContent = money.format(qty);
+  document.getElementById("exposure").textContent = `₹${money.format(exposure)}`;
+  document.getElementById("max-loss").textContent = `₹${money.format(loss)}`;
+  const reason = byCapital < byRisk ? "Position is capped by available cash, not the risk budget." : "Position is limited by your selected account risk.";
+  document.getElementById("risk-message").textContent = perShare ? `${reason} Stop distance: ₹${money.format(perShare)} per share.` : "Entry and stop-loss must be different.";
+}
+
+const riskPanel = document.getElementById("risk-panel");
+document.getElementById("risk-open").onclick = () => { riskPanel.classList.add("on"); calculateRisk(); };
+document.getElementById("risk-close").onclick = () => riskPanel.classList.remove("on");
+riskPanel.onclick = event => { if (event.target === riskPanel) riskPanel.classList.remove("on"); };
+document.addEventListener("keydown", event => { if (event.key === "Escape") riskPanel.classList.remove("on"); });
+document.querySelectorAll(".risk-body input").forEach(input => input.addEventListener("input", calculateRisk));
+updateClock(); setInterval(updateClock, 1000); PollGuard.start();
+
+function loadPanelScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = false;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error("failed to load " + src));
+    document.head.appendChild(s);
+  });
+}
+async function mount(hostId, url, panelName) {
+  const host = document.getElementById(hostId);
+  if (!host) return;
+  const res = await fetch(url, {cache: "no-store"});
+  if (!res.ok) throw new Error(`${url} returned HTTP ${res.status}`);
+  const html = await res.text();
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const root = host.shadowRoot || host.attachShadow({mode: "open"});
+  // the part's page styles were written for a whole page: :root and body become the part itself
+  const css = [...doc.querySelectorAll("style")].map(s => s.textContent).join("\n")
+    .replace(/:root/g, ":host").replace(/html,body\{/g, ":host{display:block;");
+  doc.querySelectorAll("script").forEach(s => s.remove());
+  root.innerHTML = `<style>${css}</style>` + doc.body.innerHTML;
+  // its code looks things up in its own part only (external script avoids unsafe-eval)
+  const scoped = new Proxy(document, {get(t, p) {
+    if (p === "getElementById") return id => root.getElementById(id);
+    if (p === "querySelector") return s => root.querySelector(s);
+    if (p === "querySelectorAll") return s => root.querySelectorAll(s);
+    const v = t[p]; return typeof v === "function" ? v.bind(t) : v;
+  }});
+  if (!(window.BML_PANELS && typeof window.BML_PANELS[panelName] === "function")) {
+    await loadPanelScript(`/panels/${panelName}.js`);
+  }
+  const fn = window.BML_PANELS && window.BML_PANELS[panelName];
+  if (typeof fn !== "function") throw new Error(`panel script missing: ${panelName}`);
+  fn(scoped);
+}
+async function safeMount(hostId, url, panelName) {
+  try {
+    await mount(hostId, url, panelName);
+  } catch (err) {
+    console.error("Failed to mount panel", panelName, err);
+    const host = document.getElementById(hostId);
+    if (host) {
+      host.textContent = "";
+      const note = document.createElement("div");
+      note.style.cssText = "padding:14px 22px;color:var(--amber-ink);background:var(--amber-100);border-bottom:1px solid var(--amber-200);font:12px Inter,system-ui,sans-serif;";
+      note.textContent = `Could not load ${panelName} panel (${err && err.message ? err.message : "unknown error"}). Open ${url} directly or reload to retry.`;
+      host.appendChild(note);
+    }
+  }
+}
+(async () => {
+  try {
+    await safeMount("global-host", "/global.html", "global");
+    await safeMount("news-host", "/news.html", "news");
+    await safeMount("smart-host", "/smart.html", "smart");
+    await safeMount("intraday-host", "/intraday.html", "intraday");
+  } finally {
+    const boot = document.getElementById("boot");
+    if (boot) boot.remove();
+  }
+  await safeMount("option-host", "/option.html", "option");
+  await safeMount("sector-host", "/sector.html", "sector");
+  await safeMount("lab-host", "/lab.html", "lab");
+  await safeMount("health-host", "/health.html", "health");
+})();
+</script>
+<script>
+let _topSignals = [];
+let _liveStocks = [];
+
+function renderVolumeLeaders() {
+  const body = document.getElementById('vol-body');
+  if (!body) return;
+  const rows = (_liveStocks || [])
+    .filter(r => r && r.sym && (r.value_cr || 0) > 0 && r.ltp)
+    .sort((a, b) => (b.value_cr || 0) - (a.value_cr || 0))
+    .slice(0, 12);
+  const meta = document.getElementById('vol-meta');
+  if (meta) meta.textContent = rows.length ? `${(_liveStocks || []).length} stocks scanned` : 'No data';
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="6" style="padding:8px;color:var(--soft);">Waiting for live stock data…</td></tr>';
+    return;
+  }
+  const max = rows[0].value_cr || 1;
+  body.innerHTML = rows.map((r, i) => {
+    // Missing change is shown as "—", never coerced to 0.00%.
+    const rawChg = r.chg_pct != null ? r.chg_pct : (r.pct != null ? r.pct : null);
+    const nChg = rawChg == null ? null : Number(rawChg);
+    const chg = nChg == null || !isFinite(nChg) ? null : (Math.abs(nChg) < 0.005 ? 0 : nChg);
+    const chgTxt = chg == null ? '—' : (chg > 0 ? '+' : chg < 0 ? '−' : '') + Math.abs(chg).toFixed(2) + '%';
+    const col = chg == null ? 'var(--soft)' : (chg >= 0 ? 'var(--green)' : 'var(--red)');
+    const w = Math.max(4, Math.round((r.value_cr / max) * 100));
+    return `<tr style="border-bottom:1px solid var(--panel);">
+      <td style="padding:4px;color:var(--soft);">${i + 1}</td>
+      <td style="padding:4px;font-weight:600;cursor:pointer;color:var(--forest-2);text-decoration:underline;" onclick="if(window.openChart){openChart('${r.sym}')}else{window.open('/#/smart?sym=${r.sym}','_self')}">${r.sym}</td>
+      <td style="padding:4px;">₹${money.format(r.value_cr)} cr</td>
+      <td style="padding:4px;color:${col};">${chgTxt}</td>
+      <td style="padding:4px;">₹${fmtPrice(r.ltp)}</td>
+      <td style="padding:4px;width:90px;"><div style="height:6px;background:var(--line);border-radius:3px;"><div style="height:6px;width:${w}%;background:var(--forest-2);border-radius:3px;"></div></div></td>
+    </tr>`;
+  }).join('');
+}
+
+let _ocSym = 'NIFTY';
+function ocAge(sec) {
+  if (sec == null || !isFinite(sec)) return 'age unknown';
+  return sec < 60 ? sec + 's ago' : sec < 3600 ? Math.round(sec / 60) + 'm ago' : sec < 86400 ? Math.round(sec / 3600) + 'h ago' : Math.round(sec / 86400) + 'd ago';
+}
+function ocLtp(v, below, intrinsic, ivBad, ivRaw) {
+  const price = v == null ? '—' : '₹' + Number(v).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  let out = price;
+  if (below) out += ` <span style="font-size:10px;color:var(--caution-text);background:var(--amber-100);border:1px solid var(--amber-100);border-radius:3px;padding:0 3px;" title="Below intrinsic ₹${Number(intrinsic).toFixed(2)} — flagged, not adjusted">below intr.</span>`;
+  if (ivBad) out += ` <span style="font-size:10px;color:var(--caution-text);background:var(--amber-100);border:1px solid var(--amber-100);border-radius:3px;padding:0 3px;" title="Provider IV missing/zero (raw: ${ivRaw}) — Greeks not computed">IV n/a</span>`;
+  return out;
+}
+async function loadOptionChain(sym) {
+  const switched = !!(sym && sym !== _ocSym);
+  if (sym) _ocSym = sym;
+  document.querySelectorAll('.oc-sym-btn[data-oc-sym]').forEach(btn => {
+    const on = btn.getAttribute('data-oc-sym') === _ocSym;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const meta = document.getElementById('oc-meta');
+  const body = document.getElementById('oc-body');
+  if (!meta || !body) return;
+  try {
+    const r = await fetch('/api/optionchain?sym=' + encodeURIComponent(_ocSym));
+    const d = await r.json();
+    if (d.error) {
+      window._bmlPcr = null; window._bmlPcrSym = d.sym || _ocSym;
+      meta.innerHTML = `<span style="color:var(--red-text);">${d.error}</span>`;
+      return;
+    }
+    // PCR alerts may only fire on a numeric PCR from a usable snapshot: never
+    // on null, and never on an explicitly stale/invalid chain.
+    const usable = ['fresh', 'delayed', 'closed'].includes(d.snapshot_status);
+    window._bmlPcr = (usable && d.pcr != null) ? d.pcr : null;
+    window._bmlPcrSym = d.sym;
+    window._bmlPcrStatus = d.snapshot_status;
+    const upd = d.snapshot_time_ist || d.updated;
+    const updTxt = upd ? new Date(upd).toLocaleTimeString('en-IN', {hour12:false, timeZone:'Asia/Kolkata'}) + ' IST' : 'no provider timestamp';
+    const pcrTxt = d.pcr == null ? '— (undefined: zero call OI)' : Number(d.pcr).toFixed(2) + ' · ' + (d.pcr_scope === 'provider_full_chain' ? 'full chain' : 'returned rows');
+    const pcrClr = d.pcr == null ? 'var(--muted)' : d.pcr >= 1 ? 'var(--green)' : 'var(--red)';
+    const stWord = String(d.snapshot_status || 'unavailable').toUpperCase();
+    const warn = usable ? '' : ` <b style="color:var(--crimson);">· SNAPSHOT ${stWord} — not current; no alerts fire</b>`;
+    meta.innerHTML = `<b>${d.sym}</b> Spot: <b>${Number(d.spot).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b>`
+      + ` <span style="color:var(--soft);">(${d.spot_status || '—'})</span> · PCR: <b style="color:${pcrClr};">${pcrTxt}</b>`
+      + ` · Support: <b style="color:${d.support == null ? 'var(--muted)' : 'var(--green)'};">${d.support == null ? '—' : Number(d.support).toLocaleString('en-IN')}</b>`
+      + ` · Resistance: <b style="color:${d.resistance == null ? 'var(--muted)' : 'var(--red)'};">${d.resistance == null ? '—' : Number(d.resistance).toLocaleString('en-IN')}</b>`
+      + ` · Max Pain: <b style="color:var(--amber-ink);">${d.max_pain == null ? '—' : Number(d.max_pain).toLocaleString('en-IN')}</b>`
+      + ` <span style="color:var(--soft);">· Expiry ${d.expiry || '—'} · ${d.source || ''} snapshot ${updTxt} (${ocAge(d.snapshot_age_sec)}; ${stWord})${warn}</span>`;
+    const rows = d.chain || [];
+    const maxOi = Math.max(1, ...rows.map(x => Math.max(Number(x.ce_oi) || 0, Number(x.pe_oi) || 0)));
+    body.innerHTML = rows.map(x => {
+      const ceW = Math.min(100, Math.round(((Number(x.ce_oi) || 0) / maxOi) * 100));
+      const peW = Math.min(100, Math.round(((Number(x.pe_oi) || 0) / maxOi) * 100));
+      const atmCls = x.strike === d.atm ? 'oc-atm' : '';
+      return `
+      <tr class="${atmCls}" style="border-bottom:1px solid var(--line);${x.strike===d.atm?'background:var(--chip-bg);':''}">
+        <td class="oc-oi-cell"><span class="oc-oi-bar ce" style="width:${ceW}%"></span><span class="oc-oi-val">${Number(x.ce_oi).toLocaleString('en-IN')}</span></td>
+        <td style="color:${x.ce_chg_oi>=0?'var(--green)':'var(--red)'};">${x.ce_chg_oi>0?'+':''}${Number(x.ce_chg_oi).toLocaleString('en-IN')}</td>
+        <td>${ocLtp(x.ce_ltp, x.ce_below_intrinsic, x.ce_intrinsic, x.ce_iv_invalid, x.ce_iv_raw)}</td>
+        <td class="oc-strike" title="Row time basis: ${x.time_basis || 'chain_snapshot'}">${x.strike}</td>
+        <td>${ocLtp(x.pe_ltp, x.pe_below_intrinsic, x.pe_intrinsic, x.pe_iv_invalid, x.pe_iv_raw)}</td>
+        <td style="color:${x.pe_chg_oi>=0?'var(--green)':'var(--red)'};">${x.pe_chg_oi>0?'+':''}${Number(x.pe_chg_oi).toLocaleString('en-IN')}</td>
+        <td class="oc-oi-cell"><span class="oc-oi-bar pe" style="width:${peW}%"></span><span class="oc-oi-val">${Number(x.pe_oi).toLocaleString('en-IN')}</span></td>
+      </tr>`;
+    }).join('');
+    if (switched) {
+      body.classList.remove('bml-crossfade');
+      void body.offsetWidth;
+      body.classList.add('bml-crossfade');
+    }
+  } catch (e) {
+    window._bmlPcr = null;
+    meta.textContent = 'Failed to load Option Chain — no values are substituted.';
+  }
+}
+loadOptionChain('NIFTY');
+PollGuard.register("optionchain", 5000, loadOptionChain);
+
+async function loadSweepChoch() {
+  const reg = document.getElementById('sc-regime');
+  const body = document.getElementById('sc-body');
+  if (!reg || !body) return;
+  try {
+    const r = await fetch('/api/strategy/sweep-choch');
+    const d = await r.json();
+    reg.textContent = `Regime: ${d.regime} · Mode: ${d.execution_mode}` + (d.evaluated ? ` · ${d.evaluated} scanned` : '');
+    const rows = d.setups || [];
+    body.innerHTML = rows.length ? rows.map(s => `
+      <tr style="border-bottom:1px solid var(--line);" title="${s.confluence ? 'FVG confluence' : 'no FVG confluence'}${(s.missing_data||[]).length ? ' · missing: ' + s.missing_data.join(', ') : ''}">
+        <td style="padding:4px;font-weight:600;">${s.sym}${s.confluence ? ' <span style="color:var(--amber-ink);" title="FVG confluence">★</span>' : ''}</td>
+        <td style="padding:4px;color:${s.direction==='LONG'?'var(--green)':'var(--red)'};font-weight:700;">${s.direction}</td>
+        <td style="padding:4px;color:${s.state==='ENTRY_READY'?'var(--green)':'var(--soft)'};">${s.state}</td>
+        <td style="padding:4px;" title="Max 110/120: order-flow data is unavailable">${s.quant_score}/120</td>
+        <td style="padding:4px;">${s.edge}</td>
+        <td style="padding:4px;">₹${s.entry}</td>
+        <td style="padding:4px;">₹${s.sl}</td>
+        <td style="padding:4px;">₹${s.t2}</td>
+        <td style="padding:4px;">${s.qty}</td>
+      </tr>`).join('') : `<tr><td colspan="9" style="padding:8px;color:var(--soft);">No valid sweep + displacement + CHoCH setup on the last closed 5m bar${d.evaluated ? ` (${d.evaluated} scanned${(d.errors||[]).length ? `, ${d.errors.length} data errors` : ''})` : ''}.</td></tr>`;
+  } catch (e) {
+    reg.textContent = 'Regime: unavailable — feed error';
+    body.innerHTML = '<tr><td colspan="9" style="padding:8px;color:var(--soft);">No setups can be evaluated while the feed is unavailable.</td></tr>';
+  }
+}
+loadSweepChoch();
+PollGuard.register("sweep-choch", 5000, loadSweepChoch);
+
+async function loadBacktest() {
+  const el = document.getElementById('sc-backtest');
+  if (!el) return;
+  try {
+    const d = await (await fetch('/api/backtest/sweep-choch')).json();
+    if (d.error) { el.textContent = `Backtest: ${d.error}`; return; }
+    const f = d.variants && d.variants.dashboard_filter;
+    const neg = (d.avg_r || 0) < 0;
+    el.innerHTML = `<b style="color:var(--ink);">Backtest</b> · ${d.trades} trades · ${d.win_pct}% win · avg `
+      + `<b style="color:${neg ? 'var(--red)' : 'var(--green)'};">${d.avg_r}R</b> · PF ${d.profit_factor ?? '∞'} · max DD ${d.max_dd_r}R`
+      + ` <span style="color:var(--soft);">(5m · Nifty 100 · ${d.period_from}→${d.period_to} · costs ${d.avg_cost_r}R/trade)</span>`
+      + (d.as_of ? ` <span style="color:${d.stale ? 'var(--amber-ink)' : 'var(--soft)'};">· as of ${String(d.as_of).slice(0,10)} (${d.age_days}d old${d.stale ? ', stale' : ''})</span>` : '')
+      + (f ? ` <span style="color:var(--amber-ink);">· backtest slice |move|≥1%: ${f.trades} trades, ${f.avg_r}R avg</span>` : '')
+      + `<div style="color:${neg ? 'var(--amber-ink)' : 'var(--soft)'};margin-top:2px;">${neg
+        ? 'After Indian costs the raw edge is negative — treat these setups as discretionary, not a system.'
+        : 'Positive expectancy in this sample, but past data is not a guarantee.'}</div>`;
+  } catch (e) { el.textContent = 'Backtest unavailable.'; }
+}
+loadBacktest();
+
+let _alertsAuthorized = false;
+function _alertHeaders(extra) {
+  const h = Object.assign({}, extra || {});
+  const tok = sessionStorage.getItem('bml_alert_token');
+  if (tok) h['X-Alert-Token'] = tok;
+  return h;
+}
+async function loadAlertStatus() {
+  const btn = document.getElementById('sc-auto-btn');
+  const el = document.getElementById('sc-backtest');
+  if (!btn) return;
+  try {
+    const d = await (await fetch('/api/alerts/status', {headers: _alertHeaders()})).json();
+    _alertsAuthorized = !!d.authorized;
+    btn.textContent = !d.authorized ? 'Auto: locked' : (d.enabled ? 'Auto: ON' : 'Auto: OFF');
+    btn.style.background = !d.authorized ? 'var(--soft)' : (d.enabled ? 'var(--forest-dark)' : 'var(--input-border)');
+    // label must contrast with whichever fill was chosen (never muted-on-soft)
+    btn.style.color = !d.authorized ? 'var(--on-brand)' : (d.enabled ? 'var(--on-brand)' : 'var(--ink)');
+    btn.title = `market ${d.market} · delivery ${d.delivery} · sent today: ${d.sent_today}`
+      + (d.last_sent ? ` · last: ${d.last_sent}` : '')
+      + (d.last_error ? ' · last delivery failed' : '')
+      + (d.authorized ? '' : ' · admin access required');
+    let line = el ? el.querySelector('.sc-auto-line') : null;
+    if (el && !line) {
+      line = document.createElement('div'); line.className = 'sc-auto-line';
+      line.style.cssText = 'color:var(--soft);margin-top:2px;';
+      el.appendChild(line);
+    }
+    if (line) line.textContent = !d.authorized
+      ? `Auto-email locked · market ${d.market} · admin access required`
+      : `Auto-email ${d.enabled ? 'on' : 'off'} · market ${d.market} · sent today: ${d.sent_today}`
+        + (d.last_error ? ' · last delivery failed' : '');
+  } catch (e) {}
+}
+
+async function toggleAutoAlerts() {
+  if (!_alertsAuthorized) {
+    const tok = prompt('Admin token for alerts (ALERTS_ADMIN_TOKEN):');
+    if (!tok) return;
+    sessionStorage.setItem('bml_alert_token', tok.trim());
+  }
+  try {
+    const d = await (await fetch('/api/alerts/toggle', {method: 'POST', headers: _alertHeaders({'Content-Type': 'application/json'}), body: '{}'})).json();
+    if (!d.ok) { sessionStorage.removeItem('bml_alert_token'); alert(d.error || 'Admin access required.'); }
+    await loadAlertStatus();
+  } catch (e) {}
+}
+loadAlertStatus();
+PollGuard.register("alerts", 30000, loadAlertStatus);
+
+async function emailEntryReady() {
+  const btn = document.getElementById('sc-email-btn');
+  const st = document.getElementById('sc-email-status');
+  if (btn) { btn.disabled = true; btn.textContent = '✉ Sending…'; }
+  if (st) st.textContent = '';
+  try {
+    const d = await (await fetch('/api/alerts/entry-ready', {method: 'POST', headers: _alertHeaders({'Content-Type': 'application/json'}), body: '{}'})).json();
+    if (st) st.textContent = d.ok ? `Sent ${d.count} setup(s) via ${d.via}` : `Failed: ${d.error || 'unknown'}`;
+    if (st) st.style.color = d.ok ? 'var(--green)' : 'var(--red)';
+  } catch (e) {
+    if (st) { st.textContent = 'Send failed: ' + e.message; st.style.color = 'var(--red)'; }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✉ Email entry-ready'; }
+  }
+}
+
+const _alertedRsi = new Set();
+function enableRsiAlerts() {
+  if (!('Notification' in window)) return alert('Browser notifications not supported.');
+  Notification.requestPermission().then(p => {
+    const btn = document.getElementById('rsi-alert-btn');
+    if (btn) btn.textContent = p === 'granted' ? '🔔 Alerts ON' : '🔕 Alerts Blocked';
+  });
+}
+
+function checkRsi90Alerts(hot) {
+  hot.forEach(s => {
+    if (!_alertedRsi.has(s.sym)) {
+      _alertedRsi.add(s.sym);
+      const msg = `${s.side==='BUY'?'BUY':'SELL'} · RSI ${s.rsi_5m} · Entry ₹${s.entry} · SL ₹${s.sl} · T2 ₹${s.t2}`;
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(`🔥 5m RSI 90+ Alert: ${s.sym}`, { body: msg });
+      }
+      if (_alertsAuthorized) fetch('/api/alerts/email', {
+        method: 'POST',
+        headers: _alertHeaders({'Content-Type': 'application/json'}),
+        body: JSON.stringify({ sym: s.sym, subject: `🔥 5m RSI 90+ Alert: ${s.sym}`, body: msg })
+      }).catch(() => {});
+    }
+  });
+}
+
+async function searchAnyStock() {
+  const q = (document.getElementById('sig-filter')?.value || '').trim();
+  const box = document.getElementById('global-search-res');
+  if (!box) return;
+  if (!q) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  box.innerHTML = 'Searching...';
+  try {
+    const r = await fetch('/api/search?q=' + encodeURIComponent(q));
+    const d = await r.json();
+    const rows = Array.isArray(d) ? d : (d.results || []);
+    box.innerHTML = rows.length ? rows.slice(0, 8).map(x => `<span onclick="if(window.openChart){openChart('${x.sym}')}" style="display:inline-block;margin:2px 6px 2px 0;padding:3px 8px;background:var(--chip-bg);border-radius:4px;cursor:pointer;color:var(--forest-2);"><b>${x.sym}</b> ${x.name ? '· '+x.name : ''}</span>`).join('') : '<span style="color:var(--soft);">No matching stocks found.</span>';
+  } catch (e) { box.innerHTML = '<span style="color:var(--red-text);">Search failed.</span>'; }
+}
+
+function _cc(v) { return window.bmlCss ? window.bmlCss(v) : v; }
+function renderRsi90Chart() {
+  const c = document.getElementById('rsi90-chart');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  c.width = c.clientWidth || 600;
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  let hot = _topSignals.filter(s => s.rsi_90_plus);
+  let fallback = false;
+  if (!hot.length) {
+    hot = _topSignals.filter(s => (s.rsi_5m || 0) > 0).sort((a, b) => (b.rsi_5m || 0) - (a.rsi_5m || 0)).slice(0, 12);
+    fallback = true;
+  }
+  const sumEl = document.getElementById('rsi90-summary');
+  if (!hot.length) {
+    ctx.fillStyle = _cc('var(--soft)');
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText('Warming up 5m RSI(14) across live stocks...', 12, H / 2);
+    if (sumEl) sumEl.innerHTML = 'Bullish: <b style="color:var(--green);">0</b> · Bearish: <b style="color:var(--red-text);">0</b>';
+    return;
+  }
+  const bull = hot.filter(s => s.side === 'BUY');
+  const bear = hot.filter(s => s.side !== 'BUY');
+  if (!fallback) checkRsi90Alerts(hot);
+  if (sumEl) {
+    sumEl.innerHTML = `${fallback ? '<b>Top 5m RSI (No 90+ yet):</b> ' : '<b>🔥 90+ RSI:</b> '}Total <b>${hot.length}</b> · <span style="color:var(--green);"><b>Bullish (${bull.length}):</b> ${bull.slice(0,5).map(s=>`${s.sym} (${s.rsi_5m})`).join(', ') || 'None'}</span> · <span style="color:var(--red-text);"><b>Bearish (${bear.length}):</b> ${bear.slice(0,5).map(s=>`${s.sym} (${s.rsi_5m})`).join(', ') || 'None'}</span>`;
+  }
+  c.title = hot.map(s => `${s.sym}: RSI ${s.rsi_5m}`).join(' · ');
+  const pad = 12, gap = 6, bw = Math.max(16, Math.floor((W - pad * 2) / hot.length) - gap);
+  const maxChars = Math.max(4, Math.floor(bw / 6.2));
+  const softC = _cc('var(--soft)'), inkC = _cc('var(--ink)'), greenC = _cc('var(--green)'), redC = _cc('var(--red)');
+  hot.forEach((s, i) => {
+    const x = pad + i * (bw + gap);
+    const val = Math.min(100, Math.max(10, s.rsi_5m || 50));
+    const bh = Math.max(14, (val / 100) * (H - 36));
+    const y = H - 20 - bh;
+    ctx.fillStyle = s.side === 'BUY' ? greenC : redC;
+    ctx.fillRect(x, y, bw, bh);
+    ctx.fillStyle = inkC;
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.fillText(String(s.rsi_5m), x + 2, y - 4);
+    ctx.fillStyle = softC;
+    ctx.fillText(s.sym.length > maxChars ? s.sym.slice(0, maxChars - 1) + '…' : s.sym, x, H - 6);
+  });
+}
+
+function renderBuyersChart() {
+  const c = document.getElementById('buyers-chart');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  c.width = c.clientWidth || 600;
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  const strong = _topSignals.filter(s => (s.buyers_pct || 0) >= 60).sort((a, b) => (b.buyers_pct || 0) - (a.buyers_pct || 0)).slice(0, 15);
+  const softC = _cc('var(--soft)'), inkC = _cc('var(--ink)'), greenC = _cc('var(--green)');
+  if (!strong.length) {
+    ctx.fillStyle = softC;
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText('Waiting for live strong-buyer stocks (≥60% buyers)...', 12, H / 2);
+    return;
+  }
+  c.title = strong.map(s => `${s.sym}: ${s.buyers_pct}%`).join(' · ');
+  const pad = 12, gap = 8, bw = Math.max(24, Math.floor((W - pad * 2) / strong.length) - gap);
+  const maxChars = Math.max(4, Math.floor(bw / 6.2));
+  strong.forEach((s, i) => {
+    const x = pad + i * (bw + gap);
+    const val = Math.min(100, Math.max(50, s.buyers_pct || 60));
+    const bh = Math.max(18, ((val - 40) / 60) * (H - 36));
+    const y = H - 20 - bh;
+    ctx.fillStyle = greenC;
+    ctx.fillRect(x, y, bw, bh);
+    ctx.fillStyle = inkC;
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.fillText(s.buyers_pct + '%', x + 2, y - 4);
+    ctx.fillStyle = softC;
+    ctx.fillText(s.sym.length > maxChars ? s.sym.slice(0, maxChars - 1) + '…' : s.sym, x, H - 6);
+  });
+}
+window.addEventListener('bml-themechange', () => { renderRsi90Chart(); renderBuyersChart(); });
+
+function renderTopSignals(animate) {
+  const tbody = document.getElementById('top-signals-body');
+  if (!tbody) return;
+  const q = (document.getElementById('sig-filter')?.value || '').trim().toUpperCase();
+  const sideF = document.getElementById('sig-side')?.value || 'ALL';
+  const capF = document.getElementById('sig-cap')?.value || 'ALL';
+  const rows = _topSignals.filter(s => (!q || s.sym.includes(q)) && (sideF === 'ALL' || s.side === sideF) && (capF === 'ALL' || s.cap === capF));
+  if (!rows.length) { tbody.innerHTML = '<tr><td colspan="10" style="padding:10px;color:var(--soft);">Waiting for live feed...</td></tr>'; return; }
+  const shown = rows.slice(0, 250);
+  const more = rows.length - shown.length;
+  tbody.innerHTML = shown.map(s => `
+    <tr style="border-bottom:1px solid var(--line);${s.rsi_90_plus?'background:var(--forest-100);':''}">
+      <td style="padding:6px 8px;font-weight:600;cursor:pointer;color:var(--forest-2);text-decoration:underline;" onclick="if(window.openChart){openChart('${s.sym}')}else{window.open('/#/smart?sym=${s.sym}','_self')}">${s.sym}${s.rsi_90_plus?' <span style="background:var(--red);color:var(--on-brand);font-size:10px;padding:1px 5px;border-radius:4px;">🔥 5m RSI '+s.rsi_5m+'</span>':''}</td>
+      <td style="padding:6px 8px;color:${s.side==='BUY'?'var(--green)':'var(--red)'};font-weight:700;">${s.side==='BUY'?'BUY':'SELL'}</td>
+      <td style="padding:6px 8px;color:${s.chg_pct>=0?'var(--green)':'var(--red)'};">${s.chg_pct}%</td>
+      <td style="padding:6px 8px;">₹${s.entry}</td>
+      <td style="padding:6px 8px;">₹${s.sl}</td>
+      <td style="padding:6px 8px;">₹${s.t1}</td>
+      <td style="padding:6px 8px;">₹${s.t2}</td>
+      <td style="padding:6px 8px;">${s.qty}</td>
+      <td style="padding:6px 8px;font-size:11px;color:${s.news_driven?'var(--amber-ink)':'var(--soft)'};" title="${(s.headline||'').replace(/"/g,'&quot;')}">${s.news_driven ? '📰 ' : ''}${s.factor || 'Momentum'}</td>
+      <td style="padding:6px 8px;color:var(--soft);font-size:11px;max-width:260px;">${s.logic || ''}</td>
+    </tr>`).join('') + (more > 0 ? `<tr><td colspan="10" style="padding:6px 8px;color:var(--soft);font-size:11px;">+${more} more signals — use the search/filter above to narrow.</td></tr>` : '');
+  if (animate) {
+    tbody.classList.remove('bml-crossfade');
+    void tbody.offsetWidth;
+    tbody.classList.add('bml-crossfade');
+  }
+}
+let _sigBusy = false;
+async function pollSignals() {
+  if (_sigBusy || document.hidden) return;
+  _sigBusy = true;
+  try {
+    const r = await fetch('/api/agent/suggestions?capital=100000&risk=1&limit=80');
+    const d = await r.json();
+    _topSignals = [...(d.bullish || []), ...(d.bearish || [])].sort((a, b) => (b.rsi_90_plus ? 1 : 0) - (a.rsi_90_plus ? 1 : 0));
+    renderRsi90Chart();
+    renderBuyersChart();
+    renderTopSignals();
+  } catch (e) {
+    _topSignals = [];
+    const tbody = document.getElementById('top-signals-body');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="10" style="padding:10px;color:var(--soft);">Live signal feed unavailable — no values are substituted.</td></tr>';
+    renderRsi90Chart();
+    renderBuyersChart();
+  } finally {
+    _sigBusy = false;
+  }
+}
+pollSignals();
+PollGuard.register("signals", 5000, pollSignals);
+</script>
+<script>
+/* ===== Command palette (⌘K / Ctrl+K / "/") + sector deep-link + local watchlist alerts ===== */
+(function () {
+  "use strict";
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function slugify(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
+
+  var SECTOR_ALIASES = { "cap-mkts": "Cap Markets", "chem": "Chemicals" };
+  var SECTOR_NAMES = ["Railways", "Energy", "Infra", "Cons Durables", "Metal", "Tourism", "Defence", "Auto", "Chemicals", "PSU Bank", "Cap Markets", "Realty", "FMCG", "Fin Services", "Healthcare", "IT", "Bank", "Pharma", "Media", "Cement"];
+  function resolveSector(param) {
+    var slug = slugify(param);
+    if (SECTOR_ALIASES[slug]) return SECTOR_ALIASES[slug];
+    for (var i = 0; i < SECTOR_NAMES.length; i++) { if (slugify(SECTOR_NAMES[i]) === slug) return SECTOR_NAMES[i]; }
+    return null;
+  }
+  function gotoHost(id) {
+    var el = document.getElementById(id);
+    if (el) { el.scrollIntoView({ block: "start" }); setTimeout(function () { el.scrollIntoView({ block: "start" }); }, 600); }
+  }
+  function gotoSector(name) {
+    location.hash = "#/sector/" + encodeURIComponent(name);
+    gotoHost("sector-host");
+  }
+  function gotoStock(sym) {
+    if (typeof window.openChart === "function") { try { window.openChart(sym); return; } catch (e) { /* fall through */ } }
+    location.hash = "#/stock/" + encodeURIComponent(sym);
+    gotoHost("sector-host");
+  }
+
+  /* --- landing deep-link: /terminal.html?sector=<slug> --- */
+  var sectorParam = null;
+  try { sectorParam = new URLSearchParams(location.search).get("sector"); } catch (e) { sectorParam = null; }
+  if (sectorParam) {
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      if (typeof window.go !== "function" && tries <= 120) return;
+      clearInterval(iv);
+      var proper = resolveSector(sectorParam);
+      var note = document.getElementById("sector-param-note");
+      if (proper) {
+        gotoSector(proper);
+        if (note) {
+          note.innerHTML = '<button type="button" aria-label="Dismiss" onclick="this.parentNode.style.display=\'none\'">×</button>' +
+            "Sector Map opened for <b>" + escHtml(proper) + "</b> — linked from the landing pulse.";
+          note.style.display = "block";
+        }
+      } else {
+        gotoHost("sector-host");
+        if (note) {
+          note.innerHTML = '<button type="button" aria-label="Dismiss" onclick="this.parentNode.style.display=\'none\'">×</button>' +
+            "<b>" + escHtml(String(sectorParam).toUpperCase()) + "</b> is a landing-pulse label, not a Sector Map index, so the full Sector Map is shown. Use its search box for the closest index.";
+          note.style.display = "block";
+        }
+      }
+    }, 250);
+  }
+
+  /* --- command palette --- */
+  var LABS = [
+    { label: "Multi-Chart Cockpit — 1/2/4-up live charts, EMA, CPR, RSI & notes", action: "charts", keys: "charts multi split ema cpr supertrend rsi drawings notes" },
+    { label: "Live F&O Scanner — ORB, PDH/PDL, volume surge, gaps & RS", action: "scanner", keys: "scanner screener orb breakout gap volume surge rs 52w" },
+    { label: "FII / DII Institutional Flow Desk — cash & F&O OI", action: "fii", keys: "fii dii institutional cash flow participant oi futures" },
+    { label: "09:00 IST Pre-Market Brief", host: "premarket-host", keys: "premarket morning brief checklist pivots" },
+    { label: "Export Market Snapshot PNG", action: "snapshot", keys: "export snapshot png image linkedin share" },
+    { label: "Watchlist & Level Alerts", action: "alerts", keys: "alerts notifications price pcr watchlist" },
+    { label: "Paper Trade Ledger & Saved Spreads", action: "trades", keys: "paper trades ledger spreads payoff" },
+    { label: "Global Markets — backdrop & impact score", host: "global-host", keys: "global backdrop india world" },
+    { label: "News Pulse", host: "news-host", keys: "news pulse headlines" },
+    { label: "Intraday Signals panel", host: "signals-host", keys: "signals intraday buy sell sweep choch" },
+    { label: "Smart Money — structure & order blocks", host: "smart-host", keys: "smart money order blocks structure" },
+    { label: "Intraday Lab", host: "intraday-host", keys: "intraday lab 5m setups" },
+    { label: "Option Lab — PCR, Max Pain, chain", host: "option-host", keys: "option lab chain pcr max pain" },
+    { label: "Sector Map — breadth & rotation", action: "sectorHome", keys: "sector map breadth rotation horizon" },
+    { label: "Swing Lab", host: "lab-host", keys: "swing lab backtest" },
+    { label: "Source Health", host: "health-host", keys: "health sources status data" },
+    { label: "Position Size Calculator", action: "risk", keys: "position size calculator risk capital" },
+    { label: "Control Centre — paper book & journal", action: "control", keys: "control paper portfolio journal export csv" }
+  ];
+  var INDICES = [
+    { sym: "NIFTY", label: "NIFTY 50 index" },
+    { sym: "BANKNIFTY", label: "BANK NIFTY index" },
+    { sym: "SENSEX", label: "SENSEX index" }
+  ];
+  var paletteItems = [], paletteSel = -1, paletteSeq = 0;
+  var cmdkPanel = document.getElementById("cmdk");
+  var cmdkInput = document.getElementById("cmdk-q");
+  var cmdkResults = document.getElementById("cmdk-results");
+
+  function paletteRender(items) {
+    paletteItems = items;
+    paletteSel = items.length ? 0 : -1;
+    if (!cmdkResults) return;
+    cmdkResults.innerHTML = items.length ? items.map(function (it, i) {
+      return '<button type="button" class="cmdk-item' + (i === paletteSel ? " sel" : "") + '" role="option" aria-selected="' + (i === paletteSel) + '" data-i="' + i + '">' +
+        "<span>" + escHtml(it.label) + '</span><span class="tag">' + escHtml(it.tag) + "</span></button>";
+    }).join("") : '<div class="cmdk-empty">No matches. Try a symbol (INFY), a sector (Pharma) or a lab (Option).</div>';
+  }
+  function paletteStaticItems(q) {
+    var needle = q.trim().toLowerCase(), out = [];
+    LABS.forEach(function (l) {
+      if (!needle || (l.label + " " + l.keys).toLowerCase().indexOf(needle) >= 0) {
+        out.push({ kind: "lab", label: l.label, tag: "Lab", host: l.host, action: l.action });
+      }
+    });
+    INDICES.forEach(function (ix) {
+      if (!needle || ix.label.toLowerCase().indexOf(needle) >= 0 || slugify(ix.sym) === slugify(needle)) {
+        out.push({ kind: "index", label: ix.label, tag: "Index", sym: ix.sym });
+      }
+    });
+    return out;
+  }
+  function paletteRefresh(q) {
+    var seq = ++paletteSeq;
+    var items = paletteStaticItems(q);
+    paletteRender(items.slice(0, 12));
+    if (!q.trim()) return;
+    fetch("/api/search?q=" + encodeURIComponent(q.trim()), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (seq !== paletteSeq) return;
+        (d || []).forEach(function (x) {
+          if (x.type === "sector") {
+            var proper = resolveSector(x.name);
+            if (proper) items.push({ kind: "sector", label: proper + " sector", tag: "Sector", sector: proper });
+          } else if (x.sym) {
+            items.push({ kind: "stock", label: String(x.sym).toUpperCase() + (x.name ? " — " + x.name : ""), tag: "Stock", sym: String(x.sym).toUpperCase() });
+          }
+        });
+        paletteRender(items.slice(0, 12));
+      })
+      .catch(function () { /* static items stay visible */ });
+  }
+  function openPalette() {
+    if (!cmdkPanel) return;
+    cmdkPanel.classList.add("on");
+    if (cmdkInput) { cmdkInput.value = ""; cmdkInput.focus(); }
+    paletteRefresh("");
+  }
+  function closePalette() { if (cmdkPanel) cmdkPanel.classList.remove("on"); }
+  function runPaletteItem(it) {
+    closePalette();
+    if (!it) return;
+    if (it.action === "risk") { var b = document.getElementById("risk-open"); if (b) b.click(); return; }
+    if (it.action === "snapshot") { if (window.bmlExportSnapshot) window.bmlExportSnapshot(); return; }
+    if (it.action === "alerts") { var al = document.getElementById("wl-level"); if (al) { al.scrollIntoView({ behavior: "smooth", block: "center" }); al.focus(); } return; }
+    if (it.action === "charts") { location.href = "/charts.html"; return; }
+    if (it.action === "scanner") { location.href = "/scanner.html"; return; }
+    if (it.action === "fii") { location.href = "/fii.html"; return; }
+    if (it.action === "trades") { location.href = "/trades.html"; return; }
+    if (it.action === "control") { location.href = "/control.html"; return; }
+    if (it.action === "sectorHome") { location.hash = "#/"; gotoHost("sector-host"); return; }
+    if (it.kind === "sector") { gotoSector(it.sector); return; }
+    if (it.kind === "index") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (it.kind === "stock") { gotoStock(it.sym); return; }
+    if (it.host) gotoHost(it.host);
+  }
+
+  if (cmdkInput) {
+    var palTimer = null;
+    cmdkInput.addEventListener("input", function () {
+      clearTimeout(palTimer);
+      var v = cmdkInput.value;
+      palTimer = setTimeout(function () { paletteRefresh(v); }, 180);
+    });
+    cmdkInput.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!paletteItems.length) return;
+        paletteSel = (paletteSel + (e.key === "ArrowDown" ? 1 : -1) + paletteItems.length) % paletteItems.length;
+        Array.prototype.forEach.call(cmdkResults.querySelectorAll(".cmdk-item"), function (el, i) {
+          el.classList.toggle("sel", i === paletteSel);
+          el.setAttribute("aria-selected", i === paletteSel ? "true" : "false");
+        });
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        runPaletteItem(paletteItems[paletteSel]);
+      } else if (e.key === "Escape") {
+        closePalette();
+      }
+    });
+  }
+  if (cmdkResults) {
+    cmdkResults.addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest(".cmdk-item") : null;
+      if (btn) runPaletteItem(paletteItems[+btn.getAttribute("data-i")]);
+    });
+  }
+  if (cmdkPanel) cmdkPanel.addEventListener("click", function (e) { if (e.target === cmdkPanel) closePalette(); });
+  var mobToggle = document.getElementById("cmd-mob-toggle"), mobDrawer = document.getElementById("cmd-nav-drawer");
+  if (mobToggle && mobDrawer) {
+    mobToggle.addEventListener("click", function () {
+      var open = mobDrawer.classList.toggle("is-open");
+      mobToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      mobToggle.textContent = open ? "✕ Close sections" : "☰ Sections & tools";
+    });
+    mobDrawer.addEventListener("click", function (e) {
+      if (e.target.closest("a.navbtn")) {
+        mobDrawer.classList.remove("is-open");
+        mobToggle.setAttribute("aria-expanded", "false");
+        mobToggle.textContent = "☰ Sections & tools";
+      }
+    });
+  }
+  var cmdkOpenBtn = document.getElementById("cmdk-open");
+  if (cmdkOpenBtn) cmdkOpenBtn.addEventListener("click", openPalette);
+  document.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
+      e.preventDefault();
+      if (cmdkPanel && cmdkPanel.classList.contains("on")) closePalette(); else openPalette();
+      return;
+    }
+    if (e.key !== "/") return;
+    var t = e.target, tag = (t && t.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+    e.preventDefault();
+    openPalette();
+  });
+
+  /* --- watchlist & alerts (localStorage only) --- */
+  var WL_KEY = "bml_watch_rules_v1";
+  function wlLoad() { try { return JSON.parse(localStorage.getItem(WL_KEY) || "[]") || []; } catch (e) { return []; } }
+  function wlSave() { try { localStorage.setItem(WL_KEY, JSON.stringify(wlRules)); } catch (e) { /* private mode: rules live for this page only */ } }
+  var wlRules = wlLoad();
+  var WL_OPS = { above: "Price ≥", below: "Price ≤", pcrAbove: "PCR ≥", pcrBelow: "PCR ≤" };
+  function wlRuleText(r) { return r.sym + " " + (WL_OPS[r.type] || r.type) + " " + r.level; }
+  function wlRender() {
+    var list = document.getElementById("wl-list");
+    var status = document.getElementById("wl-status");
+    var badge = document.getElementById("alerts-count-badge");
+    if (badge) badge.textContent = String(wlRules.length);
+    if (status) status.textContent = wlRules.length ? wlRules.length + " rule" + (wlRules.length > 1 ? "s" : "") + " · this browser only" : "No rules yet";
+    if (!list) return;
+    list.innerHTML = wlRules.length ? wlRules.map(function (r) {
+      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--chip-bg);">' +
+        "<span><b>" + escHtml(r.sym) + "</b> " + escHtml(wlRuleText(r)) +
+        (r.lastFiredAt ? ' <span style="color:var(--forest);">· fired ' + escHtml(r.lastFiredAt) + "</span>" : "") +
+        '</span><button type="button" onclick="wlDeleteRule(\'' + r.id + '\')" style="background:var(--chip-bg);color:var(--muted);border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Remove</button></div>';
+    }).join("") : '<span style="color:var(--soft);">No watchlist rules. Example: NIFTY price ≥ 26000, or PCR ≥ 1.2.</span>';
+  }
+  var WL_SOUND_KEY = "bml_alert_sound_v1";
+  var wlSoundOn = (function () { try { return localStorage.getItem(WL_SOUND_KEY) !== "0"; } catch (e) { return true; } })();
+  function wlSyncSoundBtn() {
+    var b = document.getElementById("wl-sound-btn");
+    if (b) b.textContent = wlSoundOn ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+  }
+  window.wlToggleSound = function () {
+    wlSoundOn = !wlSoundOn;
+    try { localStorage.setItem(WL_SOUND_KEY, wlSoundOn ? "1" : "0"); } catch (e) {}
+    wlSyncSoundBtn();
+  };
+  window.wlTestSound = function () { wlBeep(true); };
+  function wlBeep(force) {
+    if (!wlSoundOn && !force) return;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      var ctx = window._wlCtx || (window._wlCtx = new Ctx());
+      if (ctx.state === "suspended") ctx.resume();
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.12, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.4);
+    } catch (e) { /* sound is best-effort */ }
+  }
+  function wlFire(r, value, what) {
+    r.armed = false;
+    r.lastFiredAt = new Date().toLocaleTimeString("en-IN", { hour12: false, timeZone: "Asia/Kolkata" }) + " IST";
+    wlSave(); wlRender();
+    var msg = r.sym + " " + what + " " + value + " (rule: " + wlRuleText(r) + ")";
+    var box = document.getElementById("wl-fired");
+    if (box) box.innerHTML = "🔔 " + escHtml(msg) + " — " + escHtml(r.lastFiredAt);
+    wlBeep();
+    if ("Notification" in window && Notification.permission === "granted") {
+      try { new Notification("Bharat Market Lab alert", { body: msg }); } catch (e) { /* ignore */ }
+    }
+  }
+  function wlEvalRule(r, price, pcr) {
+    var hit = false, val = null, what = "";
+    if (r.type === "above" && price != null) { val = price; what = "price"; hit = price >= r.level; }
+    else if (r.type === "below" && price != null) { val = price; what = "price"; hit = price <= r.level; }
+    else if (r.type === "pcrAbove" && pcr != null) { val = pcr; what = "PCR"; hit = pcr >= r.level; }
+    else if (r.type === "pcrBelow" && pcr != null) { val = pcr; what = "PCR"; hit = pcr <= r.level; }
+    if (val == null) return; /* no data yet: rule waits, never fires on a guess */
+    if (hit && r.armed) wlFire(r, val, what);
+    else if (!hit && !r.armed) { r.armed = true; wlSave(); }
+  }
+  var wlBusy = false;
+  function wlCheck() {
+    if (wlBusy || document.hidden || !wlRules.length) return Promise.resolve();
+    wlBusy = true;
+    var bySym = {};
+    try {
+      (_liveStocks || []).forEach(function (s) { if (s && s.sym && s.ltp) bySym[String(s.sym).toUpperCase()] = +s.ltp; });
+    } catch (e) { /* in-page quotes unavailable this cycle */ }
+    var missing = [];
+    wlRules.forEach(function (r) {
+      if (r.type === "above" || r.type === "below") {
+        if (bySym[r.sym] == null && missing.indexOf(r.sym) < 0) missing.push(r.sym);
+      }
+    });
+    var jobs = missing.map(function (s) {
+      return fetch("/api/sm/quote?sym=" + encodeURIComponent(s), { cache: "no-store" })
+        .then(function (res) { return res.json(); })
+        .then(function (q) { if (q && q.ltp) bySym[s] = +q.ltp; })
+        .catch(function () { /* quote unavailable: rule keeps waiting */ });
+    });
+    return Promise.all(jobs).then(function () {
+      wlRules.forEach(function (r) {
+        var pcr = (r.type.indexOf("pcr") === 0 && window._bmlPcrSym === r.sym) ? window._bmlPcr : null;
+        wlEvalRule(r, bySym[r.sym] != null ? bySym[r.sym] : null, pcr);
+      });
+      wlBusy = false;
+    }).catch(function () { wlBusy = false; });
+  }
+  window.wlAddRule = function () {
+    var symEl = document.getElementById("wl-sym"), typeEl = document.getElementById("wl-type"), levelEl = document.getElementById("wl-level");
+    var sym = ((symEl && symEl.value) || "").trim().toUpperCase();
+    var type = (typeEl && typeEl.value) || "above";
+    var level = levelEl ? parseFloat(levelEl.value) : NaN;
+    if (!sym) sym = "NIFTY";
+    if (!isFinite(level)) { if (levelEl) levelEl.focus(); return; }
+    wlRules.push({ id: Date.now().toString(36), sym: sym, type: type, level: level, armed: true, lastFiredAt: null });
+    wlSave(); wlRender(); wlCheck();
+  };
+  window.wlDeleteRule = function (id) {
+    wlRules = wlRules.filter(function (r) { return String(r.id) !== String(id); });
+    wlSave(); wlRender();
+  };
+  window.wlEnableNotifications = function () {
+    var status = document.getElementById("wl-status");
+    if (!("Notification" in window)) { if (status) status.textContent = "Browser notifications not supported here"; return; }
+    Notification.requestPermission().then(function (p) {
+      if (status) status.textContent = p === "granted" ? "Browser notifications ON" : "Notifications: " + p + " (in-page alerts still fire)";
+    }).catch(function () { /* ignore */ });
+  };
+  window.wlCheckRules = wlCheck;
+  wlSyncSoundBtn();
+  wlRender();
+  wlCheck();
+  PollGuard.register("watchlist", 5000, wlCheck);
+  function wlLoadTelegramStatus() {
+    var b = document.getElementById("wl-tg-btn");
+    if (!b) return;
+    fetch("/api/alerts/telegram/status", { headers: typeof _alertHeaders === "function" ? _alertHeaders() : {} })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) { b.textContent = "✈ Telegram: offline"; return; }
+        b.textContent = d.configured ? "✈ Telegram: Ready (Test)" : "✈ Telegram: Not set";
+        b.title = d.configured ? "Click to send a test Telegram alert" : "Set TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID in server env";
+      }).catch(function () { b.textContent = "✈ Telegram: offline"; });
+  }
+  window.wlTestTelegram = function () {
+    var b = document.getElementById("wl-tg-btn"), fired = document.getElementById("wl-fired");
+    if (b) b.disabled = true;
+    fetch("/api/alerts/telegram/test", { method: "POST", headers: typeof _alertHeaders === "function" ? _alertHeaders({ "Content-Type": "application/json" }) : { "Content-Type": "application/json" }, body: "{}" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (fired) fired.textContent = d.ok ? "✈ Test Telegram alert sent!" : ("✈ Telegram: " + (d.error || "not configured"));
+      }).catch(function (e) {
+        if (fired) fired.textContent = "✈ Telegram test failed: " + e.message;
+      }).then(function () { if (b) b.disabled = false; });
+  };
+  wlLoadTelegramStatus();
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  var jBtn = document.getElementById("alerts-jump-btn");
+  if (jBtn) {
+    jBtn.addEventListener("click", function () {
+      var el = document.getElementById("wl-level");
+      if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus(); }
+    });
+  }
+  function refreshPreMarketBrief() {
+    fetch("/api/optionchain?sym=NIFTY", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var lv = document.getElementById("pmb-levels"), lvs = document.getElementById("pmb-levels-sub");
+        var pc = document.getElementById("pmb-pcr"), pcs = document.getElementById("pmb-pcr-sub");
+        if (!d || d.error) { if (lv) lv.textContent = "Feed offline"; if (pc) pc.textContent = "—"; return; }
+        var fmt = function (v) { return v == null ? "—" : Number(v).toLocaleString("en-IN"); };
+        if (lv) lv.textContent = fmt(d.support) + " · " + fmt(d.max_pain) + " · " + fmt(d.resistance);
+        if (lvs) lvs.textContent = "Support · Max Pain · Resistance (" + (d.expiry || "nearest") + ")";
+        if (pc) {
+          pc.textContent = d.pcr == null ? "—" : Number(d.pcr).toFixed(2) + (d.pcr >= 1.1 ? " · Upside" : d.pcr <= 0.85 ? " · Downside" : " · Range");
+          pc.style.color = d.pcr == null ? "var(--ink)" : (d.pcr >= 1 ? "var(--green-ink)" : "var(--red-ink)");
+        }
+        if (pcs) pcs.textContent = "Snapshot " + String(d.snapshot_status || "—").toUpperCase() + (d.india_vix != null ? " · VIX " + Number(d.india_vix).toFixed(2) : "");
+      }).catch(function () {
+        var lv = document.getElementById("pmb-levels"); if (lv) lv.textContent = "Unavailable";
+      });
+    fetch("/api/global", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (g) {
+        var gl = document.getElementById("pmb-global"), gls = document.getElementById("pmb-global-sub");
+        if (!g || g.error) { if (gl) gl.textContent = "Global feed offline"; return; }
+        var score = g.impact_score != null ? g.impact_score : (g.score != null ? g.score : null);
+        var lbl = g.impact_label || g.tone || g.verdict || (score != null ? (score > 0 ? "Supportive" : score < 0 ? "Cautious" : "Neutral") : "Loaded");
+        if (gl) gl.textContent = lbl + (score != null ? " (" + (score > 0 ? "+" : "") + score + ")" : "");
+        if (gls) gls.textContent = "Live global cues from /api/global · check Global Markets below";
+      }).catch(function () {
+        var gl = document.getElementById("pmb-global"); if (gl) gl.textContent = "Global feed offline";
+      });
+    fetch("/api/macro-radar", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (m) {
+        var vx = document.getElementById("pmb-vix"), vxs = document.getElementById("pmb-vix-sub");
+        if (!vx) return;
+        var v = (m && m.vix) || {};
+        if (v.current != null) {
+          vx.textContent = "VIX " + Number(v.current).toFixed(2) + (v.iv_rank != null ? " · IVR " + v.iv_rank + "%" : "");
+          var nextEv = (m.events || [])[0];
+          if (vxs) vxs.innerHTML = (v.regime === "LOW_VOL" ? "Buyer regime" : v.regime === "HIGH_VOL" ? "Seller regime" : "Balanced") +
+            (nextEv ? " · Next: " + nextEv.sym + " (" + nextEv.date + ")" : "") +
+            ' · <a href="/calendar.html" style="color:var(--forest)">Radar →</a>';
+        } else {
+          vx.textContent = "VIX unavailable";
+        }
+      }).catch(function () {
+        var vx = document.getElementById("pmb-vix"); if (vx) vx.textContent = "Unavailable";
+      });
+  }
+  function refreshPaperBadge() {
+    fetch("/api/paper/portfolio", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (p) {
+        var b = document.getElementById("term-paper-badge");
+        var pm = document.getElementById("pmb-paper"), pms = document.getElementById("pmb-paper-sub");
+        if (!p || p.equity == null) return;
+        var open = (p.positions || []).length;
+        var upnl = Number(p.unrealised_pnl || 0);
+        var sign = upnl < 0 ? "−" : "+";
+        var fmt = function (v) { return Number(v).toLocaleString("en-IN", { maximumFractionDigits: 0 }); };
+        if (b) {
+          b.textContent = open > 0 ? (open + " open · " + sign + "₹" + fmt(Math.abs(upnl))) : "AUTO";
+          b.style.color = open > 0 ? (upnl >= 0 ? "var(--green-ink)" : "var(--red-ink)") : "var(--forest-ink)";
+        }
+        if (pm) {
+          pm.textContent = "₹" + fmt(p.equity) + " · " + open + " open (" + sign + "₹" + fmt(Math.abs(upnl)) + ")";
+          pm.style.color = upnl < 0 ? "var(--red-ink)" : "var(--forest-ink)";
+        }
+        if (pms) {
+          var dr = p.daily_rule || {};
+          pms.innerHTML = (dr.traded_today ? "Auto-traded today" : "Auto armed") + " · <a href=\"/trades.html\" style=\"color:var(--forest);font-weight:700\">Paper Trade →</a> · <a href=\"/option.html\" style=\"color:var(--forest)\">Spreads →</a>";
+        }
+      }).catch(function () {});
+  }
+  refreshPreMarketBrief();
+  refreshPaperBadge();
+  if (window.PollGuard) PollGuard.register("paperBadge", 10000, refreshPaperBadge);
+})();
+</script>
+<script src="/snapshot.js?v=1"></script>
+<script src="/terminal_layout.js"></script>
+<script src="/motion.js?v=1"></script>
+<script src="/auth.js" defer></script>
+</body>
+</html>

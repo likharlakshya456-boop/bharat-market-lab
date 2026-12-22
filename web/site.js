@@ -11,7 +11,7 @@
     ["tour", "/tour.html", "Tour"],
     ["automation", "/automation.html", "Automation"],
     ["tools", "/tools.html", "Tools"],
-    ["trades", "/trades.html", "Trades"],
+    ["trades", "/trades.html", "Paper Trade"],
     ["about", "/about.html", "About"],
     ["contact", "/contact.html", "Contact"]
   ];
@@ -75,6 +75,7 @@
               '<li><a href="/tour.html">Screenshot tour</a></li>' +
               '<li><a href="/automation.html">Daily automation</a></li>' +
               '<li><a href="/terminal.html">Open terminal</a></li>' +
+              '<li><a href="/trades.html">Paper trading</a></li>' +
               '<li><a href="/tools.html">Market tools</a></li>' +
             "</ul></div>" +
             "<div><h3>Project</h3><ul>" +
