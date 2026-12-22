@@ -1142,6 +1142,8 @@ class Handler(SimpleHTTPRequestHandler):
             # Paper Trading & Autonomous Agent
             if u.path == "/api/paper/portfolio":
                 return self.send_json(P.get_portfolio())
+            if u.path == "/api/paper/learning":
+                return self.send_json(E4.paper_learning_status())
             if u.path == "/api/dhan/status":
                 return self.send_json(DF.status())
             if u.path == "/api/dhan/account":

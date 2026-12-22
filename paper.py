@@ -52,6 +52,30 @@ def available_capital(state):
     return round(max(0.0, float(state.get("cash", 0)) - deployed_capital(state)), 2)
 
 
+def _learning_status():
+    try:
+        from engines import learning as E4
+        return E4.paper_learning_status()
+    except Exception:
+        return {"enabled": False}
+
+
+def _record_lesson(closed):
+    try:
+        from engines import learning as E4
+        return E4.record_trade_lesson(closed)
+    except Exception:
+        return None
+
+
+def _adaptive_params():
+    try:
+        from engines import learning as E4
+        return E4.get_adaptive_params()
+    except Exception:
+        return {"entry_start_ist": "09:25", "entry_end_ist": "15:10", "stop_pct": 0.8, "max_chase_pct": 4.5}
+
+
 def _default_state():
     return {
         "initial_capital": DEFAULT_CAPITAL,
@@ -203,6 +227,7 @@ def get_portfolio():
             "closed_trades": state.get("closed_trades", [])[-50:],
             "agent_log": state.get("agent_log", [])[-20:],
             "daily_rule": daily_trade_status(state),
+            "learning": _learning_status(),
         }
 
 
@@ -313,7 +338,8 @@ def close_position(pos_id, exit_price=None, close_reason=None):
             closed["reason"] = f"{base_r} · {close_reason}" if base_r else close_reason
         state["closed_trades"].append(closed)
         _save(state)
-        return {"ok": True, "closed": closed, "cash": state["cash"]}
+        lesson = _record_lesson(closed)
+        return {"ok": True, "closed": closed, "cash": state["cash"], "lesson": lesson}
 
 
 def rebase_capital(target):
@@ -399,9 +425,10 @@ def daily_trade_status(state=None):
         "trades_today": count_today,
         "traded_today": traded_today,
         "streak_days": streak,
-        "auto_cutoff_ist": "09:25 IST",
-        "auto_entry_window_ist": "09:25–15:10 IST",
-        "auto_exit_rules": "Live SL / Target (30s) + 15:18 IST intraday square-off",
+        "auto_cutoff_ist": f"{(_adaptive_params().get('entry_start_ist') or '09:25')} IST",
+        "auto_entry_window_ist": f"{(_adaptive_params().get('entry_start_ist') or '09:25')}–{(_adaptive_params().get('entry_end_ist') or '15:10')} IST",
+        "auto_exit_rules": "Trailing SL @ +1R · Live SL/Target (30s) · 15:18 IST EOD square-off · 15:22 IST self-learning review",
+        "self_learning": True,
         "status": status,
         "market_status": M.market_status(),
     }
@@ -424,11 +451,22 @@ def ensure_daily_trade(capital=None, risk_pct=1.0, force=False, full_capital=Tru
         return {"ok": True, "source": "fno_equity_agent", "order": rec["order"], "setup": rec, "daily_rule": daily_trade_status()}
 
     try:
+        from engines import learning as E4
         from engines import options_selector as OS
-        opt_scan = OS.scan_options(capital=cap, risk_pct=0.5, limit=3)
+        opt_scan = OS.scan_options(capital=cap, risk_pct=0.5, limit=5)
         top = (opt_scan.get("top") or [])
-        if top:
-            s = top[0]
+        for s in top:
+            cand = {
+                "sym": f"{s['underlying']} {int(s['strike'])} {s['opt_type']}",
+                "side": s.get("side", "BUY"),
+                "instrument": "option",
+                "underlying": s["underlying"],
+                "opt_type": s["opt_type"],
+            }
+            if not force:
+                ok_learn, _ = E4.evaluate_candidate(cand)
+                if not ok_learn:
+                    continue
             entry_px = float(s.get("entry") or 0)
             lot_sz = int(s.get("lot_size") or 1)
             cpl = float(s.get("cost_per_lot") or 0.0)
@@ -436,13 +474,13 @@ def ensure_daily_trade(capital=None, risk_pct=1.0, force=False, full_capital=Tru
             lots = int(cap // per_lot) if (full_capital and per_lot > 0) else int(s.get("qty") or 1)
             if lots >= 1:
                 res = place_order(
-                    sym=f"{s['underlying']} {int(s['strike'])} {s['opt_type']}",
-                    side=s.get("side", "BUY"),
+                    sym=cand["sym"],
+                    side=cand["side"],
                     qty=lots,
                     entry=s.get("entry"),
                     sl=s.get("sl"),
                     target=s.get("target"),
-                    reason=f"Compulsory Daily Auto-Trade · 100% Cap ({s['underlying']} {int(s['strike'])} {s['opt_type']})",
+                    reason=f"Compulsory Daily Auto-Trade · 100% Cap ({cand['sym']})",
                     instrument="option",
                     underlying=s["underlying"],
                     opt_type=s["opt_type"],
@@ -460,7 +498,7 @@ def ensure_daily_trade(capital=None, risk_pct=1.0, force=False, full_capital=Tru
 
 
 def check_auto_exits(now_ist=None):
-    """Auto-close open paper positions when live LTP hits SL/Target, or intraday EOD (15:18+ IST)."""
+    """Auto-manage open paper positions: trail SL to breakeven at +1R, exit on live SL/Target, or 15:18 IST EOD square-off."""
     now = now_ist or M.now_ist()
     mins = now.hour * 60 + now.minute
     today_str = now.date().isoformat()
@@ -468,11 +506,13 @@ def check_auto_exits(now_ist=None):
     state = _load()
     positions = list(state.get("positions", []))
     closed_out = []
+    trailed = False
     for p in positions:
         ltp, basis, status, _ = _position_mark(p)
         if basis == "entry_fallback" or ltp <= 0:
             continue
         side = str(p.get("side") or "BUY").upper()
+        entry = float(p.get("entry") or 0)
         sl = float(p["sl"]) if p.get("sl") else None
         tg = float(p["target"]) if p.get("target") else None
         reason = None
@@ -481,11 +521,20 @@ def check_auto_exits(now_ist=None):
                 reason = "Auto-Exit: Target Hit"
             elif sl is not None and ltp <= sl:
                 reason = "Auto-Exit: Stop-Loss Hit"
+            elif sl is not None and entry > sl and ltp >= entry + (entry - sl):
+                # Trail SL to breakeven once +1R in profit so winners never turn into losers
+                p["sl"] = round(entry, 2)
+                p["sl_trailed"] = True
+                trailed = True
         else:
             if tg is not None and ltp <= tg:
                 reason = "Auto-Exit: Target Hit"
             elif sl is not None and ltp >= sl:
                 reason = "Auto-Exit: Stop-Loss Hit"
+            elif sl is not None and sl > entry and ltp <= entry - (sl - entry):
+                p["sl"] = round(entry, 2)
+                p["sl_trailed"] = True
+                trailed = True
         if reason is None and eod_window:
             rtxt = str(p.get("reason") or "")
             is_intraday_auto = ("Auto-Agent" in rtxt) or ("Compulsory Daily" in rtxt)
@@ -496,22 +545,30 @@ def check_auto_exits(now_ist=None):
             if res.get("ok"):
                 closed_out.append({"id": p["id"], "sym": p["sym"], "exit": ltp, "reason": reason,
                                    "realised_pnl": res["closed"]["realised_pnl"]})
+    if trailed and not closed_out:
+        with LOCK:
+            _save(state)
     return closed_out
 
 
 def daily_trade_watcher(log=print, interval=30):
-    """Fully automatic paper trading daemon:
-    1) Auto-executes compulsory daily trade starting 09:25 IST (09:25–15:10 IST) if 0 trades today.
-    2) Monitors all open positions every 30s for live SL/Target hits and 15:18 IST intraday square-off.
+    """Fully automatic self-learning paper trading daemon (runs every NSE trading day):
+    1) Auto-executes compulsory daily trade inside the learned entry window (default 09:25–15:10 IST).
+    2) Monitors open positions every 30s: trails SL to breakeven at +1R, auto-exits SL/Target & 15:18 IST EOD.
+    3) Runs post-market self-learning review at 15:22 IST so mistakes are never repeated next session.
     """
     last_entry_day = None
+    last_review_day = None
     while True:
         try:
+            now = M.now_ist()
+            today_str = now.date().isoformat()
+            mins = now.hour * 60 + now.minute
             if M.market_status() == "open":
-                now = M.now_ist()
-                today_str = now.date().isoformat()
-                mins = now.hour * 60 + now.minute
-                if (9 * 60 + 25 <= mins <= 15 * 60 + 10) and last_entry_day != today_str:
+                ad = _adaptive_params()
+                sh, sm = [int(x) for x in str(ad.get("entry_start_ist", "09:25")).split(":")]
+                eh, em = [int(x) for x in str(ad.get("entry_end_ist", "15:10")).split(":")]
+                if (sh * 60 + sm <= mins <= eh * 60 + em) and last_entry_day != today_str:
                     info = daily_trade_status()
                     if not info["traded_today"]:
                         res = ensure_daily_trade(force=False)
@@ -525,6 +582,15 @@ def daily_trade_watcher(log=print, interval=30):
                 exits = check_auto_exits(now)
                 for ex in exits:
                     log(f"auto exit {ex['sym']} @ {ex['exit']} ({ex['reason']}, P&L {ex['realised_pnl']})")
+                if (15 * 60 + 22 <= mins <= 15 * 60 + 30) and last_review_day != today_str:
+                    try:
+                        from engines import learning as E4
+                        st = _load()
+                        rev = E4.run_daily_review(st.get("closed_trades", []), now_ist=now)
+                        last_review_day = today_str
+                        log(f"daily self-learning review complete: {rev['trades_closed']} trades, P&L {rev['net_pnl']}, {rev['active_guardrails']} guardrails")
+                    except Exception as e:
+                        log(f"daily review: {e}")
         except Exception as e:
             log(f"daily trade watcher: {e}")
         time.sleep(interval)
@@ -543,9 +609,10 @@ def size_intraday(ltp, capital, risk_pct):
     return stop_dist, max(qty, 0)
 
 
-def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False, full_capital=False):
-    """Autonomous Order Block & Smart Money Agent: scans live NSE F&O stocks only and picks #1 setup."""
+def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False, full_capital=False, apply_learning=True):
+    """Autonomous Self-Learning Agent: scans live NSE F&O stocks only, skips learned mistake patterns, and picks #1 clean setup."""
     from engines import intelligence as E1
+    from engines import learning as E4
     snap = F.snapshot(paths=False)
     bullish, bearish, breadth = E1.extract_bull_bear(snap)
     allowed = allowed_universe()
@@ -561,20 +628,42 @@ def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False, fu
     if not candidates:
         return {"error": "No live NSE F&O candidates available yet. Wait for market feed to warm up."}
 
-    top = candidates[0]
+    side = "SHORT" if regime == "BEARISH" else "BUY"
+    top = None
+    skipped = []
+    for cand in candidates:
+        c_sym = str(cand.get("sym") or "").upper()
+        c_ltp = float(cand.get("ltp") or cand.get("price") or 0)
+        if not c_sym or c_ltp <= 0:
+            continue
+        if apply_learning:
+            ok_learn, why = E4.evaluate_candidate({
+                "sym": c_sym, "side": side, "instrument": "equity",
+                "chg_pct": cand.get("chg_pct"),
+            })
+            if not ok_learn:
+                skipped.append({"sym": c_sym, "reason": why})
+                continue
+        top = cand
+        break
+
+    if top is None:
+        return {"error": f"All {len(skipped)} live F&O candidates were skipped by self-learning mistake guardrails.", "skipped_by_learning": skipped}
+
     sym = top.get("sym", "NIFTY")
     ltp = float(top.get("ltp") or top.get("price") or 0)
-    if ltp <= 0:
-        return {"error": f"Invalid price for top candidate {sym}"}
-
-    side = "SHORT" if regime == "BEARISH" else "BUY"
+    ad = _adaptive_params()
+    stop_pct = float(ad.get("stop_pct", 0.8)) / 100.0
     if full_capital:
-        stop_dist = round(max(ltp * 0.008, 0.01), 2)
+        stop_dist = round(max(ltp * stop_pct, 0.01), 2)
         qty = int(float(capital) // ltp)
         risk_budget = round(qty * stop_dist, 2)
     else:
         risk_budget = float(capital) * (float(risk_pct) / 100.0)
-        stop_dist, qty = size_intraday(ltp, capital, risk_pct)
+        stop_dist = round(max(ltp * stop_pct, 0.01), 2)
+        risk_qty = int(risk_budget // stop_dist) if stop_dist > 0 else 0
+        cash_qty = int(float(capital) // ltp)
+        qty = min(max(risk_qty, 1), cash_qty)
     if qty < 1:
         return {"error": f"Capital ₹{capital:,.0f} cannot fund one share of {sym} at ₹{ltp:,.2f}"}
     sl = round(max(ltp + stop_dist, 0.01), 2) if side == "SHORT" else round(max(ltp - stop_dist, 0.01), 2)
@@ -592,6 +681,7 @@ def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False, fu
         "qty": qty,
         "full_capital": bool(full_capital),
         "risk_budget": round(risk_budget, 2),
+        "skipped_by_learning": skipped,
         "reason": f"Auto-Agent {regime} F&O #1{cap_tag} ({top.get('chg_pct', 0)}% chg, OB/FVG/Structure confluence)",
         "scanned_at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
     }

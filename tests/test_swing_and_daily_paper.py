@@ -178,5 +178,96 @@ class TestFnoOnlyAndFullCapital(unittest.TestCase):
         self.assertEqual(res["order"]["position"]["qty"], 133)
 
 
+class TestSelfLearningMistakeAvoidance(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from engines import learning as E4
+        self.E4 = E4
+        self._tmp = tempfile.TemporaryDirectory()
+        self._orig_file = E4.LEARNING_FILE
+        E4.LEARNING_FILE = Path(self._tmp.name) / "paper_learning.json"
+
+    def tearDown(self):
+        self.E4.LEARNING_FILE = self._orig_file
+        self._tmp.cleanup()
+
+    def test_losing_trade_blocks_repeating_same_symbol_side(self):
+        today = P.M.now_ist().date().isoformat()
+        closed = {
+            "sym": "RELIANCE", "side": "BUY", "instrument": "equity",
+            "opened_at": f"{today} 10:00:00", "closed_at": f"{today} 10:30:00",
+            "realised_pnl": -8000.0, "reason": "Auto-Agent BULLISH F&O #1 (2.0% chg)",
+            "close_reason": "Auto-Exit: Stop-Loss Hit",
+        }
+        lesson = self.E4.record_trade_lesson(closed)
+        self.assertIsNotNone(lesson["mistake"])
+        self.assertIsNotNone(lesson["blocked_until"])
+
+        ok, why = self.E4.evaluate_candidate(
+            {"sym": "RELIANCE", "side": "BUY", "instrument": "equity", "chg_pct": 1.5},
+            now_ist=datetime(2026, 12, 22, 11, 0),
+        )
+        self.assertFalse(ok)
+        self.assertIn("RELIANCE:BUY", why)
+
+        # Different F&O stock is still allowed
+        ok2, _ = self.E4.evaluate_candidate(
+            {"sym": "TCS", "side": "BUY", "instrument": "equity", "chg_pct": 1.5},
+            now_ist=datetime(2026, 12, 22, 11, 0),
+        )
+        self.assertTrue(ok2)
+
+    def test_chased_move_loss_tightens_chase_cap_and_skips_extended_stock(self):
+        today = P.M.now_ist().date().isoformat()
+        closed = {
+            "sym": "SBIN", "side": "BUY", "instrument": "equity",
+            "opened_at": f"{today} 10:15:00", "closed_at": f"{today} 10:45:00",
+            "realised_pnl": -5000.0, "reason": "Auto-Agent BULLISH F&O #1 (4.8% chg)",
+            "close_reason": "Auto-Exit: Stop-Loss Hit",
+        }
+        lesson = self.E4.record_trade_lesson(closed)
+        self.assertEqual(lesson["mistake"], "CHASED_EXTENDED_MOVE")
+        self.assertEqual(self.E4.get_adaptive_params()["max_chase_pct"], 3.0)
+
+        fake_snap = {"stocks": [], "indices": {}}
+        fake_bull = [
+            {"sym": "TATAMOTORS", "ltp": 900.0, "chg_pct": 4.2},  # exceeds 3.0% learned cap -> skipped
+            {"sym": "INFY", "ltp": 1600.0, "chg_pct": 1.8},       # clean -> selected
+        ]
+        with patch.object(P.F, "snapshot", return_value=fake_snap), \
+             patch("engines.intelligence.extract_bull_bear",
+                   return_value=(fake_bull, [], {"bullish": 10, "bearish": 2})), \
+             patch.object(self.E4.M, "now_ist", return_value=datetime(2026, 12, 22, 11, 0)):
+            rec = P.run_agent_scan(capital=1000000.0, auto_execute=False, full_capital=True)
+        self.assertEqual(rec["sym"], "INFY")
+        self.assertEqual(len(rec["skipped_by_learning"]), 1)
+        self.assertEqual(rec["skipped_by_learning"][0]["sym"], "TATAMOTORS")
+
+    def test_trailing_sl_moves_to_breakeven_at_plus_1r(self):
+        state = {
+            "initial_capital": 1000000.0, "cash": 1000000.0,
+            "positions": [{"id": "tr1", "sym": "HDFCBANK", "side": "BUY", "qty": 10,
+                           "entry": 1000.0, "sl": 990.0, "target": 1020.0, "reason": "Auto-Agent"}],
+            "closed_trades": [], "agent_log": [],
+        }
+        now = datetime(2026, 12, 22, 11, 30)
+        with patch.object(P, "_load", return_value=state), patch.object(P, "_save"), \
+             patch.object(P, "_position_mark", return_value=(1012.0, "quote", "live", 1)):
+            exits = P.check_auto_exits(now_ist=now)
+        self.assertEqual(exits, [])
+        self.assertEqual(state["positions"][0]["sl"], 1000.0)
+        self.assertTrue(state["positions"][0]["sl_trailed"])
+
+    def test_daily_review_persists_summary(self):
+        today = "2026-12-22"
+        rev = self.E4.run_daily_review(
+            [{"closed_at": f"{today} 14:00:00", "realised_pnl": 12000.0}],
+            now_ist=datetime(2026, 12, 22, 15, 22),
+        )
+        self.assertEqual(rev["trades_closed"], 1)
+        self.assertEqual(rev["wins"], 1)
+        self.assertEqual(rev["net_pnl"], 12000.0)
+
+
 if __name__ == "__main__":
     unittest.main()

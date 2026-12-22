@@ -172,6 +172,7 @@
     set("ld-streak", "W" + m.maxW + " / L" + m.maxL);
     drawCurve(m.curve, cap);
     paintDailyRule(d.daily_rule);
+    paintLearning(d.learning);
 
     var ob = $("ld-open-body");
     if (ob) {
@@ -648,6 +649,44 @@
       if (el) el.addEventListener("input", updatePreview);
       if (el) el.addEventListener("change", updatePreview);
     });
+  function paintLearning(ln) {
+    var sumEl = $("ld-learn-summary");
+    var parEl = $("ld-learn-params");
+    var rulEl = $("ld-learn-rules");
+    var body = $("ld-learn-body");
+    if (!ln || !sumEl) return;
+    var rev = Number(ln.total_reviewed || 0);
+    var blocks = (ln.active_blocks || []).length;
+    var avoided = (ln.recent_avoided || []).length;
+    sumEl.innerHTML = "Self-learning engine: <strong>Active</strong> · <strong>" + esc(rev) +
+      "</strong> trades reviewed · <strong>" + esc(blocks) + "</strong> active block" + (blocks === 1 ? "" : "s") +
+      " · <strong>" + esc(avoided) + "</strong> mistake" + (avoided === 1 ? "" : "s") + " avoided";
+    if (parEl && ln.adaptive) {
+      var ad = ln.adaptive;
+      parEl.innerHTML = "Entry window: <strong>" + esc(ad.entry_start_ist || "09:25") + "–" +
+        esc(ad.entry_end_ist || "15:10") + " IST</strong> · SL buffer: <strong>" +
+        esc(ad.stop_pct || 0.8) + "%</strong> · Chase cap: <strong>±" + esc(ad.max_chase_pct || 4.5) + "%</strong>";
+    }
+    if (rulEl) {
+      var rules = ln.blocked_rules || [];
+      rulEl.innerHTML = rules.length
+        ? "<strong>Active Guardrails:</strong> " + rules.map(function (r) { return '<span class="opt-chip" style="margin:2px 4px 2px 0">' + esc(r) + "</span>"; }).join("")
+        : "No mistake blocks triggered yet — every losing trade automatically adds a cooldown &amp; adaptive rule so mistakes are not repeated.";
+    }
+    if (body) {
+      var lessons = ln.recent_lessons || [];
+      body.innerHTML = lessons.length ? lessons.map(function (l) {
+        var p = Number(l.pnl || 0);
+        var mTag = l.mistake
+          ? '<span class="hit-chip sl" style="margin-left:0">' + esc(l.mistake) + "</span>"
+          : '<span class="hit-chip tp" style="margin-left:0">VALIDATED</span>';
+        return "<tr><td>" + esc(l.at) + "</td><td><b>" + esc(l.sym) + "</b></td><td>" + esc(l.side) +
+          "</td><td class='" + cls(p) + "'>" + (p >= 0 ? "+" : "") + inr(p) +
+          "</td><td>" + mTag + "</td><td>" + esc(l.lesson) + "</td></tr>";
+      }).join("") : '<tr><td colspan="6" style="color:var(--soft)">No closed trades reviewed yet — lessons appear automatically as trades close.</td></tr>';
+    }
+  }
+
   function paintDailyRule(dr) {
     var banner = $("pt-daily-banner");
     var title = $("pt-daily-title");
