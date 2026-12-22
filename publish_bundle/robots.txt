@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bharat-market-lab.pages.dev/sitemap.xml

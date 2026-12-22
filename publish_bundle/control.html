@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<link rel="stylesheet" href="/motion.css?v=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Paper trading control centre: live positions, realised P&L, risk parameters and Dhan panel. Paper book plus optional broker-API live orders (off by default).">
+<link rel="canonical" href="https://bharat-market-lab.pages.dev/control">
+<link rel="icon" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0B4D38">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bharat Market Lab">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Control Centre · Bharat Market Lab">
+<meta property="og:description" content="Paper trading control centre: live positions, realised P&L, risk parameters and Dhan panel. Paper book plus optional broker-API live orders (off by default).">
+<meta property="og:url" content="https://bharat-market-lab.pages.dev/control">
+<meta property="og:image" content="/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Control Centre · Bharat Market Lab">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Control Centre · Bharat Market Lab">
+<meta name="twitter:description" content="Paper trading control centre: live positions, realised P&L, risk parameters and Dhan panel. Paper book plus optional broker-API live orders (off by default).">
+<meta name="twitter:image" content="/og-1200x630.png">
+
+<meta name="color-scheme" content="light">
+<title>Control Centre · Bharat Market Lab</title>
+<link rel="stylesheet" href="/palette.css?v=1">
+<script src="/theme.js?v=1"></script>
+<h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Control Centre</h1>
+</head><body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  <div id="main-content" style="padding:16px;font-family:system-ui,-apple-system,sans-serif;color:var(--muted);background:var(--bg);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h2 style="margin:0;font-size:18px;font-weight:700;color:var(--ink);">Control Centre · Paper Portfolio &amp; AI Order Block Agent</h2>
+      <div style="font-size:12px;color:var(--soft);margin-top:2px;">Local-only paper ledger · options from live index chains · 0.5% / 3% risk caps</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button onclick="ctrlScanAgent(false)" style="background:var(--forest);color:var(--on-brand);border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">Scan Best OB Setup</button>
+      <button onclick="ctrlScanAgent(true)" style="background:var(--green);color:var(--on-brand);border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">Auto-Execute AI Trade</button>
+      <button onclick="ctrlResetPortfolio()" style="background:var(--input-border);color:var(--muted);border:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:12px;">Reset book</button>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px;">
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">CASH</div>
+      <div id="ctrl-cash" style="font-size:20px;font-weight:700;margin-top:4px;">₹10,00,000</div>
+    </div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">UNREALISED P&amp;L</div>
+      <div id="ctrl-upnl" style="font-size:20px;font-weight:700;margin-top:4px;">₹0</div>
+    </div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">TOTAL EQUITY</div>
+      <div id="ctrl-equity" style="font-size:20px;font-weight:700;margin-top:4px;">₹10,00,000</div>
+    </div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">OPEN POSITIONS</div>
+      <div id="ctrl-open-count" style="font-size:20px;font-weight:700;margin-top:4px;">0</div>
+    </div>
+  </div>
+
+  <!-- Live Dhan book (read-only) -->
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px;overflow-x:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--ink);">My Book · Dhan (live, read-only)</div>
+        <div id="dhan-book-status" style="font-size:11px;color:var(--soft);margin-top:2px;">Connecting…</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span style="font-size:11px;color:var(--soft);">Manual execution only — this panel never places orders.</span>
+        <button onclick="ctrlLoadDhan(true)" style="background:var(--input-border);color:var(--muted);border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Refresh</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px;">
+      <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;">
+        <div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">AVAILABLE CASH</div>
+        <div id="dhan-cash" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--ink);">–</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;">
+        <div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">REALISED TODAY</div>
+        <div id="dhan-real" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--ink);">–</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;">
+        <div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">UNREALISED</div>
+        <div id="dhan-unreal" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--ink);">–</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;">
+        <div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">OPEN POSITIONS</div>
+        <div id="dhan-open" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--ink);">–</div>
+      </div>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;margin-bottom:10px;">
+      <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
+        <th style="padding:6px;">Symbol</th><th style="padding:6px;">Product</th><th style="padding:6px;">Net Qty</th>
+        <th style="padding:6px;">Buy Avg</th><th style="padding:6px;">LTP</th><th style="padding:6px;">Unrealised</th><th style="padding:6px;">Realised</th>
+      </tr></thead>
+      <tbody id="dhan-positions"><tr><td colspan="7" style="padding:10px;color:var(--soft);">Loading…</td></tr></tbody>
+    </table>
+    <div style="font-size:11px;color:var(--soft);margin:6px 0 4px;">Today's orders</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+      <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
+        <th style="padding:6px;">Time</th><th style="padding:6px;">Symbol</th><th style="padding:6px;">Side</th>
+        <th style="padding:6px;">Qty / Filled</th><th style="padding:6px;">Avg</th><th style="padding:6px;">Status</th>
+      </tr></thead>
+      <tbody id="dhan-orders"><tr><td colspan="6" style="padding:10px;color:var(--soft);">Loading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- Broker-API live trading (opt-in, off by default) -->
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--ink);">Live trading · Broker API</div>
+        <div id="bk-mode" style="font-size:11px;color:var(--soft);margin-top:2px;">Checking broker status…</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button onclick="bkConnect('kite')" style="background:var(--input-border);color:var(--muted);border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Connect Zerodha</button>
+        <button onclick="bkConnect('upstox')" style="background:var(--input-border);color:var(--muted);border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Connect Upstox</button>
+        <button onclick="bkConnect('angel')" style="background:var(--input-border);color:var(--muted);border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Angel login</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;">
+      <div><label for="bk-broker" style="font-size:11px;color:var(--soft);display:block;">Broker</label><select id="bk-broker" onchange="bkBrokerChanged()" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></select></div>
+      <div><label for="bk-symbol" style="font-size:11px;color:var(--soft);display:block;">Symbol</label><input id="bk-symbol" value="RELIANCE" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label for="bk-kind" style="font-size:11px;color:var(--soft);display:block;">Instrument</label><select id="bk-kind" onchange="bkKindChanged()" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="EQ">Equity</option><option value="FUT">Future</option><option value="OPT">Option</option></select></div>
+      <div><label for="bk-exchange" style="font-size:11px;color:var(--soft);display:block;">Exchange</label><select id="bk-exchange" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="NSE">NSE</option><option value="BSE">BSE</option></select></div>
+      <div><label for="bk-side" style="font-size:11px;color:var(--soft);display:block;">Side</label><select id="bk-side" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></div>
+      <div><label for="bk-qty" style="font-size:11px;color:var(--soft);display:block;">Quantity</label><input id="bk-qty" type="number" value="1" min="1" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label for="bk-product" style="font-size:11px;color:var(--soft);display:block;">Product</label><select id="bk-product" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="DELIVERY">Delivery / Carry</option><option value="INTRADAY">Intraday</option></select></div>
+      <div><label for="bk-type" style="font-size:11px;color:var(--soft);display:block;">Order type</label><select id="bk-type" onchange="bkTypeChanged()" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="MARKET">Market</option><option value="LIMIT">Limit</option><option value="SL">Stop-Limit (SL)</option><option value="SLM">Stop-Market (SLM)</option></select></div>
+      <div id="bk-price-wrap" style="display:none;"><label for="bk-price" style="font-size:11px;color:var(--soft);display:block;">Price ₹</label><input id="bk-price" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div id="bk-trigger-wrap" style="display:none;"><label for="bk-trigger" style="font-size:11px;color:var(--soft);display:block;">Trigger ₹</label><input id="bk-trigger" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+    </div>
+    <div id="bk-fno-row" style="display:none;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px;">
+      <div><label for="bk-expiry" style="font-size:11px;color:var(--soft);display:block;">Expiry</label><input id="bk-expiry" type="date" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div id="bk-strike-wrap" style="display:none;"><label for="bk-strike" style="font-size:11px;color:var(--soft);display:block;">Strike ₹</label><input id="bk-strike" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div id="bk-opt-wrap" style="display:none;"><label for="bk-opttype" style="font-size:11px;color:var(--soft);display:block;">Call/Put</label><select id="bk-opttype" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="CE">CE (Call)</option><option value="PE">PE (Put)</option></select></div>
+    </div>
+    <div id="bk-status" style="font-size:11px;color:var(--soft);margin-bottom:8px;"></div>
+    <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink);margin-bottom:8px;"><input id="bk-ack" type="checkbox"> I understand this places a <b>real order</b> with real money on the selected broker.</label>
+    <div id="bk-typed-wrap" style="display:none;margin-bottom:8px;max-width:340px;"><label for="bk-confirm" style="font-size:11px;color:var(--soft);display:block;">Type PLACE LIVE ORDER to confirm</label><input id="bk-confirm" autocomplete="off" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <button id="bk-place" onclick="bkPlace()" style="background:var(--crimson);color:var(--on-brand);border:none;padding:8px 14px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">Place live order</button>
+      <span id="bk-hint" style="font-size:11px;color:var(--soft);">Disabled until BML_LIVE_TRADING is set in .env (server restart).</span>
+    </div>
+    <div id="bk-result" style="font-size:12px;color:var(--ink);margin-top:8px;"></div>
+  </div>
+
+  <!-- Agent Recommendation Banner -->
+  <div id="ctrl-agent-box" style="display:none;background:var(--bg);border:1px solid var(--forest-dark);border-radius:8px;padding:12px;margin-bottom:16px;font-size:13px;"></div>
+
+  <!-- Top Intraday Trade Suggestions -->
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px;overflow-x:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:13px;font-weight:600;color:var(--ink);">All Intraday Stock BUY / SELL Signals (1% Risk · ₹1L Capital)</div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input id="sig-filter" placeholder="Filter symbol..." oninput="ctrlRenderSuggestions()" style="background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:130px;">
+        <label class="sr-only" for="sig-side">Signal side</label>
+<select id="sig-side" onchange="ctrlRenderSuggestions()" style="background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;"><option value="ALL">ALL</option><option value="BUY">BUY</option><option value="SHORT">SELL</option></select>
+        <button onclick="ctrlLoadSuggestions()" style="background:var(--input-border);color:var(--muted);border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Refresh</button>
+      </div>
+    </div>
+    <div style="max-height:360px;overflow-y:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+      <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
+        <th style="padding:6px;">Symbol</th><th style="padding:6px;">Side</th><th style="padding:6px;">Chg%</th>
+        <th style="padding:6px;">Entry</th><th style="padding:6px;">SL</th><th style="padding:6px;">T1 (1R)</th>
+        <th style="padding:6px;">T2 (2R)</th><th style="padding:6px;">Qty</th><th style="padding:6px;">Logic</th><th style="padding:6px;">Action</th>
+      </tr></thead>
+      <tbody id="ctrl-suggestions"><tr><td colspan="10" style="padding:10px;color:var(--soft);">Loading suggestions...</td></tr></tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- Order Entry + Position Size Calculator -->
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px;">
+    <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:var(--ink);">Place Paper Order (Auto 1% Risk Sizer)</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end;">
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Symbol</label><input id="ord-sym" value="SHRIRAMFIN" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Side</label><select id="ord-side" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="BUY">BUY</option><option value="SHORT">SHORT</option></select></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Entry ₹</label><input id="ord-entry" type="number" step="0.05" placeholder="Live" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Stop-Loss ₹</label><input id="ord-sl" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Target ₹</label><input id="ord-tgt" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Qty</label><input id="ord-qty" type="number" value="10" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <button id="ord-place-btn" onclick="ctrlPlaceOrder()" disabled style="background:var(--forest);color:var(--on-brand);border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:12px;opacity:.55;">Tick checklist to place order</button>
+    </div>
+    <div style="border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:12px;background:var(--bg);">
+      <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;">Pre-trade checklist — risk before reward</div>
+      <div id="chk-risk" style="font-size:11px;color:var(--soft);margin-bottom:8px;line-height:1.5;">Enter entry, stop-loss and qty to size the risk.</div>
+      <label style="display:flex;gap:8px;font-size:12px;color:var(--muted);padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item"> Sector flow / trend checked — the trade side matches the current read.</label>
+      <label style="display:flex;gap:8px;font-size:12px;color:var(--muted);padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item"> <span>Max risk ≤ 1% of equity confirmed <span id="chk-riskpct" style="color:var(--soft);"></span> — planned loss if the stop hits first.</span></label>
+      <label style="display:flex;gap:8px;font-size:12px;color:var(--muted);padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item"> Event &amp; expiry check — results, policy news and expiry-day swings considered.</label>
+      <label style="display:flex;gap:8px;font-size:12px;color:var(--muted);padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item"> Exit plan set — stop-loss and target reviewed; I know where I exit if this is wrong.</label>
+      <div id="chk-status" style="font-size:11px;color:var(--soft);margin-top:6px;">0 of 4 checked — place order unlocks at 4 of 4.</div>
+    </div>
+  </div>
+
+  <!-- Open Positions Table -->
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;overflow-x:auto;">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--ink);">Open Paper Positions</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+      <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
+        <th style="padding:6px;">Symbol</th><th style="padding:6px;">Side</th><th style="padding:6px;">Qty</th>
+        <th style="padding:6px;">Entry</th><th style="padding:6px;">LTP</th><th style="padding:6px;">SL</th>
+        <th style="padding:6px;">Target</th><th style="padding:6px;">P&amp;L</th><th style="padding:6px;">Action</th>
+      </tr></thead>
+      <tbody id="ctrl-positions"><tr><td colspan="9" style="padding:10px;color:var(--soft);">No open paper positions.</td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- Paper Trade Journal -->
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--ink);">Paper Trade Journal — closed trades</div>
+        <div style="font-size:11px;color:var(--soft);margin-top:2px;">From /api/paper/portfolio · statistics use closed trades only; open positions are excluded.</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button onclick="ctrlExportCSV()" style="background:var(--forest);color:var(--on-brand);border:none;padding:6px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:11px;">Export CSV</button>
+        <button onclick="ctrlExportJSON()" style="background:var(--chip-bg);color:var(--muted);border:none;padding:6px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:11px;">Export JSON</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0;">
+      <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;"><div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">CLOSED TRADES</div><div id="jr-count" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--ink);">–</div></div>
+      <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;"><div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">WIN RATE</div><div id="jr-winrate" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--ink);">–</div></div>
+      <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;"><div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">EXPECTANCY / TRADE</div><div id="jr-expectancy" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--ink);">–</div></div>
+      <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;"><div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">NET P&amp;L</div><div id="jr-net" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--ink);">–</div></div>
+      <div style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;"><div style="font-size:10px;color:var(--soft);letter-spacing:.06em;">MAX DRAWDOWN</div><div id="jr-maxdd" style="font-size:18px;font-weight:700;margin-top:3px;color:var(--red-text);">–</div></div>
+    </div>
+    <div style="max-height:340px;overflow-y:auto;overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+        <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
+          <th style="padding:6px;">Closed</th><th style="padding:6px;">Symbol</th><th style="padding:6px;">Side</th><th style="padding:6px;">Qty</th>
+          <th style="padding:6px;">Entry</th><th style="padding:6px;">SL</th><th style="padding:6px;">Target</th><th style="padding:6px;">Exit</th><th style="padding:6px;">P&amp;L</th><th style="padding:6px;">Reason</th>
+        </tr></thead>
+        <tbody id="jr-body"><tr><td colspan="10" style="padding:10px;color:var(--soft);">Loading closed trades…</td></tr></tbody>
+      </table>
+    </div>
+    <div style="font-size:10px;color:var(--soft);margin-top:8px;line-height:1.5;">Max drawdown = largest peak-to-trough fall of the closed-trade equity curve starting at ₹1,00,000. Expectancy = net P&amp;L ÷ closed trades. Paper only — past paper results do not predict real-money outcomes.</div>
+  </div>
+
+  <!-- Live Market & Stock News -->
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:13px;font-weight:600;color:var(--ink);">Live Market, Sector &amp; Stock News</div>
+      <div style="display:flex;gap:6px;">
+        <input id="news-q" placeholder="Search stock/topic (e.g. RELIANCE, RBI)" style="background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:5px 8px;border-radius:4px;font-size:12px;width:220px;">
+        <button onclick="ctrlLoadNews(true)" style="background:var(--forest);color:var(--on-brand);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:12px;">Search</button>
+        <button onclick="ctrlLoadNews(false)" style="background:var(--input-border);color:var(--muted);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:12px;">Market</button>
+      </div>
+    </div>
+    <div id="ctrl-news" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;font-size:12px;">Loading news...</div>
+  </div>
+</div>
+
+<script>
+let _ctrlPortfolio = null, _ctrlEquity = 100000;
+function ctrlEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function ctrlJournalStats(closed, initial) {
+  const rows = (closed || []).slice().sort((a, b) => String(a.closed_at || '').localeCompare(String(b.closed_at || '')));
+  let net = 0, wins = 0, losses = 0;
+  rows.forEach(t => { const p = +t.realised_pnl || 0; net += p; if (p > 0) wins++; else if (p < 0) losses++; });
+  let eq = +initial || 0, peak = eq, maxdd = 0;
+  rows.forEach(t => { eq += +t.realised_pnl || 0; if (eq > peak) peak = eq; const dd = peak - eq; if (dd > maxdd) maxdd = dd; });
+  return { rows, count: rows.length, wins, losses, winrate: rows.length ? wins / rows.length * 100 : 0, net, expectancy: rows.length ? net / rows.length : 0, maxdd };
+}
+function ctrlRenderJournal(d) {
+  const st = ctrlJournalStats(d.closed_trades || [], d.initial_capital || 100000);
+  const set = (id, v, color) => { const el = document.getElementById(id); if (el) { el.textContent = v; if (color) el.style.color = color; } };
+  set('jr-count', String(st.count));
+  set('jr-winrate', st.count ? st.winrate.toFixed(1) + '% (' + st.wins + 'W / ' + st.losses + 'L)' : '–');
+  set('jr-expectancy', st.count ? _inr(st.expectancy) : '–', st.expectancy >= 0 ? 'var(--green)' : 'var(--red)');
+  set('jr-net', _inr(st.net), st.net >= 0 ? 'var(--green)' : 'var(--red)');
+  set('jr-maxdd', _inr(-st.maxdd), st.maxdd > 0 ? 'var(--red)' : 'var(--ink)');
+  const tbody = document.getElementById('jr-body');
+  if (!tbody) return;
+  if (!st.rows.length) { tbody.innerHTML = '<tr><td colspan="10" style="padding:10px;color:var(--soft);">No closed paper trades yet.</td></tr>'; return; }
+  tbody.innerHTML = st.rows.slice().reverse().map(t => `
+    <tr style="border-bottom:1px solid var(--line);">
+      <td style="padding:6px;">${ctrlEsc(String(t.closed_at || '').slice(0, 16))}</td>
+      <td style="padding:6px;font-weight:600;">${ctrlEsc(t.sym)}</td>
+      <td style="padding:6px;color:${t.side==='BUY'?'var(--green)':'var(--red)'};">${ctrlEsc(t.side)}</td>
+      <td style="padding:6px;">${t.qty}</td>
+      <td style="padding:6px;">${t.entry != null ? '₹' + t.entry : '–'}</td>
+      <td style="padding:6px;">${t.sl ? '₹' + t.sl : '–'}</td>
+      <td style="padding:6px;">${t.target ? '₹' + t.target : '–'}</td>
+      <td style="padding:6px;">${t.exit != null ? '₹' + t.exit : '–'}</td>
+      <td style="padding:6px;font-weight:600;color:${(+t.realised_pnl || 0) >= 0 ? 'var(--green)' : 'var(--red)'};">₹${t.realised_pnl}</td>
+      <td style="padding:6px;color:var(--soft);font-size:11px;max-width:280px;" title="${ctrlEsc(t.reason || '')}">${ctrlEsc(t.reason || '')}</td>
+    </tr>`).join('');
+}
+function ctrlCsvEsc(v) {
+  const s = String(v == null ? '' : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function ctrlDownload(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function ctrlExportCSV() {
+  if (!_ctrlPortfolio) return;
+  const head = ['id', 'sym', 'side', 'qty', 'entry', 'sl', 'target', 'exit', 'realised_pnl', 'opened_at', 'closed_at', 'reason'];
+  const lines = [head.join(',')];
+  (_ctrlPortfolio.closed_trades || []).forEach(t => lines.push(head.map(k => ctrlCsvEsc(t[k])).join(',')));
+  ctrlDownload('paper-trade-journal.csv', lines.join('\n'), 'text/csv');
+}
+function ctrlExportJSON() {
+  if (!_ctrlPortfolio) return;
+  const st = ctrlJournalStats(_ctrlPortfolio.closed_trades || [], _ctrlPortfolio.initial_capital || 100000);
+  const payload = {
+    exported_at: new Date().toISOString(),
+    initial_capital: _ctrlPortfolio.initial_capital,
+    stats: { closed_trades: st.count, wins: st.wins, losses: st.losses, win_rate_pct: +st.winrate.toFixed(2), expectancy_per_trade: +st.expectancy.toFixed(2), net_pnl: +st.net.toFixed(2), max_drawdown: +st.maxdd.toFixed(2) },
+    closed_trades: st.rows
+  };
+  ctrlDownload('paper-trade-journal.json', JSON.stringify(payload, null, 2), 'application/json');
+}
+function ctrlRiskLine() {
+  const el = document.getElementById('chk-risk'), pctEl = document.getElementById('chk-riskpct');
+  if (!el) return;
+  const entry = parseFloat(document.getElementById('ord-entry').value);
+  const sl = parseFloat(document.getElementById('ord-sl').value);
+  const qty = parseFloat(document.getElementById('ord-qty').value);
+  if (!isFinite(entry) || !isFinite(sl) || !qty) {
+    el.textContent = 'Enter entry, stop-loss and qty to size the risk.';
+    if (pctEl) pctEl.textContent = '';
+    return;
+  }
+  const risk = Math.abs(entry - sl) * qty, eq = _ctrlEquity || 100000, pct = eq ? risk / eq * 100 : 0;
+  el.innerHTML = 'Planned loss if SL hits: <b style="color:' + (pct > 1 ? 'var(--red)' : 'var(--green)') + '">₹' + risk.toLocaleString('en-IN', { maximumFractionDigits: 2 }) +
+    '</b> (' + pct.toFixed(2) + '% of equity ₹' + eq.toLocaleString('en-IN') + ')' + (pct > 1 ? ' — above the 1% rule.' : ' — within the 1% rule.');
+  if (pctEl) pctEl.textContent = '(planned: ' + pct.toFixed(2) + '%)';
+}
+function ctrlChecklistGate() {
+  const boxes = document.querySelectorAll('.chk-item');
+  let n = 0; boxes.forEach(b => { if (b.checked) n++; });
+  const btn = document.getElementById('ord-place-btn');
+  const st = document.getElementById('chk-status');
+  if (st) st.textContent = n + ' of ' + boxes.length + ' checked' + (n === boxes.length ? ' — checklist complete, order unlocked.' : ' — place order unlocks at ' + boxes.length + ' of ' + boxes.length + '.');
+  if (btn) {
+    btn.disabled = n !== boxes.length;
+    btn.style.opacity = btn.disabled ? '.55' : '1';
+    btn.textContent = btn.disabled ? 'Tick checklist to place order' : 'Place paper order';
+  }
+  ctrlRiskLine();
+  return n === boxes.length;
+}
+async function ctrlRefresh() {
+  try {
+    const r = await fetch('/api/paper/portfolio');
+    const d = await r.json();
+    _ctrlPortfolio = d;
+    _ctrlEquity = +d.equity || _ctrlEquity || 100000;
+    document.getElementById('ctrl-cash').textContent = '₹' + Number(d.cash).toLocaleString('en-IN');
+    const upnlEl = document.getElementById('ctrl-upnl');
+    upnlEl.textContent = '₹' + Number(d.unrealised_pnl).toLocaleString('en-IN');
+    upnlEl.style.color = d.unrealised_pnl >= 0 ? 'var(--green)' : 'var(--red)';
+    document.getElementById('ctrl-equity').textContent = '₹' + Number(d.equity).toLocaleString('en-IN');
+    document.getElementById('ctrl-open-count').textContent = d.positions.length;
+    ctrlRenderJournal(d);
+    ctrlRiskLine();
+    const tbody = document.getElementById('ctrl-positions');
+    if (!d.positions.length) {
+      tbody.innerHTML = '<tr><td colspan="9" style="padding:10px;color:var(--soft);">No open paper positions.</td></tr>';
+    } else {
+      tbody.innerHTML = d.positions.map(p => `
+        <tr style="border-bottom:1px solid var(--line);">
+          <td style="padding:6px;font-weight:600;">${p.sym}</td>
+          <td style="padding:6px;color:${p.side==='BUY'?'var(--green)':'var(--red)'};">${p.side}</td>
+          <td style="padding:6px;">${p.qty}</td>
+          <td style="padding:6px;">₹${p.entry}</td>
+          <td style="padding:6px;" title="Mark basis: ${p.mark_basis||'unknown'} · status: ${p.mark_status||'unknown'}${p.mark_age_sec!=null?' · '+p.mark_age_sec+'s old':''}">₹${p.ltp}${p.mark_status && !['live','delayed','closed','fresh'].includes(p.mark_status) ? ' <span style="color:var(--amber-ink);font-size:10px;">'+p.mark_status+'</span>' : ''}</td>
+          <td style="padding:6px;">${p.sl ? '₹'+p.sl : '—'}</td>
+          <td style="padding:6px;">${p.target ? '₹'+p.target : '—'}${p.rr!=null ? ' <span style="color:var(--soft);font-size:10px;">('+p.rr+'R)</span>' : ''}</td>
+          <td style="padding:6px;font-weight:600;color:${p.unrealised_pnl>=0?'var(--green)':'var(--red)'};">₹${p.unrealised_pnl}</td>
+          <td style="padding:6px;"><button onclick="ctrlClosePos('${p.id}')" style="background:var(--red);color:var(--on-brand);border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Close</button></td>
+        </tr>`).join('');
+    }
+  } catch (e) { console.error(e); }
+}
+
+async function ctrlPlaceOrder() {
+  if (!ctrlChecklistGate()) {
+    const st = document.getElementById('chk-status');
+    if (st) st.scrollIntoView({ block: 'center' });
+    return;
+  }
+  const body = {
+    sym: document.getElementById('ord-sym').value,
+    side: document.getElementById('ord-side').value,
+    qty: Number(document.getElementById('ord-qty').value),
+    entry: document.getElementById('ord-entry').value ? Number(document.getElementById('ord-entry').value) : null,
+    sl: document.getElementById('ord-sl').value ? Number(document.getElementById('ord-sl').value) : null,
+    target: document.getElementById('ord-tgt').value ? Number(document.getElementById('ord-tgt').value) : null,
+  };
+  const res = await fetch('/api/paper/order', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const out = await res.json().catch(() => ({}));
+  const st = document.getElementById('chk-status');
+  if (st && !out.ok) { st.textContent = out.error || 'Order rejected.'; st.style.color = 'var(--red-text)'; return; }
+  if (st) st.style.color = '';
+  document.querySelectorAll('.chk-item').forEach(b => { b.checked = false; });
+  ctrlChecklistGate();
+  ctrlRefresh();
+}
+
+async function ctrlClosePos(id) {
+  await fetch('/api/paper/close', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id }) });
+  ctrlRefresh();
+}
+
+async function ctrlResetPortfolio() {
+  await fetch('/api/paper/reset', { method: 'POST' });
+  ctrlRefresh();
+}
+
+async function ctrlScanAgent(execute) {
+  const box = document.getElementById('ctrl-agent-box');
+  box.style.display = 'block';
+  box.innerHTML = 'Scanning live Order Block &amp; Smart Money structure...';
+  const r = await fetch(execute ? '/api/agent/execute' : '/api/agent/scan', {
+    method: execute ? 'POST' : 'GET',
+    headers: {'Content-Type':'application/json'},
+    body: execute ? JSON.stringify({ capital: 100000, risk: 1.0 }) : undefined
+  });
+  const d = await r.json();
+  if (d.error) { box.innerHTML = `<span style="color:var(--red-text);">${d.error}</span>`; return; }
+  box.innerHTML = `<b>AI Agent ${execute ? 'EXECUTED' : 'SIGNAL'}:</b> <span style="color:${d.side==='BUY'?'var(--green)':'var(--red)'};font-weight:700;">${d.side} ${d.sym}</span> · Qty: <b>${d.qty}</b> · Entry: <b>₹${d.entry}</b> · SL: <b>₹${d.sl}</b> · Target: <b>₹${d.target}</b> <div style="color:var(--soft);font-size:11px;margin-top:4px;">${d.reason}</div>`;
+  if (execute) ctrlRefresh();
+}
+
+async function ctrlLoadNews(isSearch) {
+  const box = document.getElementById('ctrl-news');
+  box.innerHTML = 'Loading news...';
+  try {
+    const q = document.getElementById('news-q').value.trim();
+    const url = isSearch && q ? `/api/news/search?q=${encodeURIComponent(q)}` : '/api/news/market';
+    const r = await fetch(url);
+    const d = await r.json();
+    const items = d.items || [];
+    if (!items.length) { box.innerHTML = '<div style="color:var(--soft);">No news found.</div>'; return; }
+    box.innerHTML = items.slice(0, 12).map(n => `
+      <a href="${n.link || '#'}" target="_blank" style="display:block;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;text-decoration:none;color:var(--muted);">
+        <div style="font-weight:600;line-height:1.35;margin-bottom:4px;">${n.title || ''}</div>
+        <div style="font-size:11px;color:var(--soft);">${n.source || ''} · ${n.age || n.published || ''}</div>
+      </a>`).join('');
+  } catch (e) { box.innerHTML = '<div style="color:var(--red-text);">Failed to load news.</div>'; }
+}
+
+let _ctrlAllSignals = [];
+
+async function ctrlLoadSuggestions() {
+  try {
+    const r = await fetch('/api/agent/suggestions?capital=100000&risk=1');
+    const d = await r.json();
+    _ctrlAllSignals = [...(d.bullish || []), ...(d.bearish || [])];
+    ctrlRenderSuggestions();
+  } catch (e) {
+    document.getElementById('ctrl-suggestions').innerHTML = '<tr><td colspan="10" style="padding:10px;color:var(--red-text);">Failed to load signals.</td></tr>';
+  }
+}
+
+function ctrlRenderSuggestions() {
+  const tbody = document.getElementById('ctrl-suggestions');
+  const q = (document.getElementById('sig-filter')?.value || '').trim().toUpperCase();
+  const sideF = document.getElementById('sig-side')?.value || 'ALL';
+  const rows = _ctrlAllSignals.filter(s => (!q || s.sym.includes(q)) && (sideF === 'ALL' || s.side === sideF));
+  if (!rows.length) { tbody.innerHTML = '<tr><td colspan="10" style="padding:10px;color:var(--soft);">Waiting for live feed...</td></tr>'; return; }
+  tbody.innerHTML = rows.map(s => `
+    <tr style="border-bottom:1px solid var(--line);">
+      <td style="padding:6px;font-weight:600;">${s.sym}</td>
+      <td style="padding:6px;color:${s.side==='BUY'?'var(--green)':'var(--red)'};font-weight:700;">${s.side==='BUY'?'BUY':'SELL'}</td>
+      <td style="padding:6px;color:${s.chg_pct>=0?'var(--green)':'var(--red)'};">${s.chg_pct}%</td>
+      <td style="padding:6px;">₹${s.entry}</td>
+      <td style="padding:6px;">₹${s.sl}</td>
+      <td style="padding:6px;">₹${s.t1}</td>
+      <td style="padding:6px;">₹${s.t2}</td>
+      <td style="padding:6px;">${s.qty}</td>
+      <td style="padding:6px;color:var(--soft);font-size:11px;max-width:280px;">${s.logic || ''}</td>
+      <td style="padding:6px;"><button onclick="ctrlQuickTrade('${s.sym}','${s.side}',${s.qty},${s.entry},${s.sl},${s.t2})" style="background:var(--forest);color:var(--on-brand);border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px;">Trade</button></td>
+    </tr>`).join('');
+}
+
+function ctrlQuickTrade(sym, side, qty, entry, sl, target) {
+  /* Load the suggestion into the manual order form — the pre-trade checklist
+     still has to be ticked before anything is logged. */
+  document.getElementById('ord-sym').value = sym;
+  document.getElementById('ord-side').value = side === 'SELL' ? 'SHORT' : side;
+  document.getElementById('ord-qty').value = qty;
+  document.getElementById('ord-entry').value = entry;
+  document.getElementById('ord-sl').value = sl;
+  document.getElementById('ord-tgt').value = target;
+  document.querySelectorAll('.chk-item').forEach(b => { b.checked = false; });
+  ctrlChecklistGate();
+  const btn = document.getElementById('ord-place-btn');
+  if (btn) btn.scrollIntoView({ block: 'center' });
+  const st = document.getElementById('chk-status');
+  if (st) st.textContent = 'Suggestion loaded into the order form — tick the pre-trade checklist, then place the paper order.';
+}
+
+let _ctrlBusy = false;
+async function ctrlLiveLoop() {
+  if (_ctrlBusy || document.hidden) return;
+  _ctrlBusy = true;
+  try {
+    await Promise.all([ctrlRefresh(), ctrlLoadSuggestions(), ctrlLoadDhan(false), bkLoadBrokers()]);
+  } finally {
+    _ctrlBusy = false;
+  }
+}
+
+function _inr(v) {
+  const n = Number(v || 0);
+  return (n < 0 ? '-₹' : '₹') + Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+}
+
+let BK_MODE = 0, BK_LIST = [], BK_PHRASE = "";
+async function bkLoadBrokers() {
+  const modeEl = document.getElementById('bk-mode'), sel = document.getElementById('bk-broker');
+  try {
+    const r = await fetch('/api/brokers'); const d = await r.json();
+    BK_MODE = d.live_mode; BK_LIST = d.brokers || []; BK_PHRASE = d.confirm_phrase || "";
+    sel.innerHTML = BK_LIST.map(b => `<option value="${b.id}">${b.name}${b.configured ? "" : " (not configured)"}</option>`).join('');
+    if (BK_MODE === 0) modeEl.textContent = "Live orders OFF — set BML_LIVE_TRADING=1 (confirm) or 2 (typed confirm) in .env, then restart the server.";
+    else if (BK_MODE === 1) modeEl.textContent = "Live mode 1 (confirm): acknowledgement checkbox required. Every order is audit-logged on the server.";
+    else modeEl.textContent = "Live mode 2 (typed confirm): type PLACE LIVE ORDER. Every order is audit-logged on the server.";
+    document.getElementById('bk-typed-wrap').style.display = BK_MODE === 2 ? 'block' : 'none';
+    document.getElementById('bk-place').disabled = BK_MODE === 0;
+    document.getElementById('bk-hint').textContent = BK_MODE === 0 ? "Disabled until BML_LIVE_TRADING is set in .env (server restart)." : "Real money. Double-check symbol, side and quantity before placing.";
+    bkBrokerChanged();
+  } catch (e) { modeEl.textContent = "Broker status unavailable — is the server running?"; }
+}
+function bkBrokerChanged() {
+  const b = BK_LIST.find(x => x.id === document.getElementById('bk-broker').value);
+  const el = document.getElementById('bk-status');
+  if (!b) { el.textContent = ""; return; }
+  el.textContent = b.configured ? `${b.name} connected (keys on server).` : `${b.name} not configured — missing: ${b.missing.join(", ")}.`;
+}
+function bkKindChanged() {
+  const k = document.getElementById('bk-kind').value;
+  document.getElementById('bk-fno-row').style.display = k === 'EQ' ? 'none' : 'grid';
+  document.getElementById('bk-strike-wrap').style.display = k === 'OPT' ? 'block' : 'none';
+  document.getElementById('bk-opt-wrap').style.display = k === 'OPT' ? 'block' : 'none';
+}
+function bkTypeChanged() {
+  const t = document.getElementById('bk-type').value;
+  document.getElementById('bk-price-wrap').style.display = (t === 'LIMIT' || t === 'SL') ? 'block' : 'none';
+  document.getElementById('bk-trigger-wrap').style.display = (t === 'SL' || t === 'SLM') ? 'block' : 'none';
+}
+async function bkConnect(kind) {
+  const out = document.getElementById('bk-result');
+  try {
+    if (kind === 'angel') {
+      const r = await fetch('/api/brokers/angel/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const d = await r.json();
+      out.textContent = d.ok ? "Angel One logged in (JWT stored server-side)." : ("Angel login failed: " + (d.error || r.status));
+    } else {
+      const r = await fetch('/api/brokers/' + kind + '/login-url'); const d = await r.json();
+      if (!d.url) { out.textContent = "Login unavailable: " + (d.error || r.status); return; }
+      window.open(d.url, '_blank');
+      out.textContent = "Broker login opened in a new tab — approve there, then refresh this page. Token is stored server-side only.";
+    }
+  } catch (e) { out.textContent = "Connect failed: " + e.message; }
+  bkLoadBrokers();
+}
+async function bkPlace() {
+  const out = document.getElementById('bk-result');
+  if (!document.getElementById('bk-ack').checked) { out.textContent = "Tick the acknowledgement first — this places a real order."; return; }
+  const kind = document.getElementById('bk-kind').value;
+  const payload = {
+    broker: document.getElementById('bk-broker').value,
+    symbol: document.getElementById('bk-symbol').value.trim(),
+    kind, exchange: document.getElementById('bk-exchange').value,
+    side: document.getElementById('bk-side').value,
+    quantity: Number(document.getElementById('bk-qty').value),
+    product: document.getElementById('bk-product').value,
+    order_type: document.getElementById('bk-type').value,
+    price: Number(document.getElementById('bk-price').value || 0),
+    trigger_price: Number(document.getElementById('bk-trigger').value || 0),
+    expiry: document.getElementById('bk-expiry').value || undefined,
+    strike: Number(document.getElementById('bk-strike').value || 0),
+    option_type: document.getElementById('bk-opttype').value,
+    confirm: document.getElementById('bk-confirm').value,
+  };
+  if (kind === 'EQ') { delete payload.expiry; delete payload.strike; delete payload.option_type; }
+  const btn = document.getElementById('bk-place');
+  btn.disabled = true; out.textContent = "Placing order…";
+  try {
+    const r = await fetch('/api/brokers/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const d = await r.json();
+    out.textContent = d.ok ? `Placed on ${d.broker}: order ${d.order_id || "(id in broker app)"} · ${d.status} · ${d.symbol} × ${d.quantity}` : ("Error: " + (d.error || ("HTTP " + r.status)));
+    if (d.ok) { ctrlLoadDhan(true); document.getElementById('bk-ack').checked = false; document.getElementById('bk-confirm').value = ""; }
+  } catch (e) { out.textContent = "Request failed: " + e.message; }
+  btn.disabled = false;
+}
+async function ctrlLoadDhan(force) {
+  const status = document.getElementById('dhan-book-status');
+  try {
+    const r = await fetch('/api/dhan/account' + (force ? '?refresh=1' : ''));
+    const d = await r.json();
+    if (!d.connected) {
+      status.textContent = d.auth_error
+        ? 'Dhan needs re-authentication (401) · refresh DHAN_ACCESS_TOKEN in .env'
+        : 'Dhan not connected · ' + (d.error || (d.errors && Object.values(d.errors)[0]) || 'token missing');
+      ['dhan-cash', 'dhan-real', 'dhan-unreal', 'dhan-open'].forEach(id => document.getElementById(id).textContent = '–');
+      document.getElementById('dhan-positions').innerHTML = '<tr><td colspan="7" style="padding:10px;color:var(--amber-ink);">Dhan account unavailable. Refresh the access token in .env.</td></tr>';
+      document.getElementById('dhan-orders').innerHTML = '<tr><td colspan="6" style="padding:10px;color:var(--soft);">No order data.</td></tr>';
+      return;
+    }
+    const f = d.funds || {}, s = d.summary || {};
+    status.textContent = 'Client ' + (d.client_id || '—') + ' · updated ' + new Date((d.as_of || 0) * 1000).toLocaleTimeString('en-IN', { hour12: false }) + ' IST · read-only snapshot';
+    document.getElementById('dhan-cash').textContent = _inr(f.available);
+    const real = document.getElementById('dhan-real');
+    real.textContent = _inr(s.realised); real.style.color = (s.realised || 0) >= 0 ? 'var(--green)' : 'var(--red)';
+    const un = document.getElementById('dhan-unreal');
+    un.textContent = _inr(s.unrealised); un.style.color = (s.unrealised || 0) >= 0 ? 'var(--green)' : 'var(--red)';
+    document.getElementById('dhan-open').textContent = s.open_positions || 0;
+
+    const pos = d.positions || [];
+    document.getElementById('dhan-positions').innerHTML = pos.length ? pos.map(p => `
+      <tr style="border-bottom:1px solid var(--line);">
+        <td style="padding:6px;font-weight:600;color:var(--ink);">${p.symbol || '—'}</td>
+        <td style="padding:6px;">${p.product || '—'}</td>
+        <td style="padding:6px;">${p.qty}</td>
+        <td style="padding:6px;">${p.buy_avg ? _inr(p.buy_avg) : '—'}</td>
+        <td style="padding:6px;">${p.ltp ? _inr(p.ltp) : '—'}</td>
+        <td style="padding:6px;color:${p.unrealised >= 0 ? 'var(--green)' : 'var(--red)'};">${_inr(p.unrealised)}</td>
+        <td style="padding:6px;">${_inr(p.realised)}</td>
+      </tr>`).join('') : '<tr><td colspan="7" style="padding:10px;color:var(--soft);">No open positions.</td></tr>';
+
+    const ord = d.orders || [];
+    document.getElementById('dhan-orders').innerHTML = ord.length ? ord.map(o => `
+      <tr style="border-bottom:1px solid var(--line);">
+        <td style="padding:6px;">${String(o.time || '').replace('T', ' ').slice(0, 16) || '—'}</td>
+        <td style="padding:6px;font-weight:600;color:var(--ink);">${o.symbol || '—'}</td>
+        <td style="padding:6px;color:${o.side === 'BUY' ? 'var(--green)' : 'var(--red)'};">${o.side || '—'}</td>
+        <td style="padding:6px;">${o.qty} / ${o.filled}</td>
+        <td style="padding:6px;">${o.avg ? _inr(o.avg) : (o.price ? _inr(o.price) : 'MKT')}</td>
+        <td style="padding:6px;">${o.status || '—'}</td>
+      </tr>`).join('') : '<tr><td colspan="6" style="padding:10px;color:var(--soft);">No orders today.</td></tr>';
+  } catch (e) {
+    status.textContent = 'Dhan feed error: ' + e.message;
+  }
+}
+
+document.querySelectorAll('.chk-item').forEach(b => b.addEventListener('change', ctrlChecklistGate));
+['ord-entry', 'ord-sl', 'ord-qty'].forEach(id => document.getElementById(id).addEventListener('input', ctrlRiskLine));
+ctrlChecklistGate();
+
+ctrlLoadNews(false);
+ctrlLiveLoop();
+setInterval(ctrlLiveLoop, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ctrlLiveLoop(); });
+</script>
+<script src="/motion.js?v=1"></script>
+</body>
+</html>

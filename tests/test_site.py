@@ -268,8 +268,8 @@ class SitePageTests(unittest.TestCase):
         # landing deep-link handling
         self.assertIn('get("sector")', text)
         self.assertIn('id="sector-param-note"', text)
-        # index.html is the same terminal page, never a drifting copy
-        self.assertEqual((self.WEB / "index.html").read_text(), text)
+        # index.html is the canonical homepage (matching landing.html), distinct from terminal.html
+        self.assertEqual((self.WEB / "index.html").read_text(), (self.WEB / "landing.html").read_text())
 
     def test_control_journal_stats_export_and_pretrade_checklist(self):
         text = (self.WEB / "control.html").read_text()
@@ -461,7 +461,7 @@ class ToolPageTests(unittest.TestCase):
         # the status header/disclaimer live outside the reorderable main area
         self.assertIn('id="market-state"', text)
         self.assertIn("Educational software · not investment advice", text)
-        self.assertEqual((self.WEB / "index.html").read_text(), text)
+        self.assertEqual((self.WEB / "index.html").read_text(), (self.WEB / "landing.html").read_text())
 
     def test_roadmap_api_routes_are_registered(self):
         app = (Path(__file__).resolve().parent.parent / "app.py").read_text()

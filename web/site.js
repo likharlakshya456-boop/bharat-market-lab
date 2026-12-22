@@ -90,7 +90,7 @@
               '<li><a href="/tour.html#data">Data sources</a></li>' +
             "</ul></div>" +
           "</div>" +
-          '<div class="base"><span>© <span id="site-year">2026</span> Bharat Market Lab · Indian Market Live</span><span>Paper-first · MANUAL_ONLY by default · optional broker API off</span></div>' +
+          '<div class="base"><span>© <span id="site-year">2026</span> Bharat Market Lab · India-first market research</span><span>Paper-first · MANUAL_ONLY by default · optional broker API off</span></div>' +
         "</div>" +
       "</footer>"
     ));

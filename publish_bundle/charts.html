@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Multi-Chart Cockpit: 2-up and 4-up live split-chart workspace for Indian indices and F&O stocks with EMA 9/20/50/200, CPR, Supertrend, RSI(14), and saved S/R drawings.">
+<link rel="canonical" href="https://bharat-market-lab.pages.dev/charts">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Multi-Chart Cockpit · Bharat Market Lab">
+<meta property="og:description" content="2-up and 4-up live split-chart workspace for Indian indices and F&O stocks with EMA 9/20/50/200, CPR, Supertrend, and RSI(14).">
+<meta property="og:url" content="https://bharat-market-lab.pages.dev/charts">
+<link rel="icon" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0B4D38">
+<title>Multi-Chart Cockpit · Bharat Market Lab</title>
+<link rel="stylesheet" href="/palette.css?v=1">
+<script src="/theme.js?v=1"></script>
+<link rel="stylesheet" href="/site.css">
+<style>
+  body{background:var(--bg);color:var(--ink)}
+  .mc-wrap{max-width:1460px;margin:0 auto;padding:16px 18px 28px}
+  .mc-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .mc-title{margin:0;font:800 20px/1.15 var(--sans,Inter,sans-serif);letter-spacing:-.4px;color:var(--ink)}
+  .mc-sub{font-size:12px;color:var(--soft);margin-top:3px}
+  .mc-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .mc-btn{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font:700 11.5px var(--mono,"JetBrains Mono",monospace);cursor:pointer;transition:all 150ms ease}
+  .mc-btn:hover{border-color:var(--forest)}
+  .mc-btn.on{background:var(--forest);color:#FFFEFA;border-color:var(--forest)}
+  .mc-grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mc-grid.layout-1{grid-template-columns:1fr}
+  .mc-grid.layout-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mc-grid.layout-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media(max-width:960px){.mc-grid,.mc-grid.layout-2,.mc-grid.layout-4{grid-template-columns:1fr}}
+  .mc-pane{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px;box-shadow:0 1px 3px rgba(8,37,26,.05);display:flex;flex-direction:column;gap:8px}
+  .mc-pane-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .mc-sym-grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .mc-sym-in{width:116px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:700 12.5px var(--mono,"JetBrains Mono",monospace);text-transform:uppercase}
+  .mc-tf-sel{padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:600 11.5px var(--mono,"JetBrains Mono",monospace)}
+  .mc-px{font:800 14px var(--mono,"JetBrains Mono",monospace);font-variant-numeric:tabular-nums;color:var(--ink)}
+  .mc-chg{font:700 11.5px var(--mono,"JetBrains Mono",monospace)}
+  .mc-chg.up{color:var(--green)}.mc-chg.dn{color:var(--red)}
+  .mc-live-pill{font:700 10px var(--mono,"JetBrains Mono",monospace);padding:2px 7px;border-radius:999px;background:var(--bg-2);color:var(--soft);border:1px solid var(--line)}
+  .mc-live-pill.live{background:var(--green-100);color:var(--green-ink);border-color:var(--green-200)}
+  .mc-canvas{width:100%;height:320px;border-radius:8px;overflow:hidden;border:1px solid var(--line2);background:#FFFEFA}
+  .mc-grid.layout-1 .mc-canvas{height:470px}
+  .mc-rsi-box{display:none;background:var(--bg);border:1px solid var(--line2);border-radius:7px;padding:4px 6px}
+  .mc-rsi-box.on{display:block}
+  .mc-rsi-lbl{font:700 10px var(--mono,"JetBrains Mono",monospace);color:var(--soft);margin-bottom:2px}
+  .mc-rsi-svg{width:100%;height:58px;display:block}
+  .mc-draw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--line2);font-size:11px}
+  .mc-draw input{padding:4px 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:600 11px var(--mono,"JetBrains Mono",monospace)}
+  .mc-draw-lvl{width:84px}.mc-draw-lbl{width:80px}.mc-note-in{flex:1;min-width:140px;font-family:var(--sans,Inter,sans-serif)!important}
+  .mc-chips{display:flex;gap:5px;flex-wrap:wrap}
+  .mc-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:var(--amber-100);border:1px solid var(--amber-200);color:var(--amber-ink);font:700 10.5px var(--mono,"JetBrains Mono",monospace)}
+  .mc-chip button{border:0;background:none;color:inherit;cursor:pointer;font-weight:800;padding:0 2px}
+  .mc-foot{font-size:11px;color:var(--soft);margin-top:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body data-page="charts">
+<a href="#main-content" class="skip-link">Skip to content</a>
+<div id="site-header"></div>
+<main class="mc-wrap" id="main-content">
+  <div class="mc-top">
+    <div>
+      <h1 class="mc-title">Multi-Chart Cockpit</h1>
+      <div class="mc-sub">Live calibrated split charts · 500ms tick updates · EMA 9/20/50/200, CPR, Supertrend, RSI(14) &amp; saved S/R levels</div>
+    </div>
+    <div class="mc-bar" role="toolbar" aria-label="Chart layout and indicators">
+      <button type="button" class="mc-btn" data-layout="1">1-Up</button>
+      <button type="button" class="mc-btn" data-layout="2">2-Up</button>
+      <button type="button" class="mc-btn on" data-layout="4">4-Up</button>
+      <span style="width:1px;height:20px;background:var(--line);margin:0 2px"></span>
+      <button type="button" class="mc-btn on" data-ind="ema9">EMA 9</button>
+      <button type="button" class="mc-btn on" data-ind="ema20">EMA 20</button>
+      <button type="button" class="mc-btn" data-ind="ema50">EMA 50</button>
+      <button type="button" class="mc-btn" data-ind="ema200">EMA 200</button>
+      <button type="button" class="mc-btn" data-ind="cpr">CPR</button>
+      <button type="button" class="mc-btn" data-ind="supertrend">Supertrend</button>
+      <button type="button" class="mc-btn" data-ind="rsi">RSI(14)</button>
+    </div>
+  </div>
+
+  <section class="mc-grid layout-4" id="mc-grid" aria-label="Live chart panes"></section>
+
+  <div class="mc-foot">
+    <span>Drawings &amp; notes save locally in your browser per symbol. Press <b>⌘K / Ctrl+K</b> to jump anywhere.</span>
+    <span>Educational research tool · live calibrated quotes from NSE / Upstox / Dhan when market is open.</span>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script src="/site.js"></script>
+<script src="/vendor/lightweight-charts.standalone.production.js"></script>
+<script src="/indicators.js"></script>
+<script src="/charts.js"></script>
+<script src="/cmdk.js?v=1"></script>
+<script src="/motion.js?v=1"></script>
+</body>
+</html>

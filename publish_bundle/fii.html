@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="light">
+<meta name="description" content="FII / DII Institutional Flow Desk: daily NSE cash net buy/sell, rolling 10-day institutional trend, and participant-wise F&O open interest positioning.">
+<link rel="canonical" href="https://bharat-market-lab.pages.dev/fii">
+<meta property="og:type" content="website">
+<meta property="og:title" content="FII / DII Institutional Flow Desk · Bharat Market Lab">
+<meta property="og:description" content="Daily NSE cash net buy/sell, rolling institutional flow trend, and participant-wise F&O open interest positioning.">
+<meta property="og:url" content="https://bharat-market-lab.pages.dev/fii">
+<link rel="icon" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0B4D38">
+<title>FII / DII Institutional Flow Desk · Bharat Market Lab</title>
+<link rel="stylesheet" href="/palette.css?v=1">
+<script src="/theme.js?v=1"></script>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/tools.css">
+<style>
+  .fii-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+  .fii-kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .fii-k{font:700 10.5px var(--mono,"JetBrains Mono",monospace);letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+  .fii-v{font:800 22px/1.15 var(--mono,"JetBrains Mono",monospace);margin-top:6px;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .fii-v.up{color:var(--green)}.fii-v.dn{color:var(--red)}
+  .fii-sub{font-size:11.5px;color:var(--soft);margin-top:4px}
+  .fii-chart-svg{width:100%;height:210px;display:block;background:var(--bg);border:1px solid var(--line2);border-radius:10px}
+  .fii-tbl{width:100%;border-collapse:collapse;font:600 12.5px var(--mono,"JetBrains Mono",monospace);font-variant-numeric:tabular-nums}
+  .fii-tbl th{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);font:700 10.5px var(--sans,Inter,sans-serif);text-transform:uppercase;color:var(--soft)}
+  .fii-tbl th:first-child,.fii-tbl td:first-child{text-align:left}
+  .fii-tbl td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line2)}
+  .fii-bar-track{height:10px;border-radius:999px;background:var(--red-100);overflow:hidden;border:1px solid var(--line);margin-top:8px}
+  .fii-bar-fill{height:100%;background:var(--green);transition:width 240ms ease}
+</style>
+</head>
+<body data-page="tools">
+<a href="#main-content" class="skip-link">Skip to content</a>
+<div id="site-header"></div>
+<main class="tool-wrap" id="main-content">
+  <header class="tool-head">
+    <div>
+      <p class="tool-kicker">Institutional flow · NSE Cash &amp; F&amp;O</p>
+      <h1>FII / DII <em>Flow Desk.</em></h1>
+      <p class="tool-lede">Daily provisional NSE Cash FII &amp; DII net buy/sell (₹ Cr), rolling multi-day institutional flow trend, and participant-wise F&amp;O open interest positioning. Never fabricated when NSE is unavailable.</p>
+    </div>
+    <div class="tool-actions">
+      <button class="tbtn primary" id="fii-refresh" type="button">Refresh from NSE</button>
+    </div>
+  </header>
+
+  <div class="tool-banner" id="fii-banner" role="status" aria-live="polite">Loading institutional flows…</div>
+
+  <section class="fii-kpis" aria-label="Latest institutional flow KPIs">
+    <div class="fii-kpi">
+      <div class="fii-k">FII / FPI Cash Net</div>
+      <div class="fii-v" id="fii-net">—</div>
+      <div class="fii-sub" id="fii-bs">Buy / Sell waiting…</div>
+    </div>
+    <div class="fii-kpi">
+      <div class="fii-k">DII Cash Net</div>
+      <div class="fii-v" id="dii-net">—</div>
+      <div class="fii-sub" id="dii-bs">Buy / Sell waiting…</div>
+    </div>
+    <div class="fii-kpi">
+      <div class="fii-k">Rolling FII Net</div>
+      <div class="fii-v" id="fii-roll">—</div>
+      <div class="fii-sub" id="fii-roll-sub">Accumulated NSE sessions</div>
+    </div>
+    <div class="fii-kpi">
+      <div class="fii-k">FII Index Fut Long %</div>
+      <div class="fii-v" id="fii-long-pct">—</div>
+      <div class="fii-bar-track"><div class="fii-bar-fill" id="fii-long-bar" style="width:0%"></div></div>
+      <div class="fii-sub" id="fii-long-sub">Participant-wise F&amp;O OI</div>
+    </div>
+  </section>
+
+  <section class="tool-grid two">
+    <div class="tool-card">
+      <h2>Rolling Net Flow (₹ Cr)</h2>
+      <p class="sub">FII (forest green / crimson) vs DII (gold) daily net cash flows across recorded NSE sessions.</p>
+      <svg class="fii-chart-svg" id="fii-chart" viewBox="0 0 540 210" role="img" aria-label="FII vs DII rolling net flow bar chart"></svg>
+    </div>
+    <div class="tool-card">
+      <h2>Daily Cash Ledger (₹ Cr)</h2>
+      <p class="sub">Every trading day fetched from NSE's public provisional FII/DII report.</p>
+      <div style="overflow-x:auto">
+        <table class="fii-tbl">
+          <thead><tr><th>Date</th><th>FII Net</th><th>DII Net</th><th>Combined</th></tr></thead>
+          <tbody id="fii-hist-body"><tr><td colspan="4" style="text-align:center;color:var(--soft)">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="tool-card" style="margin-top:16px">
+    <h2>Participant-Wise F&amp;O Open Interest</h2>
+    <p class="sub" id="fii-fao-sub">End-of-day Index Futures &amp; Index Options net contracts by participant (FII, DII, Client, Pro).</p>
+    <div style="overflow-x:auto">
+      <table class="fii-tbl">
+        <thead><tr><th>Participant</th><th>Idx Fut Long</th><th>Idx Fut Short</th><th>Idx Fut Net</th><th>Long %</th><th>Idx Call Net</th><th>Idx Put Net</th></tr></thead>
+        <tbody id="fii-fao-body"><tr><td colspan="7" style="text-align:center;color:var(--soft)">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="tool-note" style="margin-top:16px"><b>Data integrity:</b> Provisional NSE cash figures update after market close (~18:30–20:00 IST). Educational research only, not investment advice.</p>
+</main>
+<div id="site-footer"></div>
+<script src="/site.js"></script>
+<script src="/fii.js"></script>
+<script src="/cmdk.js?v=1"></script>
+<script src="/motion.js?v=1"></script>
+</body>
+</html>

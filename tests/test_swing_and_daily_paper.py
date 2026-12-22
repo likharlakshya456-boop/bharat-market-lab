@@ -152,7 +152,8 @@ class TestFnoOnlyAndFullCapital(unittest.TestCase):
         ]
         with patch.object(P.F, "snapshot", return_value=fake_snap), \
              patch("engines.intelligence.extract_bull_bear",
-                   return_value=(fake_bull, [], {"bullish": 10, "bearish": 2})):
+                   return_value=(fake_bull, [], {"bullish": 10, "bearish": 2})), \
+             patch("engines.learning.M.now_ist", return_value=datetime(2026, 12, 22, 11, 0)):
             rec = P.run_agent_scan(capital=1000000.0, auto_execute=False, full_capital=True)
         self.assertEqual(rec["sym"], "RELIANCE")
         self.assertEqual(rec["qty"], 400)  # 400 * 2500 = 10,00,000 (100% capital)

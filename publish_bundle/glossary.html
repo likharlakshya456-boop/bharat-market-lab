@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Plain-language glossary for Bharat Market Lab: PCR, max pain, IV, OI, ORB, VWAP, FVG, BOS/CHoCH, breadth, freshness labels, global impact and session vocabulary.">
+<link rel="canonical" href="https://bharat-market-lab.pages.dev/glossary">
+<link rel="icon" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0B4D38">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bharat Market Lab">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Glossary & Explainers · Bharat Market Lab">
+<meta property="og:description" content="Plain-language glossary for Bharat Market Lab: PCR, max pain, IV, OI, ORB, VWAP, FVG, BOS/CHoCH, breadth, freshness labels, global impact and session vocabulary.">
+<meta property="og:url" content="https://bharat-market-lab.pages.dev/glossary">
+<meta property="og:image" content="/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Glossary & Explainers · Bharat Market Lab">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Glossary & Explainers · Bharat Market Lab">
+<meta name="twitter:description" content="Plain-language glossary for Bharat Market Lab: PCR, max pain, IV, OI, ORB, VWAP, FVG, BOS/CHoCH, breadth, freshness labels, global impact and session vocabulary.">
+<meta name="twitter:image" content="/og-1200x630.png">
+
+<title>Glossary & Explainers · Bharat Market Lab</title>
+<link rel="stylesheet" href="/palette.css?v=1">
+<script src="/theme.js?v=1"></script>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/tools.css">
+</head>
+<body data-page="tools">
+  <a href="#main-content" class="skip-link">Skip to content</a>
+<div id="site-header"></div>
+<main class="tool-wrap" id="main">
+  <header class="tool-head">
+    <div>
+      <p class="tool-kicker">Glossary · exact scope, no hand-waving</p>
+      <h1>The words, <em>defined honestly.</em></h1>
+      <p class="tool-lede">Every explainer below says what the app actually calculates, from which inputs, over which scope, and what it refuses to claim. A calculated value is labelled calculated; an official value is labelled official. Nothing here is a recommendation.</p>
+    </div>
+  </header>
+
+  <nav class="tool-nav" aria-label="Market tools">
+    <a href="/tools.html">All tools</a>
+    <a href="/calendar.html">Calendar</a>
+    <a href="/watchlists.html">Watchlists</a>
+    <a href="/replay.html">Replay</a>
+    <a href="/journal.html">Journal</a>
+    <a href="/glossary.html" aria-current="page">Glossary</a>
+    <a href="/providers.html">Provider compare</a>
+    <a href="/terminal.html">Terminal →</a>
+  </nav>
+
+  <div class="tool-banner ok" role="note"><span>Always-visible definitions. No hover-only help, no tooltip dependency, no hidden formula.</span><span class="mono">PAPER · RESEARCH</span></div>
+
+  <nav class="tool-card" aria-label="Glossary contents" style="margin-bottom:16px">
+    <h2>Contents</h2>
+    <div class="tchips" style="margin-top:8px">
+      <a class="chip" href="#pcr">PCR</a><a class="chip" href="#max-pain">Max pain</a>
+      <a class="chip" href="#iv">IV</a><a class="chip" href="#oi">OI</a>
+      <a class="chip" href="#orb">ORB</a><a class="chip" href="#vwap">VWAP</a>
+      <a class="chip" href="#fvg">FVG</a><a class="chip" href="#structure">BOS / CHoCH</a>
+      <a class="chip" href="#breadth">Breadth</a><a class="chip" href="#freshness">Freshness words</a>
+      <a class="chip" href="#global-impact">Global impact</a><a class="chip" href="#sessions">Sessions</a>
+      <a class="chip" href="#journal">Journal fields</a>
+    </div>
+  </nav>
+
+  <article class="tool-card" id="pcr" style="margin-bottom:14px">
+    <h2>Put–call ratio (PCR)</h2>
+    <p class="sub">A positioning ratio from open interest, not a directional promise.</p>
+    <dl class="kv">
+      <dt>Formula</dt><dd class="mono">PCR = total put OI ÷ total call OI</dd>
+      <dt>Inputs</dt><dd>Provider option-chain open interest. If Upstox exposes full-chain totals, those are used (<b>provider_full_chain</b>); otherwise the sum of the returned strike-map rows (<b>sum_of_strike_map_rows</b>). The basis is always shown.</dd>
+      <dt>Undefined</dt><dd>If call OI is zero, PCR is <b>null</b> — never shown as 0.0. A separate “returned window” PCR uses only the displayed ±strikes and is labelled <b>returned_strikes_only</b>.</dd>
+      <dt>Scope</dt><dd>One underlying, one expiry, one provider snapshot. PCR on one expiry is not comparable with another expiry.</dd>
+      <dt>Official?</dt><dd><b>Calculated</b> by this app from provider OI. It is not an NSE-published index.</dd>
+      <dt>Limits</dt><dd>OI can include hedges and spreads. A high PCR is not automatically bullish. If the snapshot is stale, invalid or missing, the interpretation is withheld.</dd>
+      <dt>Where</dt><dd><a href="/option.html">Option Lab</a> · terminal option panel</dd>
+    </dl>
+  </article>
+
+  <article class="tool-card" id="max-pain" style="margin-bottom:14px">
+    <h2>Max pain</h2>
+    <p class="sub">The strike where the total notional pain of expiring open interest is smallest.</p>
+    <dl class="kv">
+      <dt>Formula</dt><dd class="mono">pain(K) = Σ call OI × max(0, K − strike) + put OI × max(0, strike − K)</dd>
+      <dt>Result</dt><dd>The strike with the minimum pain across every strike in scope. If no strike has OI, the result is <b>null</b>.</dd>
+      <dt>Scope</dt><dd><b>provider_strike_map</b> uses every strike the provider returned. <b>returned_strikes_only</b> uses the displayed ±N window. The two can differ; the scope is shown with the number.</dd>
+      <dt>Official?</dt><dd><b>Calculated</b> from provider OI. Not an exchange-published level.</dd>
+      <dt>Limits</dt><dd>It is a static OI heuristic, not a forecast or an expiry-day guarantee. Missing OI is not filled with zero silently; rows without OI do not create a level.</dd>
+    </dl>
+  </article>
+
+  <article class="tool-card" id="iv" style="margin-bottom:14px">
+    <h2>Implied volatility (IV)</h2>
+    <p class="sub">The provider's annualised volatility input, kept as supplied unless it is impossible.</p>
+    <dl class="kv">
+      <dt>Input</dt><dd>Upstox option analytics IV, in percent. The app does not compute its own IV or interpolate a missing one.</dd>
+      <dt>Invalid</dt><dd>Missing IV, or IV outside <span class="mono">0.01–500%</span>, is flagged <b>invalid</b>. A premium below intrinsic value by more than <span class="mono">₹0.01</span> is flagged <b>below intrinsic</b>. Neither value is repaired, smoothed or replaced.</dd>
+      <dt>Scope</dt><dd>One option side, strike and expiry. IV across different expiries or strikes is not like-for-like.</dd>
+      <dt>Official?</dt><dd>Provider-supplied, not calculated here. <b>India VIX</b> is a separate provider index and is not the IV of a specific option.</dd>
+      <dt>Limits</dt><dd>Illiquid strikes can print implausible IV. The quality flags are part of the reading; a chain with many invalid rows should not be used for a confident conclusion.</dd>
+    </dl>
+  </article>
+
+  <article class="tool-card" id="oi" style="margin-bottom:14px">
+    <h2>Open interest (OI) and change in OI</h2>
+    <p class="sub">Contracts still open at the provider snapshot, not volume traded today.</p>
+    <dl class="kv">
+      <dt>Inputs</dt><dd>Provider OI per strike and side. <span class="mono">ΔOI = current OI − previous OI</span>, where previous OI comes from the same provider row.</dd>
+      <dt>Scope</dt><dd>One underlying, expiry, strike and side. Call and put OI are never added together as if they were the same position.</dd>
+      <dt>Official?</dt><dd>Provider field. The app's support/resistance and PCR are <b>calculated</b> from it.</dd>
+      <dt>Limits</dt><dd>OI is end-of-snapshot state and can be delayed. A negative ΔOI is a reduction in open contracts, not necessarily a bearish signal.</dd>
+    </dl>
+  </article>
+
+  <article class="tool-card" id="orb" style="margin-bottom:14px">
+    <h2>Opening range breakout (ORB)</h2>
+    <p class="sub">A breakout above or below the high/low of the first minutes of the session.</p>
+    <dl class="kv">
+      <dt>Inputs</dt><dd>Intraday bars in IST. This app's opening-range helper uses the first <b>15 minutes</b> (09:15–09:30) for its 15m ORB; the 30m variant uses the first 30 minutes. The range is the high and low of those bars.</dd>
+      <dt>Trigger</dt><dd>A close above the opening-range high (long) or below the low (short). A wick through the level alone is not a close-based breakout.</dd>
+      <dt>Scope</dt><dd>One symbol and timeframe. An index ORB and a stock ORB are different instruments and are not compared directly.</dd>
+      <dt>Official?</dt><dd><b>Calculated</b> from bars. The Intraday page currently lists ORB as <b>FILTERED</b>, not as a primary executable signal.</dd>
+      <dt>Limits</dt><dd>Opening ranges are sensitive to the first prints and gaps. No breakout is a guarantee of continuation, and no ORB order is placed by this software.</dd>
+    </dl>
+  </article>
+
+  <article class="tool-card" id="vwap" style="margin-bottom:14px">
+    <h2>Volume-weighted average price (VWAP)</h2>
+    <p class="sub">The average price paid, weighted by volume, reset at the start of each IST day.</p>
+    <dl class="kv">
+      <dt>Formula</dt><dd class="mono">typical price = (high + low + close) ÷ 3</dd><dd class="mono">VWAP = Σ(typical price × volume) ÷ Σ(volume)</dd>
+      <dt>Inputs</dt><dd>Intraday high, low, close and volume from the cached bar feed. The cumulative sum resets per IST trading day.</dd>
+      <dt>Unavailable</dt><dd>If volume is missing or zero (for example an index feed with no volume), VWAP is <b>null</b> — not a price-only average pretending to be VWAP.</dd>
+      <dt>Scope</dt><dd>One instrument and session. VWAP from yesterday is not today's VWAP.</dd>
+      <dt>Official?</dt><dd><b>Calculated</b> by the app from bars. It is not an exchange official settlement price.</dd>
+      <dt>Limits</dt><dd>Different bar intervals produce different cumulative VWAP paths. A VWAP line is context, not a buy/sell instruction.</dd>
+    </dl>
+  </article>
+
+  <article class="tool-card" id="fvg" style="margin-bottom:14px">
+    <h2>Fair value gap (FVG)</h2>
+    <p class="sub">A three-candle imbalance where price left a gap between candle 1 and candle 3.</p>
+    <dl class="kv">
+      <dt>Bullish</dt><dd class="mono">candle 3 low &gt; candle 1 high</dd>
+      <dt>Bearish</dt><dd class="mono">candle 3 high &lt; candle 1 low</dd>
+      <dt>Tracking</dt><dd>Each gap is tracked until price trades back into it (<b>touched</b>) or through it (<b>filled</b>). The app reports nearest unfilled gaps, direction, bounds and distance from the last price.</dd>
+      <dt>Scope</dt><dd>Bars of one timeframe and one symbol. A 5m FVG is not the same object as a daily FVG.</dd>
+      <dt>Official?</dt><dd><b>Calculated</b> from OHLC bars. Smart-money vocabulary, not an exchange publication.</dd>
+      <dt>Limits</dt><dd>Gaps can be noise on thin data. The app does not treat an FVG as an automatic entry, and missing candles are never fabricated to create one.</dd>
+    </dl>
+  </article>
+
+  <article class="tool-card" id="structure" style="margin-bottom:14px">
+    <h2>Break of structure (BOS) and change of character (CHoCH)</h2>
+    <p class="sub">Close-based breaks of the last confirmed swing, classified against the running trend.</p>
+    <dl class="kv">
+      <dt>BOS</dt><dd>A close beyond the last confirmed swing <b>in the direction of the running trend</b> — continuation.</dd>
+      <dt>CHoCH</dt><dd>A close beyond the last confirmed swing <b>against the running trend</b> — the first evidence of a character change.</dd>
+      <dt>Inputs</dt><dd>Confirmed swing highs/lows and closing prices. A wick beyond a level without a close beyond it is not counted.</dd>
+      <dt>Scope</dt><dd>One instrument and timeframe. The trend state starts neutral; the first break is a CHoCH until a trend exists.</dd>
+      <dt>Official?</dt><dd><b>Calculated</b> by the app's structure module. Not an exchange or broker signal.</dd>
+      <dt>Limits</dt><dd>Swing confirmation is lagging by design. A BOS/CHoCH is descriptive context, not a recommendation, and the app never places an order from it.</dd>
+    </dl>
+  </article>
+
+  <article class="tool-card" id="breadth" style="margin-bottom:14px">
+    <h2>Breadth</h2>
+    <p class="sub">The equal-weighted move of priced constituents — explicitly not an official sector index.</p>
+    <dl class="kv">
+      <dt>Formula</dt><dd class="mono">sector move = mean(change % of priced constituents)</dd>
+      <dt>Counts</dt><dd><b>Advancers</b> = constituents with change &gt; 0; <b>decliners</b> = change &lt; 0; <b>unchanged</b> = exactly 0. Unpriced constituents are excluded from the mean and the denominator, and counted separately as <b>n_unpriced</b>.</dd>
+      <dt>Scope</dt><dd>The classified F&amp;O universe in this feed, grouped by the app's sector map. A sector with no priced constituent is left blank, never drawn as 0.00%.</dd>
+      <dt>Official?</dt><dd><b>Calculated breadth</b> — <span class="mono">basis: constituent_average</span>, <span class="mono">official: false</span>. It is not the NSE sector index level.</dd>
+      <dt>Limits</dt><dd>Equal weighting differs from market-cap weighting. A breadth tile tells you how the constituents moved, not what an official index closed at.</dd>
+    </dl>
+  </article>
+
+  <article class="tool-card" id="freshness" style="margin-bottom:14px">
+    <h2>Fresh, delayed, stale, closed, unavailable, invalid, unverified</h2>
+    <p class="sub">One vocabulary for every quote. The word is the truth; colour is only a second cue.</p>
+    <dl class="kv">
+      <dt>fresh</dt><dd>Within the source/session freshness window. Open-session defaults: 60s general, 30s Upstox, 120s Yahoo, 180s NSE; per-source overrides are documented in <span class="mono">sm/quote_contract.py</span>.</dd>
+      <dt>delayed</dt><dd>Older than fresh but still within the delayed window (open default 300s; Upstox 180s, Yahoo 600s, NSE 900s). Usable for some derived reads, but always disclosed.</dd>
+      <dt>stale</dt><dd>Older than the delayed window. It is not current; derived interpretations should be withheld or qualified.</dd>
+      <dt>closed</dt><dd>An official close or last trade from a closed session. <span class="mono">is_live=false</span>; it is not a live tick just because the page fetched it now.</dd>
+      <dt>unavailable</dt><dd>No value exists for the requested field.</dd>
+      <dt>invalid</dt><dd>A provider value failed a sanity check (for example IV outside its plausible range). It is not silently replaced.</dd>
+      <dt>unverified</dt><dd>No trustworthy provider time and no fetch time, or a bar index without timezone. The app will not guess the time basis.</dd>
+      <dt>fetch-time-only</dt><dd>The provider gave no quote timestamp, so age is measured from server receipt. The UI must say this rather than claim an exchange tick time.</dd>
+      <dt>Where</dt><dd><a href="/health.html">Source Health</a> and every quote row.</dd>
+    </dl>
+  </article>
+
+  <article class="tool-card" id="global-impact" style="margin-bottom:14px">
+    <h2>Global impact</h2>
+    <p class="sub">A weighted, inspectable lean from global drivers — not a prediction.</p>
+    <dl class="kv">
+      <dt>Formula</dt><dd class="mono">z = clip(change % ÷ typical daily move, −2, +2)</dd><dd class="mono">score = clip(50 × Σ(weight × sign × z) ÷ Σ(used weights), −100, +100)</dd>
+      <dt>Eligibility</dt><dd>A weighted driver is used only with a valid last/previous pair and a usable status (<b>fresh</b>, <b>delayed</b> or <b>closed</b>). Stale, unavailable, invalid and unverified inputs are excluded and listed. If less than <b>60%</b> of configured weight is usable, no score is reported — <span class="mono">available=false</span>, label <b>UNAVAILABLE</b>.</dd>
+      <dt>Sign</dt><dd>+weight supports India when the driver rises; −weight hurts India when it rises. Each contribution is shown so the score can be audited.</dd>
+      <dt>Scope</dt><dd>One point-in-time global board. It is not a forecast of NIFTY, a trading signal or a guaranteed transmission channel.</dd>
+      <dt>Limits</dt><dd>Overnight closes and different market clocks mean inputs are not simultaneous; freshness and timestamps are shown. Correlation is not causation.</dd>
+    </dl>
+  </article>
+
+  <article class="tool-card" id="sessions" style="margin-bottom:14px">
+    <h2>Session vocabulary</h2>
+    <p class="sub">Venue-specific windows in IST, with holiday certainty stated rather than assumed.</p>
+    <dl class="kv">
+      <dt>NSE equity (CM)</dt><dd>Pre-open 09:00–09:15, regular 09:15–15:30 IST. Sessions are half-open <span class="mono">[start, end)</span>.</dd>
+      <dt>NSE F&amp;O</dt><dd>Regular 09:15–15:30 IST in this calendar. The equity pre-open auction is not applied to this venue.</dd>
+      <dt>BSE equity</dt><dd>Session clock only in this app. No verified BSE holiday feed is configured, so a BSE weekday holiday is <b>unknown</b> — never copied from NSE.</dd>
+      <dt>Statuses</dt><dd><b>pre-open</b>, <b>open</b>, <b>closed</b>, <b>holiday</b>, <b>weekend</b>, <b>unknown</b>. A date outside the cached NSE holiday list's covered years is <b>unknown</b>, never “not a holiday”.</dd>
+      <dt>Evidence</dt><dd>Every calendar payload carries the holiday source, fetch time, covered years and staleness. The month grid is evidence, not a prediction.</dd>
+      <dt>Where</dt><dd><a href="/calendar.html">Market Calendar</a>.</dd>
+    </dl>
+  </article>
+
+  <article class="tool-card" id="journal" style="margin-bottom:14px">
+    <h2>Journal fields and the frozen snapshot</h2>
+    <p class="sub">A notebook for paper trades; no field is sent to a server or used as a signal.</p>
+    <dl class="kv">
+      <dt>Entry · exit</dt><dd>Optional paper prices. They are recorded as typed, not treated as fills or P&amp;L.</dd>
+      <dt>Thesis · exit reason · review</dt><dd>Free text. Rendered escaped and line-broken, never interpreted as HTML.</dd>
+      <dt>Risk / size</dt><dd>Free text for the paper risk plan (for example “1% of capital”); not a position-sizing calculation on this page.</dd>
+      <dt>Tags</dt><dd>Up to 10 local tags, deduplicated case-insensitively; used only for filtering.</dd>
+      <dt>Frozen snapshot</dt><dd>At first save the page may request one quote for the symbol and store its envelope (last, change, status, source, provider time, fetch time, freshness basis). It is immutable: editing the entry never refreshes it. A symbol outside the quote catalogue triggers no request and is labelled <b>not_requested</b>.</dd>
+      <dt>Privacy</dt><dd>Entries live in this browser's localStorage. There is no account, server database, analytics event or remote log. Export files contain private notes — handle them accordingly.</dd>
+      <dt>Paper only</dt><dd>Paper tools and the paper engine run in MANUAL_ONLY mode and never place real orders. Optional server-side broker adapters are separate and disabled by default (BML_LIVE_TRADING=0).</dd>
+      <dt>Where</dt><dd><a href="/journal.html">Private Journal</a>.</dd>
+    </dl>
+  </article>
+
+  <article class="tool-card" id="official" style="margin-bottom:14px">
+    <h2>Official vs calculated: the label rule</h2>
+    <dl class="kv">
+      <dt>Official</dt><dd>A value published by an exchange or provider as its own field (for example a provider close or a provider option IV). It is still subject to freshness, revision and provider quality.</dd>
+      <dt>Calculated</dt><dd>Derived by this app from provider inputs (PCR, max pain, breadth, VWAP, structural events, global impact). The inputs and formula are stated, and the result is never presented as an exchange publication.</dd>
+      <dt>Unavailable</dt><dd>No value is shown rather than a guessed, interpolated or zero-filled one. Missing candles, holidays and quotes stay missing.</dd>
+      <dt>Scope</dt><dd>Every calculated number carries its scope: instrument, expiry, strike window, session or timestamp. A number without its scope is not comparable.</dd>
+    </dl>
+  </article>
+
+  <p class="tool-note">These definitions describe the current code, not a promise of future features. Where the app has no verified input, it shows <b>unknown</b> or <b>unavailable</b> instead of inventing one. <a href="/about.html#limits">Read the project limitations →</a></p>
+</main>
+<div id="site-footer"></div>
+<script src="/site.js"></script>
+<script src="/bml_local.js"></script>
+<script src="/motion.js?v=1"></script>
+</body>
+</html>

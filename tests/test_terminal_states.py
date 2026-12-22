@@ -32,8 +32,8 @@ class TerminalStateTests(unittest.TestCase):
         self.assertIn("Live signal feed unavailable — no values are substituted.", src)
         self.assertIn("No setups can be evaluated while the feed is unavailable.", src)
 
-    def test_terminal_mirror_is_identical(self):
-        self.assertEqual((WEB / "terminal.html").read_text(), (WEB / "index.html").read_text())
+    def test_homepage_mirror_is_identical(self):
+        self.assertEqual((WEB / "landing.html").read_text(), (WEB / "index.html").read_text())
 
     def test_landing_never_labels_failed_board_as_live(self):
         src = (WEB / "landing.html").read_text()

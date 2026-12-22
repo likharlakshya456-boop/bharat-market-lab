@@ -1,0 +1,31 @@
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), camera=()
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com; img-src 'self' data: https://lh3.googleusercontent.com; connect-src 'self' https://accounts.google.com; frame-src https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'self'
+
+/palette.css:
+  Cache-Control: immutable, max-age=31536000
+
+/motion.css:
+  Cache-Control: immutable, max-age=31536000
+
+/motion.js:
+  Cache-Control: immutable, max-age=31536000
+
+/theme.js:
+  Cache-Control: immutable, max-age=31536000
+
+/fonts/*
+  Cache-Control: immutable, max-age=31536000
+
+/vendor/*:
+  Cache-Control: immutable, max-age=31536000
+
+/shots/*:
+  Cache-Control: max-age=2592000
+
+/api/*:
+  Cache-Control: no-store

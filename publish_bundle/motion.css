@@ -1,0 +1,127 @@
+/* Bharat Market Lab — shared motion system (light theme, GPU-friendly transforms only).
+   One shared easing curve across the site; every animation is disabled under prefers-reduced-motion. */
+:root {
+  --ease-bml: cubic-bezier(.22, .8, .3, 1);
+  --dur-fast: 180ms;
+  --dur-mid: 220ms;
+  --dur-reveal: 420ms;
+  --dur-flash: 550ms;
+  --dur-hero-line: 1.2s;
+}
+
+@keyframes bml-page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes bml-rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes bml-crossfade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes bml-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes bml-float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes bml-spin-slow { to { transform: rotate(360deg); } }
+@keyframes bml-pulse-dot { 0%, 100% { box-shadow: 0 0 0 0 rgba(10,138,75,.34); } 50% { box-shadow: 0 0 0 5px rgba(10,138,75,0); } }
+@keyframes bml-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes bml-draw { to { stroke-dashoffset: 0; } }
+
+html.bml-motion body { animation: bml-page-in .45s var(--ease-bml) both; }
+
+/* scroll reveal (landing + any page using motion.js) — hidden only when JS is running
+   (html.bml-motion is added by motion.js): with JS disabled or failed, all content stays visible. */
+.rv { transition: opacity var(--dur-reveal) var(--ease-bml), transform var(--dur-reveal) var(--ease-bml); transition-delay: var(--rvd, 0s); }
+html.bml-motion .rv { opacity: 0; transform: translateY(12px); }
+html.bml-motion .rv.in { opacity: 1; transform: none; }
+html.bml-motion .sec-head.rv { transition-duration: 360ms; }
+@media (max-width: 640px) {
+  html.bml-motion .rv { transform: translateY(8px); }
+  .rv { transition-duration: 280ms; transition-delay: 0s; }
+}
+
+/* consistent card / button hover lift */
+.lift { transition: transform var(--dur-fast) var(--ease-bml), box-shadow var(--dur-fast) var(--ease-bml), border-color var(--dur-fast) var(--ease-bml); will-change: transform; }
+.lift:hover { transform: translateY(-2px); }
+
+/* headline word stagger (400–500ms settle) */
+.wm { display: inline-block; opacity: 0; transform: translateY(.28em); animation: bml-rise-in .44s var(--ease-bml) forwards; animation-delay: var(--wd, 0s); }
+
+/* hero one-time decorative line draw (clearly decorative, runs once over 1.2s) */
+html.bml-motion .hero-draw-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: bml-draw var(--dur-hero-line) var(--ease-bml) .22s forwards;
+}
+
+/* marquee strip — pauses on hover, focus-within, or explicit Pause button */
+.marquee { overflow: hidden; }
+.marquee .mq-track { display: flex; gap: 34px; width: max-content; padding-left: 12px; animation: bml-marquee 30s linear infinite; }
+.marquee:hover .mq-track,
+.marquee:focus-within .mq-track,
+.marquee.is-paused .mq-track { animation-play-state: paused; }
+
+/* scroll progress bar */
+#scrollbar-progress { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--forest), var(--crimson)); z-index: 9999; width: 0; }
+
+/* buttons: subtle sheen sweep */
+.btn { position: relative; overflow: hidden; transition: transform var(--dur-fast) var(--ease-bml), box-shadow var(--dur-fast) var(--ease-bml), border-color var(--dur-fast) var(--ease-bml), background-color var(--dur-fast) var(--ease-bml); }
+.btn:after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.32) 50%, transparent 70%); background-size: 220% 100%; background-position: 200% 0; transition: none; pointer-events: none; }
+.btn:hover:after { animation: bml-shimmer .75s var(--ease-bml); }
+
+/* live board: sparkline draws itself, index rows & heat tiles rise in once (no re-jump on poll) */
+@keyframes bml-fade { to { opacity: 1; } }
+html.bml-motion .bspark polyline { stroke-dasharray: 1; stroke-dashoffset: 1; animation: bml-draw 1.1s var(--ease-bml) forwards; }
+html.bml-motion .bspark polygon { opacity: 0; animation: bml-fade .85s .25s var(--ease-bml) forwards; }
+html.bml-motion .board:not(.board-ready) .brow { animation: bml-rise-in .38s var(--ease-bml) both; animation-delay: calc(var(--bi, 0) * 65ms + 140ms); }
+html.bml-motion .heat:not(.done) .tile { animation: bml-rise-in .42s var(--ease-bml) both; animation-delay: calc(var(--i, 0) * 22ms); }
+
+/* crossfade utility for panel switches, sector drawer updates, and filter changes (180–240ms) */
+.bml-crossfade { animation: bml-crossfade-in var(--dur-mid) var(--ease-bml) both; }
+
+/* quiet loading skeleton (honest loading state, never fake numbers) */
+.bml-skeleton {
+  display: inline-block;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--panel-2) 25%, var(--chip-bg) 50%, var(--panel-2) 75%);
+  background-size: 200% 100%;
+  animation: bml-shimmer 1.6s linear infinite;
+}
+
+/* smooth details/expand transition */
+details > summary { transition: color var(--dur-fast) var(--ease-bml); }
+details[open] > *:not(summary) { animation: bml-crossfade-in var(--dur-mid) var(--ease-bml) both; }
+
+/* live dot pulse used ONLY when feed is actually open & fresh */
+.livedot { animation: bml-pulse-dot 1.8s ease-in-out infinite; }
+
+/* restrained background flash ONLY when a live value genuinely changes (400–700ms) */
+@keyframes bml-flash-up {
+  0% { background-color: rgba(10, 138, 75, .18); }
+  100% { background-color: transparent; }
+}
+@keyframes bml-flash-down {
+  0% { background-color: rgba(217, 58, 74, .18); }
+  100% { background-color: transparent; }
+}
+.flash-up { border-radius: 4px; animation: bml-flash-up var(--dur-flash) var(--ease-bml); }
+.flash-down { border-radius: 4px; animation: bml-flash-down var(--dur-flash) var(--ease-bml); }
+
+/* horizontal scroll cue for mobile tables and tab strips */
+.bml-scroll-cue {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 600 11px var(--mono);
+  color: var(--soft);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line2);
+  margin-bottom: 8px;
+}
+.bml-scroll-cue.is-needed { display: flex; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *:before, *:after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .rv, html.bml-motion .rv { opacity: 1 !important; transform: none !important; }
+  .wm { opacity: 1 !important; transform: none !important; }
+  .hero-draw-line { stroke-dasharray: none !important; stroke-dashoffset: 0 !important; }
+  .marquee .mq-track { animation: none !important; flex-wrap: wrap; }
+  .bml-skeleton { animation: none !important; }
+  .livedot { animation: none !important; }
+  html { scroll-behavior: auto; }
+}

@@ -1006,6 +1006,35 @@ class Handler(SimpleHTTPRequestHandler):
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
+            # Public API discovery & live feed alias
+            if u.path in ("/api", "/api/", "/api/endpoints"):
+                return self.send_json({
+                    "service": "Bharat Market Lab API",
+                    "execution_mode": "MANUAL_ONLY",
+                    "endpoints": {
+                        "health": "/api/health",
+                        "ready": "/api/ready",
+                        "feed": "/api/feed",
+                        "pulse": "/api/pulse",
+                        "live": "/api/sm/live",
+                        "quote": "/api/sm/quote?sym=NIFTY",
+                        "chart": "/api/sm/chart?sym=NIFTY&tf=5m",
+                        "option_chain": "/api/optionchain?sym=NIFTY",
+                        "scanner": "/api/scanner",
+                        "fii_dii": "/api/fii-dii",
+                        "global": "/api/global",
+                        "horizon": "/api/horizon",
+                        "symbols": "/api/symbols?fno=1",
+                        "paper_portfolio": "/api/paper/portfolio",
+                        "paper_learning": "/api/paper/learning",
+                        "paper_readiness": "/api/paper/readiness",
+                    },
+                }, cache="public, max-age=60")
+            if u.path == "/api/feed":
+                return self.send_json(F.snapshot(paths=q.get("paths", "0") == "1",
+                                                 brief=q.get("brief", "1") == "1",
+                                                 smart=q.get("smart", "0") == "1"),
+                                      cache="no-store")
             # Smart Money
             if u.path == "/api/sm/live":
                 # public market data only -> short shared cache is safe
@@ -1303,12 +1332,38 @@ class Handler(SimpleHTTPRequestHandler):
             # Unknown GET API route: always JSON, never the static/HTML
             # fallback (a JSON client must never receive the site shell).
             return self.send_json(api_get_not_found(u.path), 404)
+        if u.path in ("/landing", "/landing.html"):
+            dest = "/" + (f"?{u.query}" if u.query else "")
+            self.send_response(301)
+            self.send_header("Location", dest)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if u.path in ("/favicon.ico", "/favicon.svg"):
             # brand mark for pages without an inline icon (avoids a 404 per page)
             self.path = "/favicon.svg"
-        if u.path in ("/", ""):
-            # the website's front door; the terminal itself lives at /terminal.html
-            self.path = "/landing.html"
+        elif u.path in ("/", ""):
+            # the website's canonical front door; the terminal lives at /terminal
+            self.path = "/index.html"
+        else:
+            # Support extensionless pretty URLs (e.g. /terminal -> /terminal.html)
+            clean = u.path.rstrip("/")
+            if clean and "." not in Path(clean).name:
+                cand = (ROOT / "web" / (clean.lstrip("/") + ".html")).resolve()
+                if cand.is_file() and cand.is_relative_to((ROOT / "web").resolve()):
+                    self.path = clean + ".html" + (f"?{u.query}" if u.query else "")
+        # Return branded 404.html with HTTP 404 for unknown non-API paths (never soft-404)
+        target_path = Path(self.translate_path(self.path))
+        if not target_path.exists():
+            nf = ROOT / "web" / "404.html"
+            if nf.is_file():
+                body = nf.read_bytes()
+                self.send_response(404)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
         return super().do_GET()
 
     def do_POST(self):

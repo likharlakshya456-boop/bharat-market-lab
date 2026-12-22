@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily automation · Bharat Market Lab</title>
+<meta name="description" content="How the Bharat Market Lab paper trader runs its day: deep multi-factor screen, full-capital sizing, exit management every two minutes, flat by 15:15 IST. Paper only, MANUAL_ONLY.">
+<link rel="canonical" href="https://bharat-market-lab.pages.dev/automation">
+<link rel="icon" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0B4D38">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bharat Market Lab">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Daily automation · Bharat Market Lab">
+<meta property="og:description" content="How the Bharat Market Lab paper trader runs its day: deep multi-factor screen, full-capital sizing, exit management every two minutes, flat by 15:15 IST. Paper only, MANUAL_ONLY.">
+<meta property="og:url" content="https://bharat-market-lab.pages.dev/automation">
+<meta property="og:image" content="/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Daily automation · Bharat Market Lab">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Daily automation · Bharat Market Lab">
+<meta name="twitter:description" content="How the Bharat Market Lab paper trader runs its day: deep multi-factor screen, full-capital sizing, exit management every two minutes, flat by 15:15 IST. Paper only, MANUAL_ONLY.">
+<meta name="twitter:image" content="/og-1200x630.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/palette.css?v=1">
+<script src="/theme.js?v=1"></script>
+<link rel="stylesheet" href="/motion.css?v=1">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body data-page="automation">
+  <a href="#main-content" class="skip-link">Skip to content</a>
+<div id="site-header"></div>
+
+<main id="main-content">
+  <section class="page-hero">
+    <canvas id="hero-canvas" aria-hidden="true"></canvas>
+    <div class="site-wrap">
+      <div class="eyebrow"><span class="n">01 /</span> Automation</div>
+      <h1 class="page" data-stagger>A trading day, automated. <em>On paper.</em> <span class="thin">With the whole account, and the risk kept separate.</span></h1>
+      <p class="lede">One local process screens the F&amp;O universe, deploys the full account as equal notional into the names that pass, manages exits every two minutes, and flattens everything at 15:15 IST. No leverage, no overnight risk, no broker order.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="/control.html">See the paper book <span class="arrow">→</span></a>
+        <a class="btn ghost" href="#guardrails">Guardrails</a>
+      </div>
+    </div>
+  
+    <div class="ticker">
+      <div class="marquee">
+        <div class="mq-track">
+          <span><b>09:15</b> open</span><span>deploy after <b>09:20</b></span><span><b>15:15</b> flatten</span><span>no overnight positions</span><span class="warn"><i>●</i> MANUAL_ONLY</span><span><b>09:15</b> open</span><span>deploy after <b>09:20</b></span><span><b>15:15</b> flatten</span><span>no overnight positions</span><span class="warn"><i>●</i> MANUAL_ONLY</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect tight">
+    <div class="site-wrap">
+      <div class="grid g4">
+        <div class="stat rv"><div class="k">Deploy after</div><div class="v">09:20</div><div class="s">IST — lets the open settle first</div></div>
+        <div class="stat rv"><div class="k">Exit sweep</div><div class="v">120 s</div><div class="s">stop or target, on every position</div></div>
+        <div class="stat rv"><div class="k">Flatten</div><div class="v">15:15</div><div class="s">IST — every day starts clean</div></div>
+        <div class="stat rv"><div class="k">Leverage</div><div class="v">0×</div><div class="s">budget = equity − open notional</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect">
+    <div class="site-wrap">
+      <div class="sect-head rv">
+        <div class="num">02 / The day</div>
+        <h2 class="sect-t">What runs, <em>and when.</em></h2>
+        <p>Every step below is in <span class="mono" style="font-family:var(--mono);font-size:12.5px">auto_trader.py</span> and runs against the local paper book. Times are IST and checked against the NSE calendar, so weekends and holidays idle instead of guessing.</p>
+      </div>
+
+      <div class="timeline rv" id="tl">
+        <div class="tl-item">
+          <div class="tl-time">09:15 · OPEN</div>
+          <h3>The tape wakes up</h3>
+          <p>Fast lane polls the indices and open paper positions every 1 second while open (provider quote age is labelled separately on screen). The deep screen reads closed 5-minute bars — never the forming one.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-time">09:20 · DEPLOY</div>
+          <h3>Full capital, equal notional</h3>
+          <p>Names that pass every filter are bought (or shorted) with <b>equity − already-deployed notional</b>, split equally, capped at 25 names. No leverage: the book can never be more than fully invested.</p>
+        </div>
+        <div class="tl-item green">
+          <div class="tl-time">EVERY 120 s · MANAGE</div>
+          <h3>Stops and targets are checked</h3>
+          <p>Each position is re-priced and closed if its structural stop or target is hit. The stop came from structure at entry — an order block, swing level or prior-day high/low — not a fixed 0.8%.</p>
+        </div>
+        <div class="tl-item amber">
+          <div class="tl-time">15:15 · FLATTEN</div>
+          <h3>Everything is closed</h3>
+          <p>All positions are exited at the current quote so the day ends with zero exposure. The log records each exit with its realised cost-adjusted P&amp;L, labelled paper.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-time">AFTER CLOSE · LEARN</div>
+          <h3>The book stays honest</h3>
+          <p>Trade history, win rate and cost-adjusted P&amp;L are written to the local journal. Nothing is extrapolated into a "profitable strategy" claim — the sample stays visible.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect">
+    <div class="site-wrap">
+      <div class="sect-head rv">
+        <div class="num">03 / The screen</div>
+        <h2 class="sect-t">Seven filters before a rupee moves. <em>All published.</em></h2>
+        <p>The deep screen is deliberately selective — most days it returns a handful of names, some days none. That is the point: no trade is also a decision.</p>
+      </div>
+      <div class="table-wrap rv">
+        <table>
+          <thead><tr><th>Filter</th><th>Threshold</th><th>What it removes</th></tr></thead>
+          <tbody>
+            <tr><td><b>Live turnover</b></td><td class="mono">≥ ₹5 cr</td><td>Names with no real volume right now.</td></tr>
+            <tr><td><b>Price floor</b></td><td class="mono">≥ ₹30</td><td>Penny-stock tick noise.</td></tr>
+            <tr><td><b>Free float</b></td><td class="mono">≥ ₹500 cr</td><td>Thin, easily manipulated names.</td></tr>
+            <tr><td><b>Day move</b></td><td class="mono">0.6% – 12%</td><td>Flat tape and circuit-locked extremes.</td></tr>
+            <tr><td><b>ATR (range)</b></td><td class="mono">≥ 0.35%</td><td>Stops so tight they are noise.</td></tr>
+            <tr><td><b>Structural R:R</b></td><td class="mono">≥ 2.0</td><td>Setups that don't pay for the risk.</td></tr>
+            <tr><td><b>RSI exhaustion</b></td><td class="mono">90 / 10</td><td>Chasing a move that is already spent.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid g2" style="margin-top:18px">
+        <div class="card rv lift">
+          <h3>Sizing, worked</h3>
+          <p>Say equity is ₹1,00,000 with nothing open and 4 names pass. Budget = ₹1,00,000 − ₹0 = ₹1,00,000 → ₹25,000 notional each. Quantity = floor(25,000 ÷ entry). The rupee risk per name is the distance to its structural stop × quantity — separate from the notional, and visible in the book.</p>
+          <div class="meta">Illustrative arithmetic · not a forecast</div>
+        </div>
+        <div class="card rv lift">
+          <h3>Why full capital, not full risk</h3>
+          <p>Full-capital mode means the <em>notional</em> is fully deployed; it does not mean every rupee is at risk. Because each stop sits at a structural level, the money actually exposed is the stop distance, not the position size. That distinction is printed on the Control Centre.</p>
+          <div class="meta">Notional ≠ risk</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="guardrails">
+    <div class="site-wrap">
+      <div class="cols">
+        <div class="rv">
+          <div class="eyebrow" style="color:var(--green)">04 / Guardrails</div>
+          <h2 class="sect-t" style="margin-top:8px">Paper automation is <em>MANUAL_ONLY.</em></h2>
+          <p>There is no order-placement client for Dhan or Upstox anywhere in this codebase. The automation can only write to the local paper book. A real trade is a decision you make, in your broker, with your own hands.</p>
+        </div>
+        <div class="checks rv">
+          <div class="check"><div class="dot">✓</div><div><b>No automatic live orders</b><span>Paper automation always runs in MANUAL_ONLY mode. Optional broker-API adapters in <code>sm/brokers.py</code> are separate and disabled by default (<code>BML_LIVE_TRADING=0</code>).</span></div></div>
+          <div class="check"><div class="dot">✓</div><div><b>Paper is labelled paper</b><span>Every fill, P&amp;L and win rate carries the paper label.</span></div></div>
+          <div class="check"><div class="dot">✓</div><div><b>No overnight exposure</b><span>The 15:15 flatten is unconditional on trading days.</span></div></div>
+          <div class="check"><div class="dot">✓</div><div><b>Failures stop the day</b><span>If the server or a feed is down, the cycle skips and logs it — it never fills a guess.</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="site-wrap">
+      <div class="final-box rv">
+        <div>
+          <h2>Watch it work. <em>Then judge the book.</em></h2>
+          <p>The paper book, today's cycle and the full trade history are on the Control Centre — with costs applied and every number labelled.</p>
+          <div class="hero-actions"><a class="btn primary" href="/control.html">Open the paper book <span class="arrow">→</span></a><a class="btn ghost" href="/features.html">All features</a></div>
+        </div>
+        <div class="code" aria-hidden="true">
+          <div class="ln"># one cycle</div>
+          <div><i>09:20</i> deploy · full notional</div>
+          <div><i>120 s</i> exits · structural stops</div>
+          <div><i>15:15</i> flatten · zero exposure</div>
+          <div class="ln"># never</div>
+          <div>live broker API · <b>OFF by default (BML_LIVE_TRADING=0)</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+<script src="/site.js"></script>
+<script src="/motion.js?v=1"></script>
+<script>
+(function(){
+  var tl = document.getElementById('tl');
+  if(!tl || !('IntersectionObserver' in window)) { if(tl) tl.classList.add('in'); return; }
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting || e.boundingClientRect.top < 0){ tl.classList.add('in'); io.disconnect(); } });
+  }, {threshold:.15});
+  io.observe(tl);
+})();
+</script>
+</body>
+</html>

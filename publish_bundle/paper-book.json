@@ -1,29 +1,9 @@
 {
-  "generated_at": "2026-12-22 13:50:12",
+  "generated_at": "2026-12-22 21:19:13",
   "portfolio": {
     "initial_capital": 1000000.0,
-    "cash": 1026599.55,
-    "positions": [
-      {
-        "id": "88c2646c",
-        "sym": "BANKEX",
-        "side": "BUY",
-        "qty": 1,
-        "entry": 426.35,
-        "sl": 319.76,
-        "target": 639.53,
-        "reason": "Best option: BANKEX PE 69900 | score 105/120 | R:R 1.94 | max loss Rs3257.7",
-        "opened_at": "2026-12-22 11:56:44",
-        "fill_basis": "manual_entry",
-        "fill_status": "manual",
-        "instrument": "option",
-        "underlying": "BANKEX",
-        "opt_type": "PE",
-        "strike": 69900.0,
-        "lot_size": 30,
-        "cost_per_lot": 60.0
-      }
-    ],
+    "cash": 1026539.55,
+    "positions": [],
     "closed_trades": [
       {
         "id": "ad797676",
@@ -214,6 +194,28 @@
         "exit": 645.0,
         "realised_pnl": 8480.0,
         "closed_at": "2026-12-22 11:52:40"
+      },
+      {
+        "id": "88c2646c",
+        "sym": "BANKEX",
+        "side": "BUY",
+        "qty": 1,
+        "entry": 426.35,
+        "sl": 319.76,
+        "target": 639.53,
+        "reason": "Best option: BANKEX PE 69900 | score 105/120 | R:R 1.94 | max loss Rs3257.7",
+        "opened_at": "2026-12-22 11:56:44",
+        "fill_basis": "manual_entry",
+        "fill_status": "manual",
+        "instrument": "option",
+        "underlying": "BANKEX",
+        "opt_type": "PE",
+        "strike": 69900.0,
+        "lot_size": 30,
+        "cost_per_lot": 60.0,
+        "exit": 426.35,
+        "realised_pnl": -60.0,
+        "closed_at": "2026-12-22 15:15:24"
       }
     ],
     "agent_log": []

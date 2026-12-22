@@ -24,8 +24,8 @@ class TestGoogleSignInUi(unittest.TestCase):
             self.assertIn("data-auth-slot", html, name)
             self.assertIn('/auth.js', html, name)
 
-    def test_terminal_mirror_carries_the_widget(self):
-        self.assertEqual((WEB / "index.html").read_text(), (WEB / "terminal.html").read_text())
+    def test_homepage_mirror_carries_the_widget(self):
+        self.assertEqual((WEB / "index.html").read_text(), (WEB / "landing.html").read_text())
 
     def test_csp_allows_google_identity_services(self):
         headers = (ROOT / "_headers").read_text()

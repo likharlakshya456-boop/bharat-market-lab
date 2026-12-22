@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<link rel="stylesheet" href="/motion.css?v=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Intraday setups from the live 5m chart: liquidity sweeps, displacement and CHoCH structure. Manual only, no synthetic signals.">
+<link rel="canonical" href="https://bharat-market-lab.pages.dev/intraday">
+<link rel="icon" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0B4D38">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bharat Market Lab">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Intraday Lab · Bharat Market Lab">
+<meta property="og:description" content="Intraday setups from the live 5m chart: liquidity sweeps, displacement and CHoCH structure. Manual only, no synthetic signals.">
+<meta property="og:url" content="https://bharat-market-lab.pages.dev/intraday">
+<meta property="og:image" content="/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Intraday Lab · Bharat Market Lab">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Intraday Lab · Bharat Market Lab">
+<meta name="twitter:description" content="Intraday setups from the live 5m chart: liquidity sweeps, displacement and CHoCH structure. Manual only, no synthetic signals.">
+<meta name="twitter:image" content="/og-1200x630.png">
+
+<meta name="color-scheme" content="light">
+<title>Intraday Lab · Bharat Market Lab</title>
+<link rel="stylesheet" href="/palette.css?v=1">
+<script src="/theme.js?v=1"></script>
+<h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Intraday Lab</h1>
+</head><body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  <div id="intraday-lab" style="padding:16px;font-family:system-ui,-apple-system,sans-serif;color:var(--muted);background:var(--bg);" id="main-content">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+    <div>
+      <h2 style="margin:0;font-size:18px;font-weight:700;color:var(--ink);">INTRADAY LAB</h2>
+      <div style="font-size:12px;color:var(--soft);margin-top:2px;">NSE Cash &amp; F&amp;O Intraday · Liquidity Sweep + Displacement + CHoCH · 120-pt Quant Score · Manual Execution</div>
+    </div>
+    <div id="ilab-regime" style="font-size:12px;padding:6px 12px;border-radius:6px;background:var(--panel);border:1px solid var(--line);">Loading regime...</div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px;">
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">STAGE 1 · INTELLIGENCE</div>
+      <div id="ilab-s1" style="font-size:14px;font-weight:700;margin-top:4px;">Scanning...</div>
+    </div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">STAGE 2 · QUANT APPROVED</div>
+      <div id="ilab-s2" style="font-size:14px;font-weight:700;margin-top:4px;">0 setups</div>
+    </div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">STAGE 3 · PAPER EQUITY</div>
+      <div id="ilab-s3" style="font-size:14px;font-weight:700;margin-top:4px;">₹1,00,000</div>
+    </div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:var(--soft);">STAGE 4 · DHANHQ FEED</div>
+      <div id="ilab-s4" style="font-size:14px;font-weight:700;margin-top:4px;">Checking...</div>
+    </div>
+  </div>
+
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:14px;overflow-x:auto;">
+    <div style="font-size:13px;font-weight:600;color:var(--ink);margin-bottom:8px;">Intraday Strategy Leaderboard (After Costs)</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+      <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
+        <th style="padding:6px;">Strategy</th><th style="padding:6px;">Timeframe</th><th style="padding:6px;">Min Net R:R</th><th style="padding:6px;">Risk/Trade</th><th style="padding:6px;">Mode</th>
+      </tr></thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--line);"><td style="padding:6px;font-weight:600;color:var(--forest-2);">Liquidity Sweep + Displacement + CHoCH</td><td style="padding:6px;">15m / 5m / 1m</td><td style="padding:6px;">1:1.8</td><td style="padding:6px;">0.5%</td><td style="padding:6px;color:var(--green);">PRIMARY</td></tr>
+        <tr style="border-bottom:1px solid var(--line);"><td style="padding:6px;font-weight:600;">VWAP + Order Block Pullback</td><td style="padding:6px;">5m</td><td style="padding:6px;">1:2.0</td><td style="padding:6px;">1.0%</td><td style="padding:6px;color:var(--green);">ACTIVE</td></tr>
+        <tr style="border-bottom:1px solid var(--line);"><td style="padding:6px;font-weight:600;">5m RSI 90+ Momentum</td><td style="padding:6px;">5m</td><td style="padding:6px;">1:2.0</td><td style="padding:6px;">1.0%</td><td style="padding:6px;color:var(--green);">ACTIVE</td></tr>
+        <tr><td style="padding:6px;font-weight:600;">Opening Range Breakout (ORB)</td><td style="padding:6px;">15m</td><td style="padding:6px;">1:1.8</td><td style="padding:6px;">0.5%</td><td style="padding:6px;color:var(--amber-ink);">FILTERED</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:13px;font-weight:600;color:var(--ink);">Backtest — Liquidity Sweep + Displacement + CHoCH</div>
+      <button id="ilab-email-btn" onclick="emailEntryReadyLab()" style="background:var(--forest);color:var(--on-brand);border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;">✉ Email entry-ready now</button>
+    </div>
+    <div id="ilab-backtest" style="font-size:12px;color:var(--soft);line-height:1.55;">Loading backtest…</div>
+    <div id="ilab-email-status" style="font-size:11px;margin-top:6px;"></div>
+  </div>
+
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:14px;">
+    <div style="font-size:13px;font-weight:600;color:var(--ink);margin-bottom:8px;">Stocks to Watch (Live Intraday Radar)</div>
+    <div id="ilab-watch" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;font-size:12px;">Loading watchlist...</div>
+  </div>
+
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:14px;overflow-x:auto;">
+    <div style="font-size:13px;font-weight:600;color:var(--ink);margin-bottom:8px;">Top Ranked Intraday Setups (120-Point Quant Score)</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+      <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
+        <th style="padding:6px;">Symbol</th><th style="padding:6px;">Score / 120</th><th style="padding:6px;">EDGE</th>
+        <th style="padding:6px;">Setup Classification</th><th style="padding:6px;">Status</th>
+      </tr></thead>
+      <tbody id="ilab-quant-body"><tr><td colspan="5" style="padding:8px;color:var(--soft);">Loading quant rankings...</td></tr></tbody>
+    </table>
+  </div>
+
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:14px;overflow-x:auto;">
+    <div style="font-size:13px;font-weight:600;color:var(--ink);margin-bottom:8px;">Intraday Paper Positions &amp; Journal</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
+      <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
+        <th style="padding:6px;">Symbol</th><th style="padding:6px;">Side</th><th style="padding:6px;">Qty</th>
+        <th style="padding:6px;">Entry</th><th style="padding:6px;">LTP</th><th style="padding:6px;">P&amp;L</th>
+        <th style="padding:6px;">Opened</th>
+      </tr></thead>
+      <tbody id="ilab-pos-body"><tr><td colspan="7" style="padding:8px;color:var(--soft);">No open intraday paper positions.</td></tr></tbody>
+    </table>
+  </div>
+
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+      <div style="font-size:13px;font-weight:600;color:var(--ink);">📰 News-Driven Stocks &amp; Live Headlines</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <input id="ilab-news-q" placeholder="Search stock/news..." style="background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:180px;">
+        <button onclick="loadIntradayNews(true)" style="background:var(--forest);color:var(--on-brand);border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Search</button>
+        <button onclick="loadIntradayNews(false)" style="background:var(--input-border);color:var(--muted);border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Market</button>
+      </div>
+    </div>
+    <div id="ilab-news" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;font-size:12px;">Loading news...</div>
+  </div>
+</div>
+
+<script src="/panels/intraday.js"></script>
+<script src="/panels/boot.js" data-panel="intraday"></script>
+<script src="/motion.js?v=1"></script>
+</body>
+</html>

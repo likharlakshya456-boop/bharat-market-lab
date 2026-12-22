@@ -580,7 +580,8 @@ class TestOptionChainNsePrimary(unittest.TestCase):
     def test_nse_chain_is_used_with_its_own_metadata(self):
         urls = []
         OC._get_nse_json = make_fake_nse(capture=urls)
-        with mock.patch.object(OC.M, "market_status", return_value="closed"):
+        with mock.patch.object(OC.M, "market_status", return_value="closed"), \
+             mock.patch.object(OC.M, "now_ist", return_value=datetime(2026, 12, 22, 11, 0, tzinfo=OC.M.IST)):
             d = OC.fetch("NIFTY", strikes_around=2)
         self.assertNotIn("error", d)
         self.assertEqual(d["source"], "nse")

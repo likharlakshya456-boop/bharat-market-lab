@@ -1,0 +1,314 @@
+/* Bharat Market Lab — one palette for the whole website.
+   Warm cream research-lab aesthetic:
+
+     warm ivory & soft cream  = calm reading canvas (#F8F6F0 / #F1EEE5)
+     warm white               = elevated data cards (#FFFEFA)
+     deep forest green        = product identity, primary actions, active states (#0B4D38)
+     soft sage                = gentle selection & subtle highlights (#DCE9DF)
+     deep charcoal & slate    = crisp typography (#17251F / #43524A / #53635A)
+     muted antique gold       = restrained editorial accent (#B58A4A / #805C24)
+     green / red / amber      = market data & status ONLY (never decoration)
+
+   Data colour is used for data. If a number has no value, it stays neutral grey. */
+:root {
+  --bg: #F8F6F0;
+  --bg-2: #F1EEE5;
+  --panel: #FFFEFA;
+  --panel-2: #F4F1E8;
+  --surface-hover: #F1EEE5;
+  --chip-bg: #EFECE3;
+  --ink: #17251F;
+  --muted: #43524A;
+  --soft: #53635A;
+  --soft-2: #5B6B62;
+  --line: #DFE5DA;
+  --line2: #EAECE4;
+  --input-border: #CFD7CA;
+
+  /* brand — deep forest green */
+  --forest: #0B4D38;
+  --forest-hover: #073B2B;
+  --forest-ink: #073B2B;
+  --forest-2: #12694C;
+  --forest-3: #0D4231;
+  --forest-dark: #07281D;
+  --forest-100: #DCE9DF;
+  --forest-200: #BDD5C3;
+
+  /* restrained premium accent — muted antique gold (borders, small labels, editorial details) */
+  --gold: #B58A4A;
+  --gold-ink: #805C24;
+  --gold-100: #FAF4E8;
+  --gold-200: #E5D4B3;
+
+  /* legacy crimson token remapped cleanly to deep forest / muted gold for brand chrome
+     while keeping accessible dark red strictly for negative market data */
+  --crimson: #805C24;
+  --crimson-ink: #66481A;
+  --crimson-100: #FAF4E8;
+  --crimson-200: #E5D4B3;
+
+  /* explicit aliases (new code should use these) */
+  --brand: var(--forest);
+  --brand-ink: var(--forest-ink);
+  --accent: var(--gold);
+  --accent-ink: var(--gold-ink);
+
+  /* compatibility names kept so every existing page picks up the cream & forest system */
+  --indigo: var(--forest);
+  --saffron: var(--crimson);
+  --indigo-ink: var(--forest-ink);
+  --indigo-100: var(--forest-100);
+  --indigo-200: var(--forest-200);
+  --violet: var(--forest-2);
+  --navy: var(--forest-dark);
+  --navy-2: var(--forest-3);
+  --saffron: var(--gold);
+  --saffron-ink: var(--gold-ink);
+  --saffron-100: var(--gold-100);
+  --saffron-200: var(--gold-200);
+
+  /* financial data — accessible, never decoration */
+  --green: #146C43;
+  --red: #B4232C;
+  --amber: #B4690E;
+
+  /* darker inks for small text on tints (WCAG AA/AAA contrast) */
+  --green-ink: #0E5835;
+  --red-ink: #991B22;
+  --amber-ink: #854D0E;
+  --caution-text: #854D0E;
+
+  /* semantic text colours for data hues used as body text */
+  --red-text: #A51D26;
+  --amber-text: #854D0E;
+
+  /* tints */
+  --green-100: #EDF7F1;
+  --green-200: #C2E2CF;
+  --red-100: #FDF2F2;
+  --red-200: #F2C9CC;
+  --amber-100: #FDF6E7;
+  --amber-200: #EED8AC;
+
+  /* semantic aliases used by live data */
+  --up: var(--green);
+  --down: var(--red);
+  --warn: var(--amber);
+  --flat: var(--soft);
+
+  /* Labels on fills. --on-dark is constant (always-dark panels like the
+     final CTA); --on-brand flips with the theme because solid fills brighten
+     in dark mode. */
+  --on-dark: #FFFEFA;
+  --on-brand: #FFFEFA;
+  --on-brand-accent: #E5C992;
+
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --sans: "Inter", "Inter Tight", system-ui, -apple-system, sans-serif;
+  --display: "Inter", "Inter Tight", system-ui, sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow: 0 10px 28px -16px rgba(23, 37, 31, .16);
+  --shadow-lg: 0 18px 42px -20px rgba(23, 37, 31, .22);
+}
+
+/* quiet scrollbars in the palette's own colours */
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--soft); background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* keyboard focus stays visible on every surface and theme */
+:focus-visible { outline: 2.5px solid var(--forest); outline-offset: 2px; }
+::selection { background: var(--forest-200); color: var(--ink); }
+
+/* When the reader asks the OS for more contrast, give them more: darker
+   secondary text and clearer rules instead of the same greys. */
+@media (prefers-contrast: more) {
+  :root { --muted: #2B3831; --soft: #38463F; --line: #B8C4B6; --line2: #CBD5C8; }
+  [data-theme="dark"] { --muted: #D8E0DA; --soft: #C4CFC7; --line: #3C4C42; --line2: #48584E; }
+}
+
+/* value helpers — apply to a number, never to a heading */
+.up { color: var(--up); }
+.down { color: var(--down); }
+.flat { color: var(--flat); }
+
+/* ---------- dark theme ----------
+   Same meanings, remapped for a dark ground: brand forest and antique gold
+   lighten for contrast, while data green/red/amber stay clearly readable.
+   Set with <html data-theme="dark"> by /theme.js. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0E1411;
+  --bg-2: #121A16;
+  --panel: #151E19;
+  --panel-2: #111814;
+  --surface-hover: #1A241E;
+  --chip-bg: #1B251F;
+  --ink: #EDEFE9;
+  --muted: #B6C2BA;
+  --soft: #96A59C;
+  --soft-2: #84948B;
+  --line: #29362E;
+  --line2: #202B24;
+  --input-border: #334239;
+
+  --forest: #2E9770;
+  --forest-hover: #38AB80;
+  --forest-ink: #A5E3C0;
+  --forest-2: #37A87D;
+  --forest-3: #1E5C44;
+  --forest-dark: #07160F;
+  --forest-100: #132A20;
+  --forest-200: #1F4632;
+
+  --gold: #D1A96A;
+  --gold-ink: #E5C992;
+  --gold-100: #251F14;
+  --gold-200: #453820;
+
+  --crimson: #D1A96A;
+  --crimson-ink: #E5C992;
+  --crimson-100: #251F14;
+  --crimson-200: #453820;
+
+  --green: #38B06F;
+  --red: #E57373;
+  --amber: #E9A23F;
+  --green-ink: #84DDA9;
+  --red-ink: #F59AA6;
+  --amber-ink: #F0C080;
+  --caution-text: #F0C080;
+  --red-text: #E57373;
+  --amber-text: #E9A23F;
+  --green-100: #12261B;
+  --green-200: #1E4230;
+  --red-100: #2A1519;
+  --red-200: #4A2229;
+  --amber-100: #2A2011;
+  --amber-200: #4A3A1C;
+
+  /* solid fills are brighter here, so their labels go dark */
+  --on-brand: #07160F;
+
+  --shadow: 0 18px 44px -22px rgba(0, 0, 0, .58);
+  --shadow-lg: 0 28px 64px -28px rgba(0, 0, 0, .68);
+}
+
+/* Components that hard-code light surfaces in the landing and site
+   pages are remapped here so the dark theme stays one coherent system. */
+[data-theme="dark"] .top,
+[data-theme="dark"] .site-top { background: rgba(14, 20, 17, .92); }
+[data-theme="dark"] .top nav a.txt:hover,
+[data-theme="dark"] .top nav a.txt[aria-current],
+[data-theme="dark"] .pill,
+[data-theme="dark"] .btn.ghost,
+[data-theme="dark"] .menu-btn,
+[data-theme="dark"] .mobile-nav a,
+[data-theme="dark"] .kicker,
+[data-theme="dark"] .strip,
+[data-theme="dark"] .stat,
+[data-theme="dark"] .tile,
+[data-theme="dark"] .sector-drawer,
+[data-theme="dark"] .sd-close,
+[data-theme="dark"] .walk,
+[data-theme="dark"] .walk-tab.is-on,
+[data-theme="dark"] .fit-card,
+[data-theme="dark"] .shot,
+[data-theme="dark"] .check,
+[data-theme="dark"] .bookcard,
+[data-theme="dark"] .fresh span,
+[data-theme="dark"] dialog,
+[data-theme="dark"] .site-live,
+[data-theme="dark"] .site-burger,
+[data-theme="dark"] .ticker,
+[data-theme="dark"] .table-wrap,
+[data-theme="dark"] .shot-card,
+[data-theme="dark"] dialog.lb,
+[data-theme="dark"] .form,
+[data-theme="dark"] .field input,
+[data-theme="dark"] .field textarea,
+[data-theme="dark"] .order a,
+[data-theme="dark"] .toolkit a { background: var(--panel); color: var(--ink); }
+[data-theme="dark"] .band { background: linear-gradient(180deg, #111914, var(--bg)); }
+[data-theme="dark"] footer,
+[data-theme="dark"] .site-foot { background: #101712; }
+[data-theme="dark"] .gcard { background: linear-gradient(180deg, #121A15, #141C17); }
+[data-theme="dark"] .gcard img { background: #0B110D; }
+[data-theme="dark"] .walk-tab { background: var(--panel-2); }
+[data-theme="dark"] .btn.primary { background: var(--forest); color: var(--on-brand); }
+[data-theme="dark"] .btn.primary:hover { background: var(--forest-hover); }
+[data-theme="dark"] #tpanel .ton { background: linear-gradient(90deg, var(--forest-2), var(--green)); }
+[data-theme="dark"] .hero .wrap>div:first-child { background: rgba(20, 28, 23, .85); border-color: rgba(41, 53, 45, .9); }
+[data-theme="dark"] .top .mobile-nav { background: rgba(14, 20, 17, .98); }
+[data-theme="dark"] .icard .lab,
+[data-theme="dark"] .tile .lab { background: rgba(20, 28, 23, .92); color: var(--ink); }
+[data-theme="dark"] .loading { background: rgba(14, 20, 17, .6); color: var(--muted); }
+[data-theme="dark"] dialog::backdrop { background: rgba(0, 0, 0, .62); }
+[data-theme="dark"] .hero { background:
+  radial-gradient(820px 380px at 88% -10%, rgba(46, 151, 112, .12), transparent 62%),
+  radial-gradient(640px 360px at -8% 110%, rgba(209, 169, 106, .08), transparent 62%); }
+
+[data-theme="dark"] html,
+[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
+[data-theme="dark"] .command { background: var(--bg); color: var(--ink); }
+[data-theme="dark"] .app-foot { background: #101712; color: var(--soft); }
+
+/* ---------- theme toggle (injected by /theme.js) ---------- */
+.theme-toggle{position:fixed;right:14px;bottom:14px;z-index:140;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:grid;place-items:center;box-shadow:var(--shadow);padding:0;line-height:0;transition:border-color .18s ease,transform .18s ease}
+.theme-toggle:hover{border-color:var(--forest);transform:translateY(-1px)}
+.theme-toggle:focus-visible{outline:2.5px solid var(--forest);outline-offset:2px}
+@media(max-width:640px){.theme-toggle{right:10px;bottom:10px;width:36px;height:36px}}
+@media(prefers-reduced-motion:reduce){.theme-toggle{transition:none}}
+
+/* Skip to content — first focusable element on every page. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  z-index: 10000;
+}
+.skip-link:focus {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  width: auto;
+  height: auto;
+  padding: 8px 12px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: 700 13px var(--sans);
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  z-index: 10001;
+}
+
+/* Visually hidden label for screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+  white-space: nowrap;
+}
+
+/* ---------- mobile shared (all pages) ---------- */
+@media(max-width:700px){
+  /* Wide tables scroll horizontally without breaking sticky headers */
+  .table-wrap, .olab-card { -webkit-overflow-scrolling: touch; }
+  /* Clip horizontal page overflow while preserving position:sticky */
+  html, body { overflow-x: clip; }
+}
