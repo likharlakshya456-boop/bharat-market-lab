@@ -141,8 +141,12 @@
     var total = m.total;
     var winRate = closed.length ? Math.round(m.wins / closed.length * 100) : null;
 
+    var deployed = d.deployed_capital != null ? Number(d.deployed_capital) : 0;
+    var avail = d.available_capital != null ? Number(d.available_capital) : Math.max(0, cash - deployed);
     set("ld-cap", inr(cap));
     set("ld-eq", inr(d.equity != null ? d.equity : cash));
+    set("ld-avail", inr(avail));
+    set("ld-deployed", inr(deployed));
     set("ld-cash", inr(cash));
     var upEl = $("ld-upnl");
     if (upEl) {
@@ -208,7 +212,7 @@
 
   function offline() {
     setConnBadge(false);
-    ["ld-cap", "ld-eq", "ld-cash", "ld-upnl", "ld-pnl", "ld-count", "ld-win", "ld-open",
+    ["ld-cap", "ld-eq", "ld-avail", "ld-deployed", "ld-cash", "ld-upnl", "ld-pnl", "ld-count", "ld-win", "ld-open",
       "ld-avgwin", "ld-avgloss", "ld-pf", "ld-exp", "ld-dd", "ld-best", "ld-worst", "ld-streak"]
       .forEach(function (id) { set(id, "—"); });
     var ob = $("ld-open-body");
@@ -246,13 +250,13 @@
 
   /* ---- Live symbols & quotes ---- */
   function loadSymbols() {
-    fetch("/api/symbols", { cache: "force-cache" })
+    fetch("/api/symbols?fno=1", { cache: "force-cache" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         var dl = $("pt-sym-list");
         if (!dl || !d || !d.symbols) return;
-        dl.innerHTML = d.symbols.filter(function (s) { return s.kind === "equity"; }).map(function (s) {
-          return '<option value="' + esc(s.symbol) + '">' + esc(s.name || s.symbol) + "</option>";
+        dl.innerHTML = d.symbols.filter(function (s) { return s.kind === "equity" && s.fno !== false; }).map(function (s) {
+          return '<option value="' + esc(s.symbol) + '">' + esc(s.name || s.symbol) + " (F&amp;O)</option>";
         }).join("");
       })
       .catch(function () {});
@@ -302,7 +306,8 @@
           return;
         }
         STATE.optChain = oc;
-        STATE.lotSize = Number(oc.lot_size || (und === "BANKNIFTY" ? 30 : und === "SENSEX" ? 20 : 75));
+        var fallbackLot = und === "BANKNIFTY" ? 30 : und === "SENSEX" ? 20 : und === "FINNIFTY" ? 65 : und === "MIDCPNIFTY" ? 120 : 75;
+        STATE.lotSize = Number(oc.lot_size || fallbackLot);
         populateStrikes(optType);
       })
       .catch(function () {
@@ -598,6 +603,31 @@
   $("pt-tab-eq").addEventListener("click", function () { setMode("equity"); });
   $("pt-tab-opt").addEventListener("click", function () { setMode("option"); });
   $("pt-order-form").addEventListener("submit", submitOrder);
+  function applyMaxCapital() {
+    var pf = STATE.portfolio;
+    var avail = pf ? Number(pf.available_capital != null ? pf.available_capital : pf.cash || 0) : 0;
+    if (avail <= 0) { setMsg("No available paper capital left to deploy.", "err"); return; }
+    if (STATE.mode === "option") {
+      var prem = Number($("pt-opt-entry").value || 0) || selectedOptionLtp();
+      var lot = STATE.lotSize || 1;
+      if (prem <= 0) { setMsg("Fetch live option LTP or enter premium first.", "err"); return; }
+      var maxLots = Math.floor(avail / (prem * lot));
+      if (maxLots < 1) { setMsg("Available capital " + inr(avail) + " cannot fund 1 lot (" + inr(prem * lot) + ").", "err"); return; }
+      $("pt-opt-lots").value = String(maxLots);
+      updatePreview();
+      setMsg("Sized to 100% available capital: " + maxLots + " lot" + (maxLots === 1 ? "" : "s") + " (" + inr(maxLots * prem * lot) + ").", "ok");
+    } else {
+      var px = Number($("pt-eq-entry").value || 0) || Number(STATE.eqQuote && STATE.eqQuote.ltp || 0);
+      if (px <= 0) { setMsg("Fetch live LTP or enter price first.", "err"); return; }
+      var maxQty = Math.floor(avail / px);
+      if (maxQty < 1) { setMsg("Available capital " + inr(avail) + " cannot fund 1 share at " + inr(px) + ".", "err"); return; }
+      $("pt-eq-qty").value = String(maxQty);
+      updatePreview();
+      setMsg("Sized to 100% available capital: " + maxQty + " shares (" + inr(maxQty * px) + ").", "ok");
+    }
+  }
+
+  $("pt-max-cap").addEventListener("click", applyMaxCapital);
   $("pt-fetch-quote").addEventListener("click", function () {
     if (STATE.mode === "option") loadOptionChain();
     else fetchEquityQuote();

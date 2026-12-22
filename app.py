@@ -1089,20 +1089,27 @@ class Handler(SimpleHTTPRequestHandler):
             # Supported local-watchlist symbols: index names + the F&O universe the
             # rest of the app can quote. A catalogue, not a poll.
             if u.path == "/api/symbols":
+                fno_only = q.get("fno") in ("1", "true", "yes")
+                fno_set = F.fno_symbols()
                 indices = [("NIFTY", "Nifty 50"), ("BANKNIFTY", "Nifty Bank"),
+                           ("FINNIFTY", "Nifty Financial Services"),
+                           ("MIDCPNIFTY", "Nifty Midcap Select"),
                            ("SENSEX", "BSE Sensex")]
-                rows = [{"symbol": s, "name": n, "kind": "index", "sector": None}
+                rows = [{"symbol": s, "name": n, "kind": "index", "sector": None, "fno": True}
                         for s, n in indices]
                 have = {r["symbol"] for r in rows}
-                for s, c in sorted((U.U.get("cls") or {}).items()):
+                cls_map = U.U.get("cls") or {}
+                eq_syms = sorted(fno_set) if fno_only else sorted(set(cls_map.keys()) | fno_set)
+                for s in eq_syms:
                     if s in have:
                         continue
-                    rows.append({"symbol": s, "name": c.get("name"), "kind": "equity",
-                                 "sector": c.get("sector")})
+                    c = cls_map.get(s) or {}
+                    rows.append({"symbol": s, "name": c.get("name") or s, "kind": "equity",
+                                 "sector": c.get("sector"), "fno": s in fno_set})
                     have.add(s)
                 return self.send_json({
-                    "count": len(rows), "symbols": rows,
-                    "source": "server symbol catalogue (indices + classified F&O universe)",
+                    "count": len(rows), "symbols": rows, "fno_only": fno_only,
+                    "source": "server symbol catalogue (indices + NSE F&O universe)" if fno_only else "server symbol catalogue (indices + classified F&O universe)",
                     "as_of": Q.iso_utc(Q.now_epoch()),
                     "note": ("Symbols the app can quote locally. The catalogue is curated "
                              "server-side; clients cannot add arbitrary symbols."),

@@ -121,5 +121,62 @@ class TestSwingLabLiveFallback(unittest.TestCase):
         trig.assert_called()
 
 
+class TestFnoOnlyAndFullCapital(unittest.TestCase):
+    def test_non_fno_stock_rejected_in_place_order(self):
+        state = {"initial_capital": 1000000.0, "cash": 1000000.0,
+                 "positions": [], "closed_trades": [], "agent_log": []}
+        with patch.object(P, "_load", return_value=state), patch.object(P, "_save"):
+            res = P.place_order("RANDOMSMALLCAP", "BUY", 10, entry=100.0)
+        self.assertIn("error", res)
+        self.assertIn("F&O", res["error"])
+        self.assertEqual(state["positions"], [])
+
+    def test_fno_stock_can_deploy_full_100pct_capital(self):
+        state = {"initial_capital": 1000000.0, "cash": 1000000.0,
+                 "positions": [], "closed_trades": [], "agent_log": []}
+        with patch.object(P, "_load", return_value=state), patch.object(P, "_save"):
+            res = P.place_order("RELIANCE", "BUY", 1000, entry=1000.0)
+            self.assertTrue(res.get("ok"))
+            self.assertEqual(P.deployed_capital(state), 1000000.0)
+            self.assertEqual(P.available_capital(state), 0.0)
+            # Second order exceeds remaining available capital -> rejected
+            res2 = P.place_order("TCS", "BUY", 1, entry=100.0)
+            self.assertIn("error", res2)
+            self.assertIn("Not enough paper cash", res2["error"])
+
+    def test_agent_scan_filters_out_non_fno_and_uses_full_capital(self):
+        fake_snap = {"stocks": [], "indices": {}}
+        fake_bull = [
+            {"sym": "NONFNOSTOCK", "ltp": 500.0, "chg_pct": 8.0},
+            {"sym": "RELIANCE", "ltp": 2500.0, "chg_pct": 3.5},
+        ]
+        with patch.object(P.F, "snapshot", return_value=fake_snap), \
+             patch("engines.intelligence.extract_bull_bear",
+                   return_value=(fake_bull, [], {"bullish": 10, "bearish": 2})):
+            rec = P.run_agent_scan(capital=1000000.0, auto_execute=False, full_capital=True)
+        self.assertEqual(rec["sym"], "RELIANCE")
+        self.assertEqual(rec["qty"], 400)  # 400 * 2500 = 10,00,000 (100% capital)
+        self.assertTrue(rec["full_capital"])
+
+    def test_ensure_daily_trade_scales_index_option_to_full_capital(self):
+        state = {"initial_capital": 1000000.0, "cash": 1000000.0,
+                 "positions": [], "closed_trades": [], "agent_log": []}
+        fake_opt = {
+            "top": [{
+                "underlying": "NIFTY", "strike": 25850, "opt_type": "CE",
+                "side": "BUY", "qty": 1, "entry": 100.0, "sl": 65.0, "target": 170.0,
+                "lot_size": 75, "cost_per_lot": 0.0,
+            }]
+        }
+        with patch.object(P, "_load", return_value=state), patch.object(P, "_save"), \
+             patch.object(P, "run_agent_scan", return_value={"error": "no fno stock"}), \
+             patch("engines.options_selector.scan_options", return_value=fake_opt):
+            res = P.ensure_daily_trade(force=True, full_capital=True)
+        self.assertTrue(res.get("ok"))
+        self.assertEqual(res["source"], "index_option_agent")
+        # 10,00,000 / (100 * 75) = 133 lots (₹9,97,500 deployed)
+        self.assertEqual(res["order"]["position"]["qty"], 133)
+
+
 if __name__ == "__main__":
     unittest.main()

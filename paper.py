@@ -13,7 +13,43 @@ from sx import news as N
 
 LOCK = threading.Lock()
 STATE_FILE = M.DATA / "paper_portfolio.json"
-DEFAULT_CAPITAL = 1000000.0   # Rs10L — funds index-option lots at 0.5% risk (owner choice)
+DEFAULT_CAPITAL = 1000000.0   # Rs10L — funds index-option lots & F&O stocks (up to 100% capital)
+ALLOWED_INDICES = frozenset(OC.UNDERLYINGS.keys())
+
+
+def allowed_universe():
+    """Set of permitted paper-trading symbols: supported Indices + official NSE F&O stocks."""
+    return ALLOWED_INDICES | F.fno_symbols()
+
+
+def is_allowed_symbol(sym, instrument="equity", underlying=None):
+    """Paper trading is strictly restricted to Indices and NSE F&O stocks."""
+    target = str(underlying or sym).upper().strip() if instrument == "option" else str(sym).upper().strip()
+    if not target:
+        return False, "Symbol is required."
+    if target in ALLOWED_INDICES or target in F.fno_symbols():
+        return True, None
+    return False, f"{target} is not an Index or NSE F&O stock. Paper trading is restricted to Indices and NSE F&O stocks only."
+
+
+def position_notional(p):
+    """Capital deployed in one open paper position (rupees)."""
+    try:
+        entry = float(p.get("entry") or 0)
+        qty = float(p.get("qty") or 0)
+        if p.get("instrument") == "option":
+            return round(entry * qty * float(p.get("lot_size") or 1) + qty * float(p.get("cost_per_lot") or 0), 2)
+        return round(entry * qty, 2)
+    except Exception:
+        return 0.0
+
+
+def deployed_capital(state):
+    return round(sum(position_notional(p) for p in state.get("positions", [])), 2)
+
+
+def available_capital(state):
+    return round(max(0.0, float(state.get("cash", 0)) - deployed_capital(state)), 2)
 
 
 def _default_state():
@@ -152,11 +188,17 @@ def get_portfolio():
                 "risk_rs": round(risk, 2),
                 "rr": rr,
             })
+        deployed = deployed_capital(state)
+        avail = available_capital(state)
         return {
             "initial_capital": state["initial_capital"],
             "cash": round(state["cash"], 2),
+            "deployed_capital": deployed,
+            "available_capital": avail,
             "unrealised_pnl": round(total_unrealised, 2),
             "equity": round(state["cash"] + total_unrealised, 2),
+            "universe_policy": "INDEX_AND_FNO_ONLY",
+            "full_capital_enabled": True,
             "positions": positions,
             "closed_trades": state.get("closed_trades", [])[-50:],
             "agent_log": state.get("agent_log", [])[-20:],
@@ -174,6 +216,9 @@ def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual
     qty = int(qty)
     if qty <= 0:
         return {"error": "qty must be positive"}
+    allowed, reason_err = is_allowed_symbol(sym, instrument=instrument, underlying=underlying)
+    if not allowed:
+        return {"error": reason_err}
 
     with LOCK:
         state = _load()
@@ -212,9 +257,11 @@ def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual
                     return {"error": f"Live option chain LTP unavailable for {und} {int(st_val)} {ot}; enter premium manually."}
                 price = float(ltp)
                 fill_basis, fill_status = "chain_ltp", "live"
-        notional = round(price * qty * (float(lot_size or 1) if instrument == "option" else 1), 2)
-        if side == "BUY" and notional > float(state.get("cash", 0)) + 0.01:
-            return {"error": f"Not enough paper cash: need ₹{notional:,.2f}, have ₹{float(state.get('cash',0)):,.2f}"}
+        avail = available_capital(state)
+        extra_cost = qty * float(cost_per_lot or 0) if instrument == "option" else 0.0
+        notional = round(price * qty * (float(lot_size or 1) if instrument == "option" else 1) + extra_cost, 2)
+        if notional > avail + 0.01:
+            return {"error": f"Not enough paper cash: need ₹{notional:,.2f}, available ₹{avail:,.2f}"}
         pos = {
             "id": str(uuid.uuid4())[:8],
             "sym": sym,
@@ -360,8 +407,8 @@ def daily_trade_status(state=None):
     }
 
 
-def ensure_daily_trade(capital=None, risk_pct=1.0, force=False):
-    """Guarantee at least 1 paper trade per trading day (live equity or index option #1 setup)."""
+def ensure_daily_trade(capital=None, risk_pct=1.0, force=False, full_capital=True):
+    """Guarantee at least 1 paper trade per trading day (strictly F&O stock or Index Option, up to 100% available capital)."""
     st = _load()
     info = daily_trade_status(st)
     if info["traded_today"] and not force:
@@ -369,10 +416,12 @@ def ensure_daily_trade(capital=None, risk_pct=1.0, force=False):
     if not force and M.market_status() != "open":
         return {"ok": False, "skipped": True, "error": "Market is closed; auto daily trade executes during NSE market hours (09:15–15:30 IST).", "daily_rule": info}
 
-    cap = float(capital if capital is not None else (st.get("cash") or DEFAULT_CAPITAL))
-    rec = run_agent_scan(capital=cap, risk_pct=risk_pct, auto_execute=True)
+    cap = float(capital if capital is not None else available_capital(st))
+    if cap <= 0:
+        return {"ok": False, "error": "No available paper capital left (100% currently deployed in open positions).", "daily_rule": info}
+    rec = run_agent_scan(capital=cap, risk_pct=risk_pct, auto_execute=True, full_capital=full_capital)
     if rec and not rec.get("error") and (rec.get("order") or {}).get("ok"):
-        return {"ok": True, "source": "equity_agent", "order": rec["order"], "setup": rec, "daily_rule": daily_trade_status()}
+        return {"ok": True, "source": "fno_equity_agent", "order": rec["order"], "setup": rec, "daily_rule": daily_trade_status()}
 
     try:
         from engines import options_selector as OS
@@ -380,27 +429,33 @@ def ensure_daily_trade(capital=None, risk_pct=1.0, force=False):
         top = (opt_scan.get("top") or [])
         if top:
             s = top[0]
-            res = place_order(
-                sym=f"{s['underlying']} {int(s['strike'])} {s['opt_type']}",
-                side=s.get("side", "BUY"),
-                qty=int(s.get("qty") or 1),
-                entry=s.get("entry"),
-                sl=s.get("sl"),
-                target=s.get("target"),
-                reason=f"Compulsory Daily Auto-Trade ({s['underlying']} {int(s['strike'])} {s['opt_type']})",
-                instrument="option",
-                underlying=s["underlying"],
-                opt_type=s["opt_type"],
-                strike=s["strike"],
-                lot_size=s.get("lot_size"),
-                cost_per_lot=s.get("cost_per_lot", 0.0),
-            )
-            if res.get("ok"):
-                return {"ok": True, "source": "index_option_agent", "order": res, "daily_rule": daily_trade_status()}
+            entry_px = float(s.get("entry") or 0)
+            lot_sz = int(s.get("lot_size") or 1)
+            cpl = float(s.get("cost_per_lot") or 0.0)
+            per_lot = entry_px * lot_sz + cpl
+            lots = int(cap // per_lot) if (full_capital and per_lot > 0) else int(s.get("qty") or 1)
+            if lots >= 1:
+                res = place_order(
+                    sym=f"{s['underlying']} {int(s['strike'])} {s['opt_type']}",
+                    side=s.get("side", "BUY"),
+                    qty=lots,
+                    entry=s.get("entry"),
+                    sl=s.get("sl"),
+                    target=s.get("target"),
+                    reason=f"Compulsory Daily Auto-Trade · 100% Cap ({s['underlying']} {int(s['strike'])} {s['opt_type']})",
+                    instrument="option",
+                    underlying=s["underlying"],
+                    opt_type=s["opt_type"],
+                    strike=s["strike"],
+                    lot_size=lot_sz,
+                    cost_per_lot=cpl,
+                )
+                if res.get("ok"):
+                    return {"ok": True, "source": "index_option_agent", "order": res, "daily_rule": daily_trade_status()}
     except Exception:
         pass
 
-    err = (rec or {}).get("error") or "No live market setup available right now (wait for market feed or enter a manual order)."
+    err = (rec or {}).get("error") or "No live Index or F&O setup available right now (wait for market feed or enter a manual order)."
     return {"ok": False, "error": err, "daily_rule": daily_trade_status()}
 
 
@@ -488,11 +543,14 @@ def size_intraday(ltp, capital, risk_pct):
     return stop_dist, max(qty, 0)
 
 
-def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False):
-    """Autonomous Order Block & Smart Money Agent: scans live F&O snapshot and picks #1 setup."""
+def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False, full_capital=False):
+    """Autonomous Order Block & Smart Money Agent: scans live NSE F&O stocks only and picks #1 setup."""
     from engines import intelligence as E1
     snap = F.snapshot(paths=False)
     bullish, bearish, breadth = E1.extract_bull_bear(snap)
+    allowed = allowed_universe()
+    bullish = [r for r in bullish if str(r.get("sym") or "").upper() in allowed]
+    bearish = [r for r in bearish if str(r.get("sym") or "").upper() in allowed]
     bull_count = breadth.get("bullish", 0)
     bear_count = breadth.get("bearish", 0)
     regime = "BEARISH" if bear_count > bull_count else "BULLISH"
@@ -501,7 +559,7 @@ def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False):
     if not candidates:
         candidates = bullish or bearish
     if not candidates:
-        return {"error": "No live F&O candidates available yet. Wait for market feed to warm up."}
+        return {"error": "No live NSE F&O candidates available yet. Wait for market feed to warm up."}
 
     top = candidates[0]
     sym = top.get("sym", "NIFTY")
@@ -510,12 +568,18 @@ def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False):
         return {"error": f"Invalid price for top candidate {sym}"}
 
     side = "SHORT" if regime == "BEARISH" else "BUY"
-    risk_budget = float(capital) * (float(risk_pct) / 100.0)
-    stop_dist, qty = size_intraday(ltp, capital, risk_pct)
+    if full_capital:
+        stop_dist = round(max(ltp * 0.008, 0.01), 2)
+        qty = int(float(capital) // ltp)
+        risk_budget = round(qty * stop_dist, 2)
+    else:
+        risk_budget = float(capital) * (float(risk_pct) / 100.0)
+        stop_dist, qty = size_intraday(ltp, capital, risk_pct)
     if qty < 1:
         return {"error": f"Capital ₹{capital:,.0f} cannot fund one share of {sym} at ₹{ltp:,.2f}"}
     sl = round(max(ltp + stop_dist, 0.01), 2) if side == "SHORT" else round(max(ltp - stop_dist, 0.01), 2)
     target = round(max(ltp - stop_dist * 2.0, 0.01), 2) if side == "SHORT" else round(ltp + stop_dist * 2.0, 2)
+    cap_tag = " · 100% Cap" if full_capital else ""
 
     rec = {
         "sym": sym,
@@ -526,8 +590,9 @@ def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False):
         "sl": sl,
         "target": target,
         "qty": qty,
+        "full_capital": bool(full_capital),
         "risk_budget": round(risk_budget, 2),
-        "reason": f"Auto-Agent {regime} #1 ({top.get('chg_pct', 0)}% chg, OB/FVG/Structure confluence)",
+        "reason": f"Auto-Agent {regime} F&O #1{cap_tag} ({top.get('chg_pct', 0)}% chg, OB/FVG/Structure confluence)",
         "scanned_at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
     }
 

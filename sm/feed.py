@@ -68,12 +68,55 @@ def sector_of(sym, industry):
     return GROUP.get(industry, "OTHERS")
 
 
-STATE = {"stocks": {}, "indices": {}, "meta": {}, "daily": {}, "daily_idx": {}, "industry": {}, "trail": {},
-         "time": None, "errors": 0, "slow_until": 0}
+# Active NSE F&O equity fallback list used before the live NSE "SECURITIES IN F&O"
+# feed finishes warming up (and in offline unit tests). Once fno_list() runs,
+# STATE["fno_syms"] carries the live official NSE F&O equity set.
+FALLBACK_FNO_SYMS = frozenset({
+    "360ONE", "ABB", "ABCAPITAL", "ADANIENSOL", "ADANIENT", "ADANIGREEN", "ADANIPORTS",
+    "ALKEM", "AMBER", "AMBUJACEM", "ANGELONE", "APLAPOLLO", "APOLLOHOSP", "ASHOKLEY",
+    "ASIANPAINT", "ASTRAL", "AUBANK", "AUROPHARMA", "AXISBANK", "BAJAJ-AUTO", "BAJAJFINSV",
+    "BAJFINANCE", "BALKRISIND", "BANDHANBNK", "BANKBARODA", "BANKINDIA", "BDL", "BEL",
+    "BHARATFORG", "BHARTIARTL", "BHEL", "BIOCON", "BLUESTARCO", "BOSCHLTD", "BPCL",
+    "BRITANNIA", "BSE", "CAMS", "CANBK", "CDSL", "CESC", "CGPOWER", "CHOLAFIN", "CIPLA",
+    "COALINDIA", "COFORGE", "COLPAL", "CONCOR", "CROMPTON", "CUMMINSIND", "CYIENT",
+    "DABUR", "DALBHARAT", "DELHIVERY", "DIVISLAB", "DIXON", "DLF", "DMART", "DRREDDY",
+    "EICHERMOT", "ETERNAL", "EXIDEIND", "FEDERALBNK", "FORTIS", "GAIL", "GLENMARK",
+    "GMRAIRPORT", "GODREJCP", "GODREJPROP", "GRANULES", "GRASIM", "HAL", "HAVELLS",
+    "HCLTECH", "HDFCAMC", "HDFCBANK", "HDFCLIFE", "HEROMOTOCO", "HFCL", "HINDALCO",
+    "HINDCOPPER", "HINDPETRO", "HINDUNILVR", "HINDZINC", "HUDCO", "ICICIBANK", "ICICIGI",
+    "ICICIPRULI", "IDEA", "IDFCFIRSTB", "IEX", "IGL", "IIFL", "INDHOTEL", "INDIANB",
+    "INDIGO", "INDUSINDBK", "INDUSTOWER", "INFY", "INOXWIND", "IOC", "IRB", "IRCTC",
+    "IRFC", "ITC", "JINDALSTEL", "JIOFIN", "JSWENERGY", "JSWSTEEL", "JUBLFOOD",
+    "KALYANKJIL", "KAYNES", "KEI", "KFINTECH", "KOTAKBANK", "KPITTECH", "LAURUSLABS",
+    "LICHSGFIN", "LICI", "LODHA", "LT", "LTF", "LTIM", "LUPIN", "M&M", "MANAPPURAM",
+    "MANKIND", "MARICO", "MARUTI", "MAXHEALTH", "MAZDOCK", "MCX", "MFSL", "MGL",
+    "MOTHERSON", "MPHASIS", "MUTHOOTFIN", "NATIONALUM", "NAUKRI", "NBCC", "NCC",
+    "NESTLEIND", "NHPC", "NMDC", "NTPC", "NUVAMA", "NYKAA", "OBEROIRLTY", "OFSS",
+    "OIL", "ONGC", "PAGEIND", "PATANJALI", "PAYTM", "PEL", "PERSISTENT", "PETRONET",
+    "PFC", "PGEL", "PHOENIXLTD", "PIDILITIND", "PIIND", "PNB", "PNBHOUSING", "POLICYBZR",
+    "POLYCAB", "POWERGRID", "PPLPHARMA", "PRESTIGE", "RBLBANK", "RECLTD", "RELIANCE",
+    "RVNL", "SAIL", "SAMMAANCAP", "SBICARD", "SBILIFE", "SBIN", "SHREECEM", "SHRIRAMFIN",
+    "SIEMENS", "SJVN", "SOLARINDS", "SONACOMS", "SRF", "SUNPHARMA", "SUPREMEIND",
+    "SYNGENE", "TATACHEM", "TATACOMM", "TATACONSUM", "TATAELXSI", "TATAMOTORS",
+    "TATAPOWER", "TATASTEEL", "TATATECH", "TCS", "TECHM", "TIINDIA", "TITAGARH", "TITAN",
+    "TORNTPHARM", "TORNTPOWER", "TRENT", "TVSMOTOR", "ULTRACEMCO", "UNIONBANK",
+    "UNITDSPR", "UNOMINDA", "UPL", "VBL", "VEDL", "VOLTAS", "WIPRO", "YESBANK",
+    "ZOMATO", "ZYDUSLIFE",
+})
+
+STATE = {"stocks": {}, "indices": {}, "meta": {}, "fno_syms": set(), "daily": {}, "daily_idx": {},
+         "industry": {}, "trail": {}, "time": None, "errors": 0, "slow_until": 0}
 GOT, LOCK = {}, threading.Lock()
 _SAVE_LOCK = threading.Lock()
 _DAILY_FAILED = {}
 _UX_CURSOR = {"i": 0}
+
+
+def fno_symbols():
+    """Official NSE F&O equity symbols (live NSE feed when loaded, static fallback otherwise)."""
+    with LOCK:
+        live = set(STATE.get("fno_syms") or ())
+    return live if live else set(FALLBACK_FNO_SYMS)
 
 
 def fno_list():
@@ -81,8 +124,13 @@ def fno_list():
     rows = M.get_json(f"https://www.nseindia.com/api/NextApi/apiClient/marketWatchApi?functionName=getIndicesData&symbol={q}")["data"]["data"]
     out = {r["symbol"]: {"name": (r.get("companyName") or r["symbol"]).title(), "open": r.get("open"), "high": r.get("dayHigh"),
                          "low": r.get("dayLow"), "prev": r.get("previousClose"), "ltp": r.get("lastPrice"),
-                         "value_cr": round((r.get("totalTradedValue") or 0) / 1e7, 1), "ffmc": r.get("ffmc") or 0}
+                         "value_cr": round((r.get("totalTradedValue") or 0) / 1e7, 1), "ffmc": r.get("ffmc") or 0,
+                         "fno": True}
            for r in rows if r.get("series") == "EQ"}
+    fno_only = set(out.keys())
+    if fno_only:
+        with LOCK:
+            STATE["fno_syms"] = fno_only
     for url, sym_col, name_col in (
         ("https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv", "Symbol", "Company Name"),
         ("https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv", "SYMBOL", "NAME OF COMPANY"),
@@ -94,7 +142,8 @@ def fno_list():
                 series = (r.get(" SERIES") or r.get("SERIES") or "EQ").strip()
                 if sym and series == "EQ" and sym not in out:
                     out[sym] = {"name": (r.get(name_col) or sym).title(), "open": None, "high": None,
-                                "low": None, "prev": None, "ltp": None, "value_cr": 0, "ffmc": 0}
+                                "low": None, "prev": None, "ltp": None, "value_cr": 0, "ffmc": 0,
+                                "fno": False}
         except Exception:
             pass
     return out
