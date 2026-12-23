@@ -39,7 +39,7 @@
     STATE.online = online;
     var b = $("ld-conn-badge");
     if (b) {
-      b.textContent = online ? "ONLINE · LIVE ENGINE" : "OFFLINE SNAPSHOT";
+      b.textContent = online ? "PAPER ENGINE ONLINE" : "OFFLINE SNAPSHOT";
       b.className = "chip " + (online ? "online" : "offline");
     }
     var submit = $("pt-submit");
@@ -242,7 +242,7 @@
         if (!x) { if (!silent) offline(); return; }
         if (x.live) {
           var stamp = new Date().toLocaleTimeString("en-IN", { hour12: false });
-          setConnBadge(true, "Connected to live online paper engine · Last synced " + stamp);
+          setConnBadge(true, "Connected to simulated paper engine (no broker orders) · Last synced " + stamp);
         } else {
           setConnBadge(false);
           set("ld-source", "Live paper engine unreachable — showing deploy-time snapshot" +
@@ -719,30 +719,30 @@
     var streak = $("pt-daily-streak");
     var btn = $("pt-daily-btn");
     if (!banner || !dr) return;
-    if (streak) streak.textContent = "Daily Streak: " + (dr.streak_days || 0) + " day" + (dr.streak_days === 1 ? "" : "s");
+    if (streak) streak.textContent = "Practice days: " + (dr.streak_days || 0) + " day" + (dr.streak_days === 1 ? "" : "s");
     if (dr.traded_today) {
       banner.className = "daily-banner done";
-      if (title) title.textContent = "AUTO-TRADING ACTIVE · " + dr.trades_today + " paper trade" + (dr.trades_today === 1 ? "" : "s") + " logged today (" + dr.date_ist + ")";
-      if (sub) sub.textContent = "Daily trade requirement met. Live SL/Target auto-exit (30s) and 15:18 IST intraday square-off are running automatically.";
-      if (btn) btn.textContent = "Take Another Auto Trade";
+      if (title) title.textContent = "PAPER ENGINE ACTIVE · " + dr.trades_today + " simulated trade" + (dr.trades_today === 1 ? "" : "s") + " logged today (" + dr.date_ist + ")";
+      if (sub) sub.textContent = "Daily paper practice logged. Simulated SL/Target checks (30s) and 15:18 IST intraday square-off are active — paper only, no broker orders.";
+      if (btn) btn.textContent = "Run Another Paper Setup";
     } else if (!dr.is_trading_day) {
       banner.className = "daily-banner done";
-      if (title) title.textContent = "MARKET HOLIDAY / WEEKEND · Auto-trading resumes next NSE session (09:25 IST)";
+      if (title) title.textContent = "MARKET HOLIDAY / WEEKEND · Paper auto-setup resumes next NSE session (09:25 IST)";
       if (sub) sub.textContent = "Today (" + dr.date_ist + ") is not an NSE trading day. Manual paper orders are still available.";
-      if (btn) btn.textContent = "Run Auto Trade Now";
+      if (btn) btn.textContent = "Run Paper Setup Now";
     } else {
       banner.className = "daily-banner pending";
-      if (title) title.textContent = "AUTO-TRADING ARMED · 0 trades today (" + dr.date_ist + ")";
-      if (sub) sub.textContent = "Auto-enters the #1 live setup during " + (dr.auto_entry_window_ist || "09:25–15:10 IST") + " with live SL/Target auto-exit (30s) & 15:18 IST square-off.";
-      if (btn) btn.textContent = "Execute Auto Trade Now";
+      if (title) title.textContent = "PAPER ENGINE ARMED · 0 paper trades today (" + dr.date_ist + ")";
+      if (sub) sub.textContent = "Optional paper auto-setup runs during " + (dr.auto_entry_window_ist || "09:25–15:10 IST") + " with simulated SL/Target checks (30s) & 15:18 IST square-off.";
+      if (btn) btn.textContent = "Run Paper Setup Now";
     }
   }
 
   function runCompulsoryDailyTrade() {
     if (!STATE.online) { setMsg("Paper engine is offline.", "err"); return; }
     var btn = $("pt-daily-btn");
-    if (btn) { btn.disabled = true; btn.textContent = "Executing…"; }
-    setMsg("Selecting #1 live setup for today's compulsory daily trade…", "");
+    if (btn) { btn.disabled = true; btn.textContent = "Running…"; }
+    setMsg("Selecting #1 simulated setup for today's paper practice…", "");
     fetch("/api/paper/daily-trade", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -753,16 +753,16 @@
         if (btn) btn.disabled = !STATE.online;
         if (res && res.ok) {
           var pos = res.order && res.order.position;
-          setMsg(pos ? ("Compulsory daily trade filled: " + pos.side + " " + pos.sym + " × " + pos.qty + " @ " + inr(pos.entry)) : "Daily paper trade completed.", "ok");
+          setMsg(pos ? ("Simulated paper setup filled: " + pos.side + " " + pos.sym + " × " + pos.qty + " @ " + inr(pos.entry)) : "Daily paper setup completed.", "ok");
           loadPortfolio(true);
         } else {
-          setMsg((res && res.error) || "No live setup available right now — enter a manual trade below.", "err");
+          setMsg((res && res.error) || "No live setup available right now — enter a manual paper trade below.", "err");
           if (res && res.daily_rule) paintDailyRule(res.daily_rule);
         }
       })
       .catch(function () {
         if (btn) btn.disabled = !STATE.online;
-        setMsg("Network error executing compulsory daily trade.", "err");
+        setMsg("Network error running paper setup.", "err");
       });
   }
 

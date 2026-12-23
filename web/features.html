@@ -66,7 +66,7 @@
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></div>
           <h3>Command Centre — how is the market right now?</h3>
           <p>Nifty, Bank Nifty and Sensex with an IST clock and session state, breadth, the biggest F&amp;O moves and a market-state read — the first page of every session.</p>
-          <div class="meta">≤2s watched names · when the feed is healthy</div>
+          <div class="meta">1s index UI poll · provider quote age labelled</div>
           <a class="go" href="/terminal.html">Open Command Centre →</a>
         </article>
         <article class="card rv lift">
@@ -147,7 +147,7 @@
         <table>
           <thead><tr><th>Data</th><th>Refresh</th><th>Why</th></tr></thead>
           <tbody>
-            <tr><td><b>Indices &amp; open positions</b></td><td class="mono">≤ 2 s</td><td>Dedicated fast lane re-quotes the three indices and every open paper position on a 2-second loop.</td></tr>
+            <tr><td><b>Indices &amp; open positions</b></td><td class="mono">1 s UI poll</td><td>Dedicated fast lane polls the three indices and open paper positions every 1 second while open; provider quote age is labelled separately on screen.</td></tr>
             <tr><td><b>Other F&amp;O names</b></td><td class="mono">≈ 45–50 s</td><td>The full universe rotates in windows of 600 names per cycle; everything on screen is primed first.</td></tr>
             <tr><td><b>5-minute bars / structure</b></td><td class="mono">≤ 5 min</td><td>Bars close every five minutes; the read only uses closed bars, never the forming one.</td></tr>
             <tr><td><b>Global instruments</b></td><td class="mono">≤ 15 s cache</td><td>Quote cache plus provider feed; CME futures may lag when their session is closed.</td></tr>
@@ -169,7 +169,7 @@
           <div class="hero-actions"><a class="btn ghost" href="/automation.html#guardrails">Read the guardrails</a></div>
         </div>
         <div class="checks rv">
-          <div class="check"><div class="dot">1</div><div><b>No broker order endpoints</b><span>Read-only market data at most; execution never leaves this machine.</span></div></div>
+          <div class="check"><div class="dot">1</div><div><b>Paper-only default (BML_LIVE_TRADING=0)</b><span>Paper automation runs strictly in MANUAL_ONLY mode on your local book; optional broker adapters in sm/brokers.py stay disabled by default.</span></div></div>
           <div class="check"><div class="dot">2</div><div><b>Paper results stay paper</b><span>Every P&amp;L is labelled paper and nothing claims a live edge.</span></div></div>
           <div class="check"><div class="dot">3</div><div><b>Caveats travel with the numbers</b><span>Survivorship bias, delays and stale feeds are printed next to the data.</span></div></div>
         </div>

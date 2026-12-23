@@ -32,9 +32,10 @@ html.bml-motion .sec-head.rv { transition-duration: 360ms; }
   .rv { transition-duration: 280ms; transition-delay: 0s; }
 }
 
-/* consistent card / button hover lift */
+/* consistent card / button hover & press states */
 .lift { transition: transform var(--dur-fast) var(--ease-bml), box-shadow var(--dur-fast) var(--ease-bml), border-color var(--dur-fast) var(--ease-bml); will-change: transform; }
-.lift:hover { transform: translateY(-2px); }
+.lift:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.lift:active { transform: translateY(0); }
 
 /* headline word stagger (400–500ms settle) */
 .wm { display: inline-block; opacity: 0; transform: translateY(.28em); animation: bml-rise-in .44s var(--ease-bml) forwards; animation-delay: var(--wd, 0s); }
@@ -54,12 +55,13 @@ html.bml-motion .hero-draw-line {
 .marquee.is-paused .mq-track { animation-play-state: paused; }
 
 /* scroll progress bar */
-#scrollbar-progress { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--forest), var(--crimson)); z-index: 9999; width: 0; }
+#scrollbar-progress { position: fixed; top: 0; left: 0; height: 2.5px; background: linear-gradient(90deg, var(--forest), var(--gold)); z-index: 9999; width: 0; }
 
-/* buttons: subtle sheen sweep */
+/* buttons: subtle sheen sweep + crisp press feedback */
 .btn { position: relative; overflow: hidden; transition: transform var(--dur-fast) var(--ease-bml), box-shadow var(--dur-fast) var(--ease-bml), border-color var(--dur-fast) var(--ease-bml), background-color var(--dur-fast) var(--ease-bml); }
-.btn:after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.32) 50%, transparent 70%); background-size: 220% 100%; background-position: 200% 0; transition: none; pointer-events: none; }
-.btn:hover:after { animation: bml-shimmer .75s var(--ease-bml); }
+.btn:active { transform: translateY(0) scale(.985); }
+.btn:after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.28) 50%, transparent 70%); background-size: 220% 100%; background-position: 200% 0; transition: none; pointer-events: none; }
+.btn:hover:after { animation: bml-shimmer .72s var(--ease-bml); }
 
 /* live board: sparkline draws itself, index rows & heat tiles rise in once (no re-jump on poll) */
 @keyframes bml-fade { to { opacity: 1; } }

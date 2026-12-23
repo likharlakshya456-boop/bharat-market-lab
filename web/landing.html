@@ -84,9 +84,10 @@ img{max-width:100%;display:block;height:auto}
   -webkit-mask-image:radial-gradient(880px 540px at 62% 32%,var(--ink),transparent 78%);
   mask-image:radial-gradient(880px 540px at 62% 32%,var(--ink),transparent 78%);pointer-events:none}
 .hero-decor-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.30}
-.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1.02fr .98fr;align-items:start;gap:40px}
+.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:44px}
 .hero-copy{position:relative;z-index:2;padding:6px 0}
 .hero-visual{display:grid;gap:14px;min-width:0}
+.hero-subgrid{position:relative;z-index:1;max-width:var(--max-w,1180px);margin:28px auto 0;padding:0 26px;display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}
 .hero-preview{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);cursor:zoom-in;transition:transform var(--dur-fast,180ms) var(--ease-bml,ease),box-shadow var(--dur-fast,180ms) var(--ease-bml,ease),border-color var(--dur-fast,180ms) var(--ease-bml,ease)}
 .hero-preview:hover{transform:translateY(-2px);border-color:var(--forest-200);box-shadow:var(--shadow-lg)}
 .hero-preview-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line2);background:var(--panel-2);font:700 10px var(--mono);color:var(--soft);letter-spacing:.4px}
@@ -343,7 +344,8 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   .menu-btn{display:inline-flex}
 }
 @media(max-width:980px){
-  .hero .wrap{grid-template-columns:1fr;gap:28px}
+  .hero .wrap{grid-template-columns:1fr;gap:28px;align-items:start}
+  .hero-subgrid{grid-template-columns:1fr;gap:16px;margin-top:20px}
   .tour-stage{grid-template-columns:1fr}
   .tour-thumbs{grid-template-columns:repeat(2,1fr)}
   .stats{grid-template-columns:1fr 1fr}
@@ -352,7 +354,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
   footer .cols{grid-template-columns:1fr 1fr}
 }
 @media(max-width:640px){
-  .wrap{padding:0 16px}
+  .wrap,.hero-subgrid{padding:0 16px}
   .top .wrap{gap:8px;height:60px}
   .brand small{display:none}
   .brand b{font-size:14.5px}
@@ -463,7 +465,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
         <p class="lede">One India-first research terminal for Nifty, Bank Nifty and Sensex, sector breadth, smart-money structure, option chain, global cues and a paper-trading lab — built from public data on your own machine.</p>
         <div class="cta">
           <a class="btn primary" href="/terminal.html">Open the free terminal <span class="arrow">→</span></a>
-          <a class="btn ghost" href="/trades.html">Live Paper Trade <span class="arrow">→</span></a>
+          <a class="btn ghost" href="/trades.html">Open Paper Trading <span class="arrow">→</span></a>
           <a class="btn ghost" href="#tour">Explore the screens</a>
         </div>
         <div class="note"><b>₹</b> Paper trading by default (MANUAL_ONLY) · optional broker-API execution off unless explicitly enabled · not investment advice</div>
@@ -488,40 +490,42 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           <div class="board-foot"><span>Fast-lane poll <b>≤ 1s</b> (when open)</span><span id="board-age">fetching…</span></div>
           <p class="board-note">Colour shows direction only. A down feed says <b>feed offline</b> — no invented sparkline.</p>
         </div>
-
-        <div class="board" id="hero-paper" aria-label="Live automatic paper trading" aria-live="polite">
-          <div class="board-top">
-            <div class="l"><span class="state" id="hp-state"><i></i>CONNECTING</span><span>Online Paper Trading</span></div>
-            <span class="clock" id="hp-streak">Streak: —</span>
-          </div>
-          <div class="hp-metrics">
-            <div class="hp-m"><span>Paper Equity</span><b id="hp-eq">—</b></div>
-            <div class="hp-m"><span>Unrealised MTM</span><b id="hp-upnl">—</b></div>
-            <div class="hp-m"><span>Today's Trades</span><b id="hp-today">—</b></div>
-          </div>
-          <div class="hp-pos" id="hp-pos"><div class="hp-row"><span>Loading live paper book…</span></div></div>
-          <div class="hp-foot"><span style="color:var(--soft);font-weight:600;font-size:10.5px;font-family:var(--mono)">PAPER ONLY · Auto SL/Target 30s</span><a href="/trades.html">Open Paper Trading Desk →</a></div>
-        </div>
-
-        <figure class="hero-preview" id="heroPreview" role="button" tabindex="0" data-full="/shots/home.jpg" aria-label="Enlarge captured terminal screenshot (Global Cues view, 16 Dec 2026)" style="margin:0">
-          <div class="hero-preview-bar">
-            <span class="hero-preview-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span>Live Terminal · Global Cues view</span>
-            <span class="hero-preview-tag">Static capture · 16 Dec 2026</span>
-          </div>
-          <div class="hero-preview-img">
-            <picture style="margin:0">
-              <source srcset="/shots/home-400.avif 400w, /shots/home-800.avif 800w, /shots/home-1600.avif 1600w" type="image/avif">
-              <source srcset="/shots/home-400.webp 400w, /shots/home-800.webp 800w, /shots/home-1600.webp 1600w" type="image/webp">
-              <img src="/shots/home-800.jpg" alt="Static captured screenshot of Bharat Market Lab terminal showing NIFTY 50, BANK NIFTY, SENSEX header bar and Global Markets cues panel, captured 16 Dec 2026" width="1600" height="1120" loading="eager" decoding="async">
-            </picture>
-          </div>
-          <figcaption class="hero-preview-foot">
-            <span>Static demonstration snapshot (not live prices) · click to enlarge</span>
-            <a href="/terminal.html" onclick="event.stopPropagation()">Open live →</a>
-          </figcaption>
-        </figure>
       </div>
+    </div>
+
+    <div class="hero-subgrid" aria-label="Paper trading desk and terminal preview">
+      <div class="board" id="hero-paper" aria-label="Simulated paper trading desk" aria-live="polite">
+        <div class="board-top">
+          <div class="l"><span class="state" id="hp-state"><i></i>CONNECTING</span><span>Paper Trading Desk</span></div>
+          <span class="clock" id="hp-streak">Practice: —</span>
+        </div>
+        <div class="hp-metrics">
+          <div class="hp-m"><span>Paper Equity</span><b id="hp-eq">—</b></div>
+          <div class="hp-m"><span>Unrealised MTM</span><b id="hp-upnl">—</b></div>
+          <div class="hp-m"><span>Today's Paper Trades</span><b id="hp-today">—</b></div>
+        </div>
+        <div class="hp-pos" id="hp-pos"><div class="hp-row"><span>Loading simulated paper book…</span></div></div>
+        <div class="hp-foot"><span style="color:var(--soft);font-weight:600;font-size:10.5px;font-family:var(--mono)">PAPER ONLY · No broker order · Auto SL/Target</span><a href="/trades.html">Open Paper Trading →</a></div>
+      </div>
+
+      <figure class="hero-preview" id="heroPreview" role="button" tabindex="0" data-full="/shots/home.jpg" aria-label="Enlarge captured terminal screenshot (Global Cues view, 16 Dec 2026)" style="margin:0">
+        <div class="hero-preview-bar">
+          <span class="hero-preview-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Live Terminal · Global Cues view</span>
+          <span class="hero-preview-tag">Static capture · 16 Dec 2026</span>
+        </div>
+        <div class="hero-preview-img">
+          <picture style="margin:0">
+            <source srcset="/shots/home-400.avif 400w, /shots/home-800.avif 800w, /shots/home-1600.avif 1600w" type="image/avif">
+            <source srcset="/shots/home-400.webp 400w, /shots/home-800.webp 800w, /shots/home-1600.webp 1600w" type="image/webp">
+            <img src="/shots/home-800.jpg" alt="Static captured screenshot of Bharat Market Lab terminal showing NIFTY 50, BANK NIFTY, SENSEX header bar and Global Markets cues panel, captured 16 Dec 2026" width="1600" height="1120" loading="eager" decoding="async">
+          </picture>
+        </div>
+        <figcaption class="hero-preview-foot">
+          <span>Static demonstration snapshot (not live prices) · click to enlarge</span>
+          <a href="/terminal.html" onclick="event.stopPropagation()">Open live →</a>
+        </figcaption>
+      </figure>
     </div>
 
     <div class="strip">
@@ -1209,24 +1213,24 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     var posHtml = positions.length ? positions.slice(0, 3).map(function(pos){
       var pv = +(pos.unrealised_pnl || 0), pcls = pv < 0 ? "down" : (pv > 0 ? "up" : "");
       return '<div class="hp-row"><span><b>'+esc(pos.sym)+'</b> · '+esc(pos.side)+' · LTP ₹'+fmt(pos.ltp || pos.entry)+'</span><span class="'+pcls+'">'+(pv < 0 ? "−" : "+")+'₹'+fmt(Math.abs(pv))+'</span></div>';
-    }).join("") : '<div class="hp-row"><span>No open positions right now · auto-trader scans 09:25–15:10 IST</span></div>';
+    }).join("") : '<div class="hp-row"><span>No open paper positions · scans 09:25–15:10 IST (simulated)</span></div>';
     var hpState = $("hp-state"), hpStreak = $("hp-streak"), hpEq = $("hp-eq"), hpUpnl = $("hp-upnl"), hpToday = $("hp-today"), hpPos = $("hp-pos");
     if(hpState){
       var isAuto = !!dr.auto_mode;
       hpState.className = "state " + (dr.traded_today ? "open" : (isAuto ? "pre-open" : ""));
-      hpState.innerHTML = "<i></i>" + (dr.traded_today ? "AUTO-TRADING LIVE" : (isAuto ? "AUTO ARMED · 09:25 IST" : "PAPER LIVE"));
+      hpState.innerHTML = "<i></i>" + (dr.traded_today ? "PAPER ENGINE ACTIVE" : (isAuto ? "PAPER ENGINE ARMED" : "PAPER ENGINE ONLINE"));
     }
-    if(hpStreak) hpStreak.textContent = "Streak: " + (dr.streak_days || 0) + "d";
+    if(hpStreak) hpStreak.textContent = "Practice: " + (dr.streak_days || 0) + "d";
     if(hpEq) hpEq.textContent = "₹" + fmt(eq);
     if(hpUpnl){ hpUpnl.textContent = (upnl < 0 ? "−" : "+") + "₹" + fmt(Math.abs(upnl)); hpUpnl.className = ucls; }
     if(hpToday) hpToday.textContent = (dr.trades_today || 0) + " (" + open + " open)";
     if(hpPos) hpPos.innerHTML = posHtml;
     $("book").innerHTML =
-      '<div class="bh"><span>Paper book · '+(dr.traded_today ? 'auto-trading live' : 'live')+'</span><span class="paper">PAPER</span></div>'+
+      '<div class="bh"><span>Paper book · '+(dr.traded_today ? 'paper engine active' : 'simulated')+'</span><span class="paper">PAPER ONLY</span></div>'+
       '<div class="bv">₹'+fmt(eq)+'</div>'+
       '<div class="bs">equity · '+trades+' closed · '+open+' open · MTM <span class="'+ucls+'">'+(upnl < 0 ? "−" : "+")+'₹'+fmt(Math.abs(upnl))+'</span>'+dline+'</div>'+
       (positions.length ? '<div style="margin-top:10px;display:grid;gap:6px">'+posHtml+'</div>' : '')+
-      '<p>Shown as it is, drawdown included. Automatic daily paper trading (09:25–15:10 IST, live SL/Target exits) with costs applied. <a href="/trades.html" style="color:var(--forest-ink);font-weight:700;text-decoration:none">Open Paper Trading Desk →</a></p>';
+      '<p>Simulated ledger shown as-is, drawdown included. Automated daily paper practice (09:25–15:10 IST, SL/Target exits) with Indian costs applied — no real broker orders. <a href="/trades.html" style="color:var(--forest-ink);font-weight:700;text-decoration:none">Open Paper Trading →</a></p>';
   }
   function loadBook(){
     fetch("/api/paper/portfolio", { cache: "no-store" })

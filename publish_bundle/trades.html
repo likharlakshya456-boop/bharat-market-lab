@@ -31,11 +31,12 @@
 <script src="/theme.js?v=1"></script>
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/tools.css">
+<link rel="stylesheet" href="/motion.css?v=1">
 <style>
 .ledger-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
-.ledger-stats .s{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
-.ledger-stats .k{font-size:10px;letter-spacing:.08em;color:var(--soft);text-transform:uppercase}
-.ledger-stats .v{font-size:20px;font-weight:800;margin-top:4px;color:var(--ink)}
+.ledger-stats .s{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 13px;box-shadow:var(--shadow-sm)}
+.ledger-stats .k{font-size:10px;letter-spacing:.08em;color:var(--soft);text-transform:uppercase;font-weight:700}
+.ledger-stats .v{font-size:20px;font-weight:800;margin-top:4px;color:var(--ink);font-family:var(--mono);font-variant-numeric:tabular-nums}
 .ledger-tbl{width:100%;border-collapse:collapse;font-size:12px;background:var(--panel)}
 .ledger-tbl th,.ledger-tbl td{padding:7px 9px;border-bottom:1px solid var(--line2);text-align:left;white-space:nowrap}
 .ledger-tbl th{font-size:10px;letter-spacing:.06em;color:var(--soft);text-transform:uppercase;background:var(--panel-2)}
@@ -115,15 +116,15 @@
 
   <p class="ledger-note" id="ld-source" style="margin-top:10px"></p>
 
-  <!-- Compulsory Daily Trade Status Banner -->
-  <section class="daily-banner pending" id="pt-daily-banner" aria-label="Compulsory daily paper trade status">
+  <!-- Daily Paper Practice Status Banner -->
+  <section class="daily-banner pending" id="pt-daily-banner" aria-label="Daily paper practice status">
     <div>
-      <div class="d-title" id="pt-daily-title">Automatic Daily Paper Trading · Checking today's book…</div>
-      <div class="d-sub" id="pt-daily-sub">Strictly Indices &amp; NSE F&amp;O stocks · Up to 100% capital: enters the #1 live F&amp;O/Index setup after 09:25 IST if 0 trades today, monitors live SL &amp; Target every 30s, and squares off intraday auto-trades at 15:18 IST.</div>
+      <div class="d-title" id="pt-daily-title">Daily Paper Practice · Checking today's simulated book…</div>
+      <div class="d-sub" id="pt-daily-sub">Simulated NSE Indices &amp; F&amp;O stocks only · Paper only, no broker orders. Focus on risk per trade, stop-loss discipline, written thesis, and post-trade lessons. Optional paper auto-setup runs after 09:25 IST, checks SL &amp; Target every 30s, and squares off intraday auto-trades at 15:18 IST.</div>
     </div>
     <div class="pt-bar-grp">
-      <span class="chip" id="pt-daily-streak">Streak: —</span>
-      <button type="button" class="pt-btn primary" id="pt-daily-btn">Execute Auto Trade Now</button>
+      <span class="chip" id="pt-daily-streak">Practice days: —</span>
+      <button type="button" class="pt-btn primary" id="pt-daily-btn">Run Paper Setup Now</button>
     </div>
   </section>
 
@@ -290,6 +291,7 @@
   </div>
 
   <p class="tool-kicker" style="margin-top:8px">Open positions</p>
+  <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view all position columns</span><span>→</span></div>
   <div class="ledger-wrap">
     <table class="ledger-tbl">
       <thead><tr><th>Underlying</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Stop</th><th>Target</th><th>LTP</th><th>Unrealised</th><th>Reason</th><th>Action</th></tr></thead>
@@ -298,6 +300,7 @@
   </div>
 
   <p class="tool-kicker">Closed trades (most recent 50)</p>
+  <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view all closed-trade columns</span><span>→</span></div>
   <div class="ledger-wrap">
     <table class="ledger-tbl">
       <thead><tr><th>Opened</th><th>Underlying</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Exit</th><th>Realised</th><th>Closed</th><th>Reason</th><th>Review</th></tr></thead>
@@ -305,7 +308,7 @@
     </table>
   </div>
 
-  <p class="tool-kicker">Self-Learning Mistake Guardrails <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--soft)">(automatic post-trade learning · never repeats losing patterns)</span></p>
+  <p class="tool-kicker">Self-Learning Mistake Guardrails <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--soft)">(automatic post-trade review · helps avoid repeating losing patterns)</span></p>
   <section class="pt-desk" id="ld-learning-box" aria-label="Self-learning mistake guardrails" style="margin-top:8px">
     <div class="pt-quote-bar" style="margin-top:0">
       <div id="ld-learn-summary">Self-learning engine: <strong>Active</strong> · Loading learned rules…</div>
@@ -313,6 +316,7 @@
     </div>
     <div id="ld-learn-rules" class="ledger-note" style="margin-bottom:10px"></div>
     <div id="ld-mistake-bars" class="ledger-note" style="margin:6px 0 10px"></div>
+    <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view all review columns</span><span>→</span></div>
     <div class="ledger-wrap" style="margin:8px 0 0">
       <table class="ledger-tbl">
         <thead><tr><th>Reviewed At</th><th>Symbol</th><th>Side</th><th>P&amp;L</th><th>Mistake Detected</th><th>Lesson Learned &amp; Action</th></tr></thead>
@@ -322,6 +326,7 @@
   </section>
 
   <p class="tool-kicker">Saved Option Lab Paper Spreads <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--soft)">(stored locally in this browser)</span></p>
+  <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view all spread columns</span><span>→</span></div>
   <div class="ledger-wrap">
     <table class="ledger-tbl">
       <thead><tr><th>Saved At</th><th>Index</th><th>Strategy</th><th>Expiry</th><th>Legs</th><th>Net Cost</th><th>Max Profit</th><th>Max Loss</th><th>Breakeven(s)</th><th>Action</th></tr></thead>

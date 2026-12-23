@@ -56,14 +56,13 @@
 
   /* compatibility names kept so every existing page picks up the cream & forest system */
   --indigo: var(--forest);
-  --saffron: var(--crimson);
   --indigo-ink: var(--forest-ink);
   --indigo-100: var(--forest-100);
   --indigo-200: var(--forest-200);
   --violet: var(--forest-2);
   --navy: var(--forest-dark);
   --navy-2: var(--forest-3);
-  --saffron: var(--gold);
+  --saffron: var(--crimson);
   --saffron-ink: var(--gold-ink);
   --saffron-100: var(--gold-100);
   --saffron-200: var(--gold-200);
@@ -107,11 +106,26 @@
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --sans: "Inter", "Inter Tight", system-ui, -apple-system, sans-serif;
   --display: "Inter", "Inter Tight", system-ui, sans-serif;
+
+  /* spacing, widths, radii, elevation & focus */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 68px;
+  --max-w: 1180px;
+  --max-w-narrow: 780px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(23, 37, 31, .05), 0 4px 12px -8px rgba(23, 37, 31, .10);
   --shadow: 0 10px 28px -16px rgba(23, 37, 31, .16);
   --shadow-lg: 0 18px 42px -20px rgba(23, 37, 31, .22);
+  --focus-ring: 0 0 0 3px rgba(11, 77, 56, .18);
 }
 
 /* quiet scrollbars in the palette's own colours */
@@ -195,8 +209,10 @@
   /* solid fills are brighter here, so their labels go dark */
   --on-brand: #07160F;
 
+  --shadow-sm: 0 2px 8px -4px rgba(0, 0, 0, .42);
   --shadow: 0 18px 44px -22px rgba(0, 0, 0, .58);
   --shadow-lg: 0 28px 64px -28px rgba(0, 0, 0, .68);
+  --focus-ring: 0 0 0 3px rgba(46, 151, 112, .26);
 }
 
 /* Components that hard-code light surfaces in the landing and site
@@ -304,6 +320,15 @@
   border: 0;
   white-space: nowrap;
 }
+
+/* ---------- shared editorial status badges & accents ---------- */
+.bml-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:var(--radius-pill);font:700 10.5px/1.2 var(--mono);letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);white-space:nowrap}
+.bml-badge-paper{border-color:var(--forest-200);background:var(--forest-100);color:var(--forest-ink)}
+.bml-badge-gold{border-color:var(--gold-200);background:var(--gold-100);color:var(--gold-ink)}
+.bml-badge-delayed{border-color:var(--amber-200);background:var(--amber-100);color:var(--amber-ink)}
+.bml-badge-closed{border-color:var(--line);background:var(--chip-bg);color:var(--muted)}
+.bml-badge-offline{border-color:var(--red-200);background:var(--red-100);color:var(--red-ink)}
+.bml-gold-rule{height:2px;width:44px;border-radius:2px;background:linear-gradient(90deg,var(--forest),var(--gold));display:inline-block}
 
 /* ---------- mobile shared (all pages) ---------- */
 @media(max-width:700px){

@@ -138,7 +138,7 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
     <div class="nav-group"><span class="nav-glabel">Options &amp; Map</span><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="/charts.html">Multi-Chart</a><a class="navbtn" href="/scanner.html">Scanner</a><a class="navbtn" href="/fii.html">FII / DII</a></div>
     <div class="nav-group"><span class="nav-glabel">Tools</span><a class="navbtn" href="#health-host">Source Health</a><a class="navbtn" href="/tools.html">Tools &amp; Calendar</a></div>
     <div class="cmd-actions">
-      <a class="navbtn" id="term-paper-btn" href="/trades.html" title="Open live online Paper Trading desk" style="border-color:var(--forest-200);background:var(--forest-100);color:var(--forest-ink);font-weight:700">Paper Trade <span id="term-paper-badge" class="kbd-hint">LIVE</span></a>
+      <a class="navbtn" id="term-paper-btn" href="/trades.html" title="Open simulated Paper Trading desk (no broker orders)" style="border-color:var(--forest-200);background:var(--forest-100);color:var(--forest-ink);font-weight:700">Paper Trade <span id="term-paper-badge" class="kbd-hint">PAPER</span></a>
       <button class="navbtn" id="alerts-jump-btn" type="button" title="Jump to local price &amp; PCR alerts">Alerts <span id="alerts-count-badge" class="kbd-hint">0</span></button>
       <button class="navbtn" id="snapshot-export-btn" type="button" onclick="window.bmlExportSnapshot && window.bmlExportSnapshot()" title="Download a clean warm-cream PNG snapshot of current terminal readings">📷 Snapshot</button>
       <button class="navbtn" id="layout-open" type="button" title="Reorder or hide dashboard panels">Arrange panels</button>
@@ -179,9 +179,9 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
         <div id="pmb-vix-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/calendar.html" style="color:var(--forest)">Open Event Radar →</a></div>
       </div>
       <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
-        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Live Online Paper Book</div>
-        <div id="pmb-paper" style="font:700 12.5px/1.4 'JetBrains Mono',monospace;color:var(--forest-ink);margin-top:4px">Paper-first · Auto</div>
-        <div id="pmb-paper-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/trades.html" style="color:var(--forest);font-weight:700">Open Paper Trade →</a> · <a href="/option.html" style="color:var(--forest)">Spreads →</a></div>
+        <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Simulated Paper Book</div>
+        <div id="pmb-paper" style="font:700 12.5px/1.4 'JetBrains Mono',monospace;color:var(--forest-ink);margin-top:4px">Paper only · no broker order</div>
+        <div id="pmb-paper-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/trades.html" style="color:var(--forest);font-weight:700">Open Paper Trading →</a> · <a href="/option.html" style="color:var(--forest)">Spreads →</a></div>
       </div>
     </div>
   </details>
@@ -193,7 +193,7 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
 <div class="divider"></div>
 <div class="section" id="signals-host" style="padding:18px 24px;background:var(--bg);border-bottom:1px solid var(--line);">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
-    <div style="font-size:14px;font-weight:700;color:var(--ink);">Intraday Stock BUY / SELL Signals (Live · 1% Risk · ₹1L Capital)</div>
+    <div style="font-size:14px;font-weight:700;color:var(--ink);">Intraday Stock BUY / SELL Signals (Session Feed · 1% Risk · ₹1L Reference)</div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
       <input id="sig-filter" placeholder="Search any stock (e.g. SULA, INFY)..." oninput="renderTopSignals()" onkeydown="if(event.key==='Enter')searchAnyStock()" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:200px;">
       <button onclick="searchAnyStock()" style="background:var(--forest);color:var(--on-brand);border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Search</button>
@@ -214,7 +214,8 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
         <div id="sc-regime" style="font-size:11px;color:var(--soft);">Loading...</div>
       </div>
     </div>
-    <div style="max-height:180px;overflow-y:auto;">
+    <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view all setup columns</span><span>→</span></div>
+    <div style="max-height:180px;overflow:auto;">
       <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left;color:var(--muted);">
         <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
           <th style="padding:4px;">Symbol</th><th style="padding:4px;">Dir</th><th style="padding:4px;">State</th>
@@ -240,7 +241,8 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
       <span id="vol-meta" style="font-size:10px;color:var(--soft);">Loading…</span>
     </div>
     <div style="font-size:10px;color:var(--soft);margin-bottom:6px;">Ranked by turnover (₹ crore traded). The live feed reports traded value, not share count — this is the same "most active" measure used by exchanges.</div>
-    <div style="max-height:240px;overflow-y:auto;">
+    <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view all volume columns</span><span>→</span></div>
+    <div style="max-height:240px;overflow:auto;">
       <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left;color:var(--muted);">
         <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
           <th style="padding:4px;">#</th><th style="padding:4px;">Symbol</th><th style="padding:4px;">Turnover</th>
@@ -1443,7 +1445,7 @@ PollGuard.register("signals", 5000, pollSignals);
         var sign = upnl < 0 ? "−" : "+";
         var fmt = function (v) { return Number(v).toLocaleString("en-IN", { maximumFractionDigits: 0 }); };
         if (b) {
-          b.textContent = open > 0 ? (open + " open · " + sign + "₹" + fmt(Math.abs(upnl))) : "AUTO";
+          b.textContent = open > 0 ? (open + " open · " + sign + "₹" + fmt(Math.abs(upnl))) : "PAPER";
           b.style.color = open > 0 ? (upnl >= 0 ? "var(--green-ink)" : "var(--red-ink)") : "var(--forest-ink)";
         }
         if (pm) {
@@ -1452,7 +1454,7 @@ PollGuard.register("signals", 5000, pollSignals);
         }
         if (pms) {
           var dr = p.daily_rule || {};
-          pms.innerHTML = (dr.traded_today ? "Auto-traded today" : "Auto armed") + " · <a href=\"/trades.html\" style=\"color:var(--forest);font-weight:700\">Paper Trade →</a> · <a href=\"/option.html\" style=\"color:var(--forest)\">Spreads →</a>";
+          pms.innerHTML = (dr.traded_today ? "Paper auto-run today" : "Paper engine armed") + " · <a href=\"/trades.html\" style=\"color:var(--forest);font-weight:700\">Open Paper Trading →</a> · <a href=\"/option.html\" style=\"color:var(--forest)\">Spreads →</a>";
         }
       }).catch(function () {});
   }
