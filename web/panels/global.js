@@ -203,7 +203,7 @@ window.BML_PANELS["global"] = function (document) {
       document.getElementById("gw-asof").textContent = stamp(d);
     } catch (e) {
       document.getElementById("gw-asof").textContent = "offline — retrying";
-      document.getElementById("gw-groups").innerHTML = '<div class="gw-empty">Could not reach /api/global: ' + e.message + '</div>';
+      document.getElementById("gw-groups").innerHTML = '<div class="gw-empty">Global Markets feed is currently unavailable (' + e.message + ')</div>';
     }
     btn.classList.remove("busy"); btn.textContent = "Refresh";
   }
