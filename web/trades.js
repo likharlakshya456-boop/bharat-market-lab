@@ -1,6 +1,18 @@
 (function () {
   "use strict";
-  var inr = function (n) { return "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); };
+  var LOT_FALLBACK = {
+    NIFTY: 75,
+    BANKNIFTY: 35,
+    FINNIFTY: 65,
+    MIDCPNIFTY: 120,
+    SENSEX: 20,
+    BANKEX: 30,
+  };
+
+  var inr = function (n) {
+    var num = Number(n || 0);
+    return (num < 0 ? "-₹" : "₹") + Math.abs(num).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  };
   var txt = function (v) { return String(v == null ? "—" : v); };
   var esc = function (s) {
     return String(s == null ? "" : s)
@@ -12,20 +24,23 @@
   function cls(n) { return n > 0 ? "up" : (n < 0 ? "dn" : ""); }
   function typeOf(t) {
     if (t.instrument === "option") return '<span class="opt-chip">' + esc(t.opt_type) + "</span>";
-    return '<span class="eq-chip">EQ</span>';
+    return '<span class="eq-chip">IDX</span>';
   }
   function strikeOf(t) { return t.instrument === "option" ? esc(t.strike) : "—"; }
   function qtyOf(t) { return esc(t.qty) + (t.instrument === "option" ? " × " + esc(t.lot_size) : ""); }
 
   var STATE = {
-    mode: "equity",
+    mode: "option",
     online: false,
     portfolio: null,
-    eqQuote: null,
     optChain: null,
+    spreadLegs: [],
     lotSize: 75,
+    atmIdx: 0,
     resetArmed: false,
     refreshTimer: null,
+    modPosId: null,
+    setups: [],
   };
 
   function setMsg(text, kind) {
@@ -39,17 +54,13 @@
     STATE.online = online;
     var b = $("ld-conn-badge");
     if (b) {
-      b.textContent = online ? "PAPER ENGINE ONLINE" : "OFFLINE SNAPSHOT";
+      b.textContent = online ? "INDEX ENGINE ONLINE" : "OFFLINE SNAPSHOT";
       b.className = "chip " + (online ? "online" : "offline");
     }
-    var submit = $("pt-submit");
-    if (submit) submit.disabled = !online;
-    var rebase = $("pt-rebase-btn");
-    if (rebase) rebase.disabled = !online;
-    var reset = $("pt-reset-btn");
-    if (reset) reset.disabled = !online;
-    var dailyBtn = $("pt-daily-btn");
-    if (dailyBtn) dailyBtn.disabled = !online;
+    ["pt-submit", "pt-rebase-btn", "pt-reset-btn", "pt-daily-btn"].forEach(function (id) {
+      var el = $(id);
+      if (el) el.disabled = !online;
+    });
     if (online && detail) set("ld-source", detail);
   }
 
@@ -118,18 +129,65 @@
   }
 
   function hitBadge(t) {
+    var out = "";
+    var stage = Number(t.trail_stage || 0);
+    if (stage >= 2) out += '<span class="trail-chip" title="Step-trailing SL locked +1R profit">LOCK +1R</span>';
+    else if (stage === 1 || t.sl_trailed) out += '<span class="trail-chip" title="Step-trailing SL moved to breakeven">BE @ +1R</span>';
     var ltp = Number(t.ltp || 0);
-    if (!ltp) return "";
+    if (!ltp) return out;
     var sl = t.sl != null ? Number(t.sl) : null;
     var tg = t.target != null ? Number(t.target) : null;
     if (t.side === "BUY") {
-      if (tg && ltp >= tg) return '<span class="hit-chip tp">TARGET HIT</span>';
-      if (sl && ltp <= sl) return '<span class="hit-chip sl">SL HIT</span>';
+      if (tg && ltp >= tg) out += '<span class="hit-chip tp">TARGET HIT</span>';
+      else if (sl && ltp <= sl) out += '<span class="hit-chip sl">SL HIT</span>';
     } else {
-      if (tg && ltp <= tg) return '<span class="hit-chip tp">TARGET HIT</span>';
-      if (sl && ltp >= sl) return '<span class="hit-chip sl">SL HIT</span>';
+      if (tg && ltp <= tg) out += '<span class="hit-chip tp">TARGET HIT</span>';
+      else if (sl && ltp >= sl) out += '<span class="hit-chip sl">SL HIT</span>';
     }
-    return "";
+    return out;
+  }
+
+  function paintGuardrail(rg) {
+    var el = $("ld-guard-badge");
+    if (!el || !rg) return;
+    var dailyPnl = Number(rg.daily_pnl || 0);
+    var cap = Number(rg.limit_rs || rg.max_daily_loss || 0);
+    var limitPct = rg.max_daily_loss_pct != null ? rg.max_daily_loss_pct : 3;
+    if (rg.tripped) {
+      el.textContent = "GUARD TRIPPED (" + inr(dailyPnl) + ")";
+      el.className = "chip offline";
+    } else if (dailyPnl < 0 && cap > 0 && Math.abs(dailyPnl) >= cap * 0.6) {
+      el.textContent = "Daily P&L: " + inr(dailyPnl) + " (Warn)";
+      el.className = "chip warn";
+    } else {
+      el.textContent = "Daily P&L: " + (dailyPnl >= 0 ? "+" : "") + inr(dailyPnl);
+      el.className = "chip online";
+    }
+    el.title = "Daily max-loss guardrail: -" + limitPct + "% (" + inr(-cap) + "). Auto-entries pause if tripped.";
+  }
+
+  function paintIndexAnalytics(ia) {
+    var ib = $("ld-idx-body");
+    var tb = $("ld-type-body");
+    if (!ia) return;
+    if (ib) {
+      var idxRows = Array.isArray(ia.by_index) ? ia.by_index : [];
+      ib.innerHTML = idxRows.length ? idxRows.map(function (r) {
+        var p = Number(r.pnl || 0);
+        return "<tr><td><b>" + esc(r.index) + "</b></td><td>" + esc(r.trades) + "</td><td>" + esc(r.wins) +
+          "</td><td>" + esc(r.win_rate) + "%</td><td class='" + cls(p) + "'>" + (p >= 0 ? "+" : "") + inr(p) + "</td></tr>";
+      }).join("") : '<tr><td colspan="5" style="color:var(--soft)">No closed index trades yet.</td></tr>';
+    }
+    if (tb) {
+      var byType = ia.by_opt_type || {};
+      var tKeys = Object.keys(byType).filter(function (k) { return (byType[k].trades || 0) > 0; });
+      tb.innerHTML = tKeys.length ? tKeys.map(function (k) {
+        var r = byType[k];
+        var p = Number(r.pnl || 0);
+        return "<tr><td><span class='opt-chip'>" + esc(k) + "</span></td><td>" + esc(r.trades) + "</td><td>" + esc(r.wins) +
+          "</td><td>" + esc(r.win_rate) + "%</td><td class='" + cls(p) + "'>" + (p >= 0 ? "+" : "") + inr(p) + "</td></tr>";
+      }).join("") : '<tr><td colspan="5" style="color:var(--soft)">No closed option trades yet.</td></tr>';
+    }
   }
 
   function paint(d) {
@@ -171,28 +229,48 @@
     set("ld-worst", (m.worst >= 0 ? "+" : "") + inr(m.worst));
     set("ld-streak", "W" + m.maxW + " / L" + m.maxL);
     drawCurve(m.curve, cap);
+    paintGuardrail(d.risk_guardrail);
     paintDailyRule(d.daily_rule);
     paintLearning(d.learning);
+    paintIndexAnalytics(d.index_analytics);
 
     var ob = $("ld-open-body");
     if (ob) {
       ob.innerHTML = open.length ? open.map(function (t) {
         var u = Number(t.unrealised_pnl || 0);
-        var closeBtn = STATE.online
-          ? '<button type="button" class="pt-btn close-btn" data-close-id="' + esc(t.id) + '">Close @ LTP</button>'
-          : '<span style="color:var(--soft)">Offline</span>';
+        var grpTag = t.strategy_group
+          ? '<span class="grp-chip" title="Multi-leg spread group">' + esc(t.strategy_name || t.strategy_group) + "</span>"
+          : "";
+        var actions = '<span style="color:var(--soft)">Offline</span>';
+        if (STATE.online) {
+          actions = '<div class="pt-bar-grp" style="gap:4px">' +
+            '<button type="button" class="pt-btn sm" data-mod-id="' + esc(t.id) + '">Modify</button>' +
+            '<button type="button" class="pt-btn close-btn" data-close-id="' + esc(t.id) + '">Close @ LTP</button>' +
+            (t.strategy_group ? '<button type="button" class="pt-btn close-btn" data-close-grp="' + esc(t.strategy_group) + '">Close Spread</button>' : "") +
+            "</div>";
+        }
         return "<tr><td><b>" + esc(t.underlying || t.sym) + "</b>" + hitBadge(t) + "</td><td>" + typeOf(t) +
           "</td><td>" + strikeOf(t) + "</td><td>" + esc(t.side) + "</td><td>" + qtyOf(t) +
           "</td><td>" + esc(t.entry) + "</td><td>" + esc(t.sl == null ? "—" : t.sl) +
           "</td><td>" + esc(t.target == null ? "—" : t.target) + "</td><td>" + esc(t.ltp) +
           "</td><td class='" + cls(u) + "'>" + (u >= 0 ? "+" : "") + inr(u) +
-          "</td><td title='" + esc(t.reason) + "'>" + esc(txt(t.reason).slice(0, 60)) +
-          "</td><td>" + closeBtn + "</td></tr>";
-      }).join("") : '<tr><td colspan="12" style="color:var(--soft)">No open paper positions. Place an order above to start.</td></tr>';
+          "</td><td title='" + esc(t.reason) + "'>" + esc(txt(t.reason).slice(0, 48)) + grpTag +
+          "</td><td>" + actions + "</td></tr>";
+      }).join("") : '<tr><td colspan="12" style="color:var(--soft)">No open index positions. Place a single-leg or spread order above.</td></tr>';
 
       ob.querySelectorAll("[data-close-id]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           closePosition(btn.getAttribute("data-close-id"), btn);
+        });
+      });
+      ob.querySelectorAll("[data-close-grp]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          closeSpreadGroup(btn.getAttribute("data-close-grp"), btn);
+        });
+      });
+      ob.querySelectorAll("[data-mod-id]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          openModifyPanel(btn.getAttribute("data-mod-id"));
         });
       });
     }
@@ -242,7 +320,7 @@
         if (!x) { if (!silent) offline(); return; }
         if (x.live) {
           var stamp = new Date().toLocaleTimeString("en-IN", { hour12: false });
-          setConnBadge(true, "Connected to simulated paper engine (no broker orders) · Last synced " + stamp);
+          setConnBadge(true, "Connected to Index-Only simulated paper engine (no stocks, no broker orders) · Last synced " + stamp);
         } else {
           setConnBadge(false);
           set("ld-source", "Live paper engine unreachable — showing deploy-time snapshot" +
@@ -253,97 +331,107 @@
       .catch(function () { if (!silent) offline(); });
   }
 
-  /* ---- Live symbols & quotes ---- */
-  function loadSymbols() {
-    fetch("/api/symbols?fno=1", { cache: "force-cache" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        var dl = $("pt-sym-list");
-        if (!dl || !d || !d.symbols) return;
-        dl.innerHTML = d.symbols.filter(function (s) { return s.kind === "equity" && s.fno !== false; }).map(function (s) {
-          return '<option value="' + esc(s.symbol) + '">' + esc(s.name || s.symbol) + " (F&amp;O)</option>";
-        }).join("");
-      })
-      .catch(function () {});
+  /* ---- Live Index Context & Option Chain ---- */
+  function activeIndex() {
+    return STATE.mode === "spread"
+      ? (($("sp-und") && $("sp-und").value) || "NIFTY")
+      : (($("pt-und") && $("pt-und").value) || "NIFTY");
   }
 
-  function fetchEquityQuote() {
-    var sym = ($("pt-sym") && $("pt-sym").value || "").trim().toUpperCase();
-    var qEl = $("pt-live-quote");
-    if (!sym || !qEl) return;
-    qEl.innerHTML = "Fetching live quote for <strong>" + esc(sym) + "</strong>…";
-    fetch("/api/sm/quote?sym=" + encodeURIComponent(sym) + "&live=1", { cache: "no-store" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (q) {
-        if (q && q.ltp != null) {
-          STATE.eqQuote = q;
-          var pct = q.pct != null ? " (" + (q.pct >= 0 ? "+" : "") + Number(q.pct).toFixed(2) + "%)" : "";
-          qEl.innerHTML = "Live <strong>" + esc(sym) + "</strong>: <strong>" + inr(q.ltp) + "</strong>" +
-            esc(pct) + " · <span style='text-transform:uppercase'>" + esc(q.status || "live") + "</span>";
-        } else {
-          STATE.eqQuote = null;
-          qEl.innerHTML = "Live quote unavailable for <strong>" + esc(sym) + "</strong> — enter price manually.";
-        }
-        updatePreview();
-      })
-      .catch(function () {
-        STATE.eqQuote = null;
-        qEl.innerHTML = "Quote fetch failed — enter price manually.";
-        updatePreview();
+  function paintIndexContext(oc, und) {
+    if (!oc) {
+      ["ctx-spot", "ctx-chg", "ctx-pcr", "ctx-mp", "ctx-sup", "ctx-res", "ctx-atm", "ctx-exp"].forEach(function (id) {
+        set(id, "—");
       });
+      return;
+    }
+    var spot = Number(oc.spot || 0);
+    var chg = oc.chg_pct != null ? Number(oc.chg_pct) : (oc.pct != null ? Number(oc.pct) : null);
+    var pcr = oc.pcr_oi != null ? Number(oc.pcr_oi) : (oc.pcr != null ? Number(oc.pcr) : null);
+    var atm = oc.atm || (oc.chain && oc.chain[STATE.atmIdx] ? oc.chain[STATE.atmIdx].strike : null);
+    set("ctx-spot", spot > 0 ? spot.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : "—");
+    var chgEl = $("ctx-chg");
+    if (chgEl) {
+      chgEl.textContent = chg != null ? ((chg >= 0 ? "+" : "") + chg.toFixed(2) + "%") : "—";
+      chgEl.className = "iv " + (chg != null ? cls(chg) : "");
+    }
+    var pcrEl = $("ctx-pcr");
+    if (pcrEl) {
+      pcrEl.textContent = pcr != null ? pcr.toFixed(2) : "—";
+      pcrEl.className = "iv " + (pcr != null ? (pcr >= 1.05 ? "up" : (pcr <= 0.85 ? "dn" : "")) : "");
+    }
+    set("ctx-mp", oc.max_pain ? String(oc.max_pain) : "—");
+    set("ctx-sup", oc.support ? String(oc.support) : "—");
+    set("ctx-res", oc.resistance ? String(oc.resistance) : "—");
+    set("ctx-atm", (atm ? String(atm) : "—") + " / " + STATE.lotSize);
+    set("ctx-exp", oc.expiry || "—");
   }
 
-  function loadOptionChain() {
-    var und = ($("pt-und") && $("pt-und").value) || "NIFTY";
+  function loadOptionChain(targetUnd) {
+    var und = targetUnd || activeIndex();
+    if ($("pt-und") && $("pt-und").value !== und) $("pt-und").value = und;
+    if ($("sp-und") && $("sp-und").value !== und) $("sp-und").value = und;
     var optType = ($("pt-opt-type") && $("pt-opt-type").value) || "CE";
     var sel = $("pt-strike");
     var qEl = $("pt-live-quote");
-    if (!sel || !qEl) return;
-    qEl.innerHTML = "Loading live option chain for <strong>" + esc(und) + "</strong>…";
-    fetch("/api/optionchain?sym=" + encodeURIComponent(und), { cache: "no-store" })
+    if (qEl) qEl.innerHTML = "Loading live option chain for <strong>" + esc(und) + "</strong>…";
+    return fetch("/api/optionchain?sym=" + encodeURIComponent(und), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (oc) {
         if (!oc || oc.error || !oc.chain || !oc.chain.length) {
           STATE.optChain = null;
-          sel.innerHTML = '<option value="">Chain unavailable</option>';
-          qEl.innerHTML = "Live option chain unavailable for <strong>" + esc(und) + "</strong>.";
+          STATE.lotSize = LOT_FALLBACK[und] || 75;
+          paintIndexContext(null, und);
+          if (sel) sel.innerHTML = '<option value="">Chain unavailable</option>';
+          if (qEl) qEl.innerHTML = "Live option chain unavailable for <strong>" + esc(und) + "</strong>.";
+          renderSpreadBuilder();
           updatePreview();
-          return;
+          return null;
         }
         STATE.optChain = oc;
-        var fallbackLot = und === "BANKNIFTY" ? 30 : und === "SENSEX" ? 20 : und === "FINNIFTY" ? 65 : und === "MIDCPNIFTY" ? 120 : 75;
-        STATE.lotSize = Number(oc.lot_size || fallbackLot);
+        STATE.lotSize = Number(oc.lot_size || LOT_FALLBACK[und] || 75);
+        var spot = Number(oc.spot || 0);
+        var bestIdx = 0, bestDiff = Infinity;
+        oc.chain.forEach(function (row, idx) {
+          var diff = Math.abs(Number(row.strike || 0) - spot);
+          if (diff < bestDiff) { bestDiff = diff; bestIdx = idx; }
+        });
+        STATE.atmIdx = bestIdx;
+        paintIndexContext(oc, und);
         populateStrikes(optType);
+        renderSpreadBuilder();
+        return oc;
       })
       .catch(function () {
         STATE.optChain = null;
-        sel.innerHTML = '<option value="">Chain unavailable</option>';
-        qEl.innerHTML = "Failed to load option chain.";
+        paintIndexContext(null, und);
+        if (sel) sel.innerHTML = '<option value="">Chain unavailable</option>';
+        if (qEl) qEl.innerHTML = "Failed to load option chain.";
+        renderSpreadBuilder();
         updatePreview();
+        return null;
       });
   }
 
-  function populateStrikes(optType) {
+  function populateStrikes(optType, forcedStrike) {
     var oc = STATE.optChain;
     var sel = $("pt-strike");
     if (!oc || !sel) return;
     var key = optType === "PE" ? "pe_ltp" : "ce_ltp";
-    var spot = Number(oc.spot || 0);
-    var prevStrike = sel.value;
-    var bestAtm = null, bestDiff = Infinity;
-    sel.innerHTML = oc.chain.map(function (row) {
+    var prevStrike = forcedStrike ? String(forcedStrike) : sel.value;
+    var atmStrike = oc.chain[STATE.atmIdx] ? String(oc.chain[STATE.atmIdx].strike) : "";
+    sel.innerHTML = oc.chain.map(function (row, idx) {
       var st = Number(row.strike || 0);
       var ltp = row[key];
-      var diff = Math.abs(st - spot);
-      if (diff < bestDiff) { bestDiff = diff; bestAtm = String(st); }
+      var tag = idx === STATE.atmIdx ? " [ATM]" : "";
       var ltpLabel = ltp != null ? "₹" + Number(ltp).toFixed(2) : "—";
       return '<option value="' + esc(st) + '" data-ltp="' + esc(ltp == null ? "" : ltp) + '">' +
-        esc(st) + " " + esc(optType) + " · " + esc(ltpLabel) + "</option>";
+        esc(st) + " " + esc(optType) + tag + " · " + esc(ltpLabel) + "</option>";
     }).join("");
     if (prevStrike && Array.prototype.some.call(sel.options, function (o) { return o.value === prevStrike; })) {
       sel.value = prevStrike;
-    } else if (bestAtm) {
-      sel.value = bestAtm;
+    } else if (atmStrike) {
+      sel.value = atmStrike;
     }
     updateOptionQuoteBanner();
   }
@@ -359,7 +447,14 @@
     var oc = STATE.optChain;
     var qEl = $("pt-live-quote");
     if (!oc || !qEl) return;
-    var und = ($("pt-und") && $("pt-und").value) || "NIFTY";
+    var und = activeIndex();
+    if (STATE.mode === "spread") {
+      qEl.innerHTML = "<strong>" + esc(und) + "</strong> Spot <strong>" + inr(oc.spot) +
+        "</strong> · Exp " + esc(oc.expiry || "—") + " · Lot <strong>" + esc(STATE.lotSize) +
+        "</strong> · Atomic Multi-Leg Spread";
+      updatePreview();
+      return;
+    }
     var optType = ($("pt-opt-type") && $("pt-opt-type").value) || "CE";
     var strike = ($("pt-strike") && $("pt-strike").value) || "";
     var ltp = selectedOptionLtp();
@@ -370,13 +465,193 @@
     updatePreview();
   }
 
+  /* ---- Quick Strike Offset, SL/Tgt Presets & Risk Auto-Sizer ---- */
+  function applyStrikeOffset(offset) {
+    var oc = STATE.optChain;
+    var sel = $("pt-strike");
+    if (!oc || !oc.chain || !oc.chain.length || !sel) return;
+    var optType = ($("pt-opt-type") && $("pt-opt-type").value) || "CE";
+    // For CE: +offset = higher strike (OTM), -offset = lower strike (ITM).
+    // For PE: +offset = lower strike (OTM), -offset = higher strike (ITM).
+    var dir = optType === "PE" ? -offset : offset;
+    var idx = Math.max(0, Math.min(oc.chain.length - 1, STATE.atmIdx + dir));
+    sel.value = String(oc.chain[idx].strike);
+    $("pt-strike-pills").querySelectorAll(".pt-pill").forEach(function (b) {
+      b.classList.toggle("active", Number(b.getAttribute("data-offset")) === offset);
+    });
+    updateOptionQuoteBanner();
+  }
+
+  function applySlTargetPreset(slPct, tgtPct) {
+    var ltp = Number($("pt-opt-entry").value || 0) || selectedOptionLtp();
+    if (ltp <= 0) { setMsg("Load live chain or enter premium before applying SL/Target %.", "err"); return; }
+    var side = ($("pt-opt-side") && $("pt-opt-side").value) || "BUY";
+    var sl, tgt;
+    if (side === "BUY") {
+      sl = Math.max(0.05, +(ltp * (1 - slPct / 100)).toFixed(2));
+      tgt = +(ltp * (1 + tgtPct / 100)).toFixed(2);
+    } else {
+      sl = +(ltp * (1 + slPct / 100)).toFixed(2);
+      tgt = Math.max(0.05, +(ltp * (1 - tgtPct / 100)).toFixed(2));
+    }
+    $("pt-opt-sl").value = String(sl);
+    $("pt-opt-target").value = String(tgt);
+    updatePreview();
+    setMsg("Applied " + side + " preset: SL " + inr(sl) + " (-" + slPct + "%) · Target " + inr(tgt) + " (+" + tgtPct + "%).", "ok");
+  }
+
+  function applyRiskSizing(riskPct) {
+    var pf = STATE.portfolio;
+    var eq = pf ? Number(pf.equity || pf.initial_capital || 1000000) : 1000000;
+    var avail = pf ? Number(pf.available_capital != null ? pf.available_capital : pf.cash || eq) : eq;
+    var entry = Number($("pt-opt-entry").value || 0) || selectedOptionLtp();
+    var sl = Number($("pt-opt-sl").value || 0);
+    var lot = STATE.lotSize || 1;
+    if (entry <= 0) { setMsg("Fetch live option LTP or enter premium first.", "err"); return; }
+    if (sl <= 0 || Math.abs(entry - sl) < 0.05) {
+      setMsg("Set a Stop-Loss (or click an SL/Tgt preset) to auto-size by risk %.", "err");
+      return;
+    }
+    var riskBudget = eq * (riskPct / 100);
+    var riskPerLot = Math.abs(entry - sl) * lot;
+    var lotsByRisk = Math.max(1, Math.floor(riskBudget / riskPerLot));
+    var maxAffordable = Math.max(1, Math.floor(avail / (entry * lot)));
+    var lots = Math.min(lotsByRisk, maxAffordable);
+    $("pt-opt-lots").value = String(lots);
+    updatePreview();
+    setMsg("Auto-sized for " + riskPct + "% equity risk (" + inr(riskBudget) + "): " + lots + " lot" + (lots === 1 ? "" : "s") + ".", "ok");
+  }
+
+  function applyMaxCapital() {
+    var pf = STATE.portfolio;
+    var avail = pf ? Number(pf.available_capital != null ? pf.available_capital : pf.cash || 0) : 0;
+    if (avail <= 0) { setMsg("No available paper capital left to deploy.", "err"); return; }
+    var prem = Number($("pt-opt-entry").value || 0) || selectedOptionLtp();
+    var lot = STATE.lotSize || 1;
+    if (prem <= 0) { setMsg("Fetch live option LTP or enter premium first.", "err"); return; }
+    var maxLots = Math.floor(avail / (prem * lot));
+    if (maxLots < 1) { setMsg("Available capital " + inr(avail) + " cannot fund 1 lot (" + inr(prem * lot) + ").", "err"); return; }
+    $("pt-opt-lots").value = String(maxLots);
+    updatePreview();
+    setMsg("Sized to 100% available capital: " + maxLots + " lot" + (maxLots === 1 ? "" : "s") + " (" + inr(maxLots * prem * lot) + ").", "ok");
+  }
+
+  /* ---- Multi-Leg Index Spread Builder ---- */
+  function legAt(chain, idx, optType, side, lots, und) {
+    var clamped = Math.max(0, Math.min(chain.length - 1, idx));
+    var row = chain[clamped];
+    var ltp = Number(row[optType === "PE" ? "pe_ltp" : "ce_ltp"] || 0);
+    return {
+      underlying: und,
+      strike: Number(row.strike),
+      opt_type: optType,
+      side: side,
+      qty: lots,
+      entry: ltp > 0 ? ltp : null,
+      ltp: ltp,
+      lot_size: STATE.lotSize,
+    };
+  }
+
+  function renderSpreadBuilder() {
+    var tbody = $("sp-legs-body");
+    if (!tbody) return;
+    var oc = STATE.optChain;
+    var und = ($("sp-und") && $("sp-und").value) || "NIFTY";
+    var tpl = ($("sp-template") && $("sp-template").value) || "BULL_CALL_SPREAD";
+    var width = parseInt(($("sp-width") && $("sp-width").value) || "2", 10) || 2;
+    var lots = Math.max(1, parseInt(($("sp-lots") && $("sp-lots").value) || "1", 10) || 1);
+    if (!oc || !oc.chain || oc.chain.length < 3) {
+      STATE.spreadLegs = [];
+      tbody.innerHTML = '<tr><td colspan="6" style="color:var(--soft)">Live option chain unavailable for ' + esc(und) + '.</td></tr>';
+      ["sp-net", "sp-maxp", "sp-maxl", "sp-be"].forEach(function (id) { set(id, "—"); });
+      return;
+    }
+    var chain = oc.chain;
+    var atm = STATE.atmIdx;
+    var legs = [];
+    if (tpl === "BULL_CALL_SPREAD") {
+      legs = [
+        legAt(chain, atm, "CE", "BUY", lots, und),
+        legAt(chain, atm + width, "CE", "SHORT", lots, und),
+      ];
+    } else if (tpl === "BEAR_PUT_SPREAD") {
+      legs = [
+        legAt(chain, atm, "PE", "BUY", lots, und),
+        legAt(chain, atm - width, "PE", "SHORT", lots, und),
+      ];
+    } else if (tpl === "LONG_STRADDLE") {
+      legs = [
+        legAt(chain, atm, "CE", "BUY", lots, und),
+        legAt(chain, atm, "PE", "BUY", lots, und),
+      ];
+    } else if (tpl === "SHORT_STRADDLE") {
+      legs = [
+        legAt(chain, atm, "CE", "SHORT", lots, und),
+        legAt(chain, atm, "PE", "SHORT", lots, und),
+      ];
+    } else if (tpl === "IRON_CONDOR") {
+      legs = [
+        legAt(chain, atm + width, "CE", "SHORT", lots, und),
+        legAt(chain, atm + width * 2, "CE", "BUY", lots, und),
+        legAt(chain, atm - width, "PE", "SHORT", lots, und),
+        legAt(chain, atm - width * 2, "PE", "BUY", lots, und),
+      ];
+    }
+    STATE.spreadLegs = legs;
+
+    tbody.innerHTML = legs.map(function (lg, i) {
+      var notional = lg.ltp * lg.qty * lg.lot_size;
+      return "<tr><td>#" + (i + 1) + "</td><td><b>" + esc(lg.underlying + " " + lg.strike + " " + lg.opt_type) +
+        "</b></td><td class='" + (lg.side === "BUY" ? "up" : "dn") + "'>" + esc(lg.side) +
+        "</td><td>" + esc(lg.qty) + " × " + esc(lg.lot_size) + "</td><td>" +
+        (lg.ltp > 0 ? inr(lg.ltp) : "—") + "</td><td>" + (notional > 0 ? inr(notional) : "—") + "</td></tr>";
+    }).join("");
+
+    // Payoff summary
+    var mult = lots * STATE.lotSize;
+    var netPts = legs.reduce(function (s, lg) { return s + (lg.side === "BUY" ? lg.ltp : -lg.ltp); }, 0);
+    var netRs = netPts * mult;
+    set("sp-net", (netRs >= 0 ? "Debit " : "Credit ") + inr(Math.abs(netRs)) + " (" + Math.abs(netPts).toFixed(1) + " pts)");
+
+    if (tpl === "BULL_CALL_SPREAD" || tpl === "BEAR_PUT_SPREAD") {
+      var spreadW = Math.abs(legs[1].strike - legs[0].strike);
+      var maxLoss = Math.max(0, netPts) * mult;
+      var maxProf = Math.max(0, spreadW - netPts) * mult;
+      var be = tpl === "BULL_CALL_SPREAD" ? (legs[0].strike + netPts) : (legs[0].strike - netPts);
+      set("sp-maxp", inr(maxProf));
+      set("sp-maxl", inr(-maxLoss));
+      set("sp-be", be.toFixed(1));
+    } else if (tpl === "LONG_STRADDLE") {
+      set("sp-maxp", "Unlimited");
+      set("sp-maxl", inr(-Math.abs(netRs)));
+      set("sp-be", (legs[0].strike - netPts).toFixed(0) + " / " + (legs[0].strike + netPts).toFixed(0));
+    } else if (tpl === "SHORT_STRADDLE") {
+      var credit = Math.abs(netPts);
+      set("sp-maxp", inr(credit * mult));
+      set("sp-maxl", "Unlimited (use SL)");
+      set("sp-be", (legs[0].strike - credit).toFixed(0) + " / " + (legs[0].strike + credit).toFixed(0));
+    } else if (tpl === "IRON_CONDOR") {
+      var creditIc = Math.max(0, -netPts);
+      var wingW = Math.max(Math.abs(legs[1].strike - legs[0].strike), Math.abs(legs[2].strike - legs[3].strike));
+      set("sp-maxp", inr(creditIc * mult));
+      set("sp-maxl", inr(-Math.max(0, wingW - creditIc) * mult));
+      set("sp-be", (legs[2].strike - creditIc).toFixed(0) + " / " + (legs[0].strike + creditIc).toFixed(0));
+    }
+    updatePreview();
+  }
+
   function updateSubmitButton() {
     var btn = $("pt-submit");
     if (!btn) return;
-    var side = STATE.mode === "option"
-      ? ($("pt-opt-side") ? $("pt-opt-side").value : "BUY")
-      : ($("pt-eq-side") ? $("pt-eq-side").value : "BUY");
-    btn.textContent = "Place Paper " + side + " Order";
+    if (STATE.mode === "spread") {
+      var tpl = ($("sp-template") && $("sp-template").value || "SPREAD").replace(/_/g, " ");
+      btn.textContent = "Execute " + tpl + " (" + STATE.spreadLegs.length + " Legs)";
+      btn.className = "pt-btn primary";
+      return;
+    }
+    var side = $("pt-opt-side") ? $("pt-opt-side").value : "BUY";
+    btn.textContent = "Place Index Paper " + side;
     btn.className = "pt-btn " + (side === "SHORT" ? "short" : "primary");
   }
 
@@ -384,23 +659,21 @@
     var prevEl = $("pt-preview");
     if (!prevEl) return;
     updateSubmitButton();
-    var entry = 0, qty = 0, sl = 0, target = 0, mult = 1;
-    if (STATE.mode === "option") {
-      var lots = Math.max(0, Number($("pt-opt-lots").value || 0));
-      mult = STATE.lotSize || 1;
-      qty = lots;
-      entry = Number($("pt-opt-entry").value || 0) || selectedOptionLtp();
-      sl = Number($("pt-opt-sl").value || 0);
-      target = Number($("pt-opt-target").value || 0);
-    } else {
-      qty = Math.max(0, Number($("pt-eq-qty").value || 0));
-      entry = Number($("pt-eq-entry").value || 0) || Number(STATE.eqQuote && STATE.eqQuote.ltp || 0);
-      sl = Number($("pt-eq-sl").value || 0);
-      target = Number($("pt-eq-target").value || 0);
+    if (STATE.mode === "spread") {
+      var totalNotional = STATE.spreadLegs.reduce(function (s, lg) { return s + lg.ltp * lg.qty * lg.lot_size; }, 0);
+      prevEl.innerHTML = "Legs: <strong>" + STATE.spreadLegs.length +
+        "</strong> · Gross Notional: <strong>" + (totalNotional > 0 ? inr(totalNotional) : "—") +
+        "</strong> · Atomic Fill: <strong>All-or-Nothing</strong>";
+      return;
     }
-    var notional = entry > 0 && qty > 0 ? entry * qty * mult : 0;
-    var risk = entry > 0 && sl > 0 && qty > 0 ? Math.abs(entry - sl) * qty * mult : 0;
-    var reward = entry > 0 && target > 0 && qty > 0 ? Math.abs(target - entry) * qty * mult : 0;
+    var lots = Math.max(0, Number($("pt-opt-lots").value || 0));
+    var mult = STATE.lotSize || 1;
+    var entry = Number($("pt-opt-entry").value || 0) || selectedOptionLtp();
+    var sl = Number($("pt-opt-sl").value || 0);
+    var target = Number($("pt-opt-target").value || 0);
+    var notional = entry > 0 && lots > 0 ? entry * lots * mult : 0;
+    var risk = entry > 0 && sl > 0 && lots > 0 ? Math.abs(entry - sl) * lots * mult : 0;
+    var reward = entry > 0 && target > 0 && lots > 0 ? Math.abs(target - entry) * lots * mult : 0;
     var rr = risk > 0 && reward > 0 ? "1:" + (reward / risk).toFixed(2) : "—";
     prevEl.innerHTML = "Notional: <strong>" + (notional > 0 ? inr(notional) : "—") +
       "</strong> · Risk: <strong>" + (risk > 0 ? inr(risk) : "—") +
@@ -409,75 +682,203 @@
 
   function setMode(mode) {
     STATE.mode = mode;
-    var isOpt = mode === "option";
-    $("pt-eq-fields").classList.toggle("is-hidden", isOpt);
-    $("pt-opt-fields").classList.toggle("is-hidden", !isOpt);
-    $("pt-tab-eq").classList.toggle("active", !isOpt);
-    $("pt-tab-opt").classList.toggle("active", isOpt);
-    $("pt-tab-eq").setAttribute("aria-selected", String(!isOpt));
-    $("pt-tab-opt").setAttribute("aria-selected", String(isOpt));
-    $("pt-sym").required = !isOpt;
-    $("pt-eq-qty").required = !isOpt;
-    if (isOpt) {
-      if (!STATE.optChain) loadOptionChain();
-      else updateOptionQuoteBanner();
-    } else {
-      fetchEquityQuote();
-    }
+    var isSpread = mode === "spread";
+    $("pt-opt-panel").classList.toggle("is-hidden", isSpread);
+    $("pt-spread-panel").classList.toggle("is-hidden", !isSpread);
+    $("pt-tab-opt").classList.toggle("active", !isSpread);
+    $("pt-tab-spread").classList.toggle("active", isSpread);
+    $("pt-tab-opt").setAttribute("aria-selected", String(!isSpread));
+    $("pt-tab-spread").setAttribute("aria-selected", String(isSpread));
+    if (isSpread) renderSpreadBuilder();
+    updateOptionQuoteBanner();
     updatePreview();
   }
 
-  /* ---- Order actions ---- */
+  /* ---- Live Index Setup Scanner ---- */
+  function loadIndexSetups() {
+    var sb = $("sc-body");
+    var sum = $("sc-summary");
+    if (!sb) return;
+    if (sum) sum.textContent = "Scanning live index option chains…";
+    fetch("/api/paper/index-setups", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var rows = (d && d.setups) || [];
+        STATE.setups = rows;
+        if (sum) {
+          sum.textContent = rows.length
+            ? ("Found " + rows.length + " live index option setup" + (rows.length === 1 ? "" : "s") + " across supported indices.")
+            : "No live index option setups available right now (option chain may be closed or offline).";
+        }
+        if (!rows.length) {
+          sb.innerHTML = '<tr><td colspan="10" style="color:var(--soft)">No live index option setups right now.</td></tr>';
+          return;
+        }
+        sb.innerHTML = rows.map(function (s, idx) {
+          var und = s.underlying || "NIFTY";
+          var strike = s.strike || "";
+          var optType = s.opt_type || "CE";
+          var entry = Number(s.entry || s.ltp || 0);
+          var sl = Number(s.sl || 0);
+          var tgt = Number(s.target || 0);
+          var risk = Math.abs(entry - sl);
+          var rr = risk > 0 && tgt > 0 ? "1:" + (Math.abs(tgt - entry) / risk).toFixed(1) : "—";
+          return "<tr><td><b>" + esc(und) + "</b></td><td><span class='opt-chip'>" + esc(strike + " " + optType) +
+            "</span></td><td class='" + (s.side === "BUY" ? "up" : "dn") + "'>" + esc(s.side || "BUY") +
+            "</td><td>" + inr(entry) + "</td><td>" + (sl ? inr(sl) : "—") + "</td><td>" + (tgt ? inr(tgt) : "—") +
+            "</td><td>" + esc(rr) + "</td><td><b>" + esc(s.score != null ? s.score : "—") +
+            "</b></td><td title='" + esc(s.reason || s.rationale || "") + "'>" + esc(txt(s.reason || s.rationale || "Live chain setup").slice(0, 56)) +
+            "</td><td><div class='pt-bar-grp' style='gap:4px'>" +
+            "<button type='button' class='pt-btn sm' data-load-setup='" + idx + "'>Load</button>" +
+            "<button type='button' class='pt-btn sm primary' data-fill-setup='" + idx + "'>Quick Fill</button>" +
+            "</div></td></tr>";
+        }).join("");
+
+        sb.querySelectorAll("[data-load-setup]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var s = STATE.setups[Number(btn.getAttribute("data-load-setup"))];
+            if (!s) return;
+            setMode("option");
+            $("pt-opt-type").value = s.opt_type || "CE";
+            $("pt-opt-side").value = s.side || "BUY";
+            $("pt-opt-lots").value = String(s.qty || 1);
+            $("pt-opt-entry").value = s.entry ? String(s.entry) : "";
+            $("pt-opt-sl").value = s.sl ? String(s.sl) : "";
+            $("pt-opt-target").value = s.target ? String(s.target) : "";
+            $("pt-reason").value = s.reason || s.rationale || "Index Setup Scanner";
+            loadOptionChain(s.underlying || "NIFTY").then(function () {
+              if (s.strike) populateStrikes(s.opt_type || "CE", s.strike);
+              updatePreview();
+              setMsg("Loaded " + (s.underlying || "NIFTY") + " " + s.strike + " " + s.opt_type + " into ticket.", "ok");
+              $("pt-order-form").scrollIntoView({ behavior: "smooth", block: "center" });
+            });
+          });
+        });
+
+        sb.querySelectorAll("[data-fill-setup]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var s = STATE.setups[Number(btn.getAttribute("data-fill-setup"))];
+            if (!s || !STATE.online) return;
+            btn.disabled = true;
+            btn.textContent = "Filling…";
+            fetch("/api/paper/order", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                instrument: "option",
+                underlying: s.underlying,
+                strike: Number(s.strike),
+                opt_type: s.opt_type,
+                sym: s.underlying + " " + s.strike + " " + s.opt_type,
+                side: s.side || "BUY",
+                qty: Number(s.qty || 1),
+                entry: s.entry ? Number(s.entry) : null,
+                sl: s.sl ? Number(s.sl) : null,
+                target: s.target ? Number(s.target) : null,
+                lot_size: s.lot_size || LOT_FALLBACK[s.underlying] || 75,
+                reason: "Scanner Quick Fill: " + (s.reason || s.rationale || ""),
+              }),
+            })
+              .then(function (r) { return r.json(); })
+              .then(function (res) {
+                btn.disabled = false;
+                btn.textContent = "Quick Fill";
+                if (res && res.ok && res.position) {
+                  setMsg("Filled " + res.position.side + " " + res.position.sym + " × " + res.position.qty + " @ " + inr(res.position.entry), "ok");
+                  loadPortfolio(true);
+                } else {
+                  setMsg((res && res.error) || "Quick fill rejected.", "err");
+                }
+              })
+              .catch(function () {
+                btn.disabled = false;
+                btn.textContent = "Quick Fill";
+                setMsg("Network error on Quick Fill.", "err");
+              });
+          });
+        });
+      })
+      .catch(function () {
+        if (sum) sum.textContent = "Setup scanner unreachable.";
+        sb.innerHTML = '<tr><td colspan="10" style="color:var(--soft)">Index setup scanner unreachable.</td></tr>';
+      });
+  }
+
+  /* ---- Order Submission (Single-Leg & Atomic Multi-Leg Spread) ---- */
   function submitOrder(e) {
     e.preventDefault();
     if (!STATE.online) { setMsg("Paper engine is offline.", "err"); return; }
-    var payload = {};
-    var reason = ($("pt-reason").value || "").trim() || "Online Paper Desk";
-    if (STATE.mode === "option") {
-      var und = $("pt-und").value;
-      var optType = $("pt-opt-type").value;
-      var strike = Number($("pt-strike").value || 0);
-      var lots = parseInt($("pt-opt-lots").value, 10) || 1;
-      var oEntry = $("pt-opt-entry").value ? Number($("pt-opt-entry").value) : null;
-      var oSl = $("pt-opt-sl").value ? Number($("pt-opt-sl").value) : null;
-      var oTgt = $("pt-opt-target").value ? Number($("pt-opt-target").value) : null;
-      if (!strike) { setMsg("Select an option strike first.", "err"); return; }
-      payload = {
-        sym: und + " " + strike + " " + optType,
-        side: $("pt-opt-side").value,
-        qty: lots,
-        entry: oEntry,
-        sl: oSl,
-        target: oTgt,
-        reason: reason,
-        instrument: "option",
-        underlying: und,
-        opt_type: optType,
-        strike: strike,
-        lot_size: STATE.lotSize,
-      };
-    } else {
-      var sym = ($("pt-sym").value || "").trim().toUpperCase();
-      var qty = parseInt($("pt-eq-qty").value, 10) || 0;
-      var eEntry = $("pt-eq-entry").value ? Number($("pt-eq-entry").value) : null;
-      var eSl = $("pt-eq-sl").value ? Number($("pt-eq-sl").value) : null;
-      var eTgt = $("pt-eq-target").value ? Number($("pt-eq-target").value) : null;
-      if (!sym || qty <= 0) { setMsg("Enter a valid symbol and positive quantity.", "err"); return; }
-      payload = {
-        sym: sym,
-        side: $("pt-eq-side").value,
-        qty: qty,
-        entry: eEntry,
-        sl: eSl,
-        target: eTgt,
-        reason: reason,
-        instrument: "equity",
-      };
+    var reason = ($("pt-reason").value || "").trim() || "Index Paper Desk";
+    var btn = $("pt-submit");
+
+    if (STATE.mode === "spread") {
+      if (!STATE.spreadLegs.length) { setMsg("Load live option chain before executing a spread.", "err"); return; }
+      var tpl = ($("sp-template") && $("sp-template").value) || "INDEX_SPREAD";
+      if (btn) btn.disabled = true;
+      setMsg("Executing atomic " + tpl.replace(/_/g, " ") + "…", "");
+      fetch("/api/paper/strategy-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          underlying: ($("sp-und") && $("sp-und").value) || "NIFTY",
+          strategy_name: tpl,
+          reason: reason,
+          legs: STATE.spreadLegs.map(function (lg) {
+            return {
+              underlying: lg.underlying,
+              strike: lg.strike,
+              opt_type: lg.opt_type,
+              side: lg.side,
+              qty: lg.qty,
+              entry: lg.entry,
+              lot_size: lg.lot_size,
+            };
+          }),
+        }),
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (btn) btn.disabled = !STATE.online;
+          if (res && res.ok) {
+            setMsg("Executed " + tpl.replace(/_/g, " ") + " (" + (res.positions ? res.positions.length : STATE.spreadLegs.length) + " legs filled atomically).", "ok");
+            $("pt-reason").value = "";
+            loadPortfolio(true);
+          } else {
+            setMsg((res && res.error) || "Spread order rejected.", "err");
+          }
+        })
+        .catch(function () {
+          if (btn) btn.disabled = !STATE.online;
+          setMsg("Network error executing spread.", "err");
+        });
+      return;
     }
 
-    var btn = $("pt-submit");
+    var und = $("pt-und").value;
+    var optType = $("pt-opt-type").value;
+    var strike = Number($("pt-strike").value || 0);
+    var lots = parseInt($("pt-opt-lots").value, 10) || 1;
+    var oEntry = $("pt-opt-entry").value ? Number($("pt-opt-entry").value) : null;
+    var oSl = $("pt-opt-sl").value ? Number($("pt-opt-sl").value) : null;
+    var oTgt = $("pt-opt-target").value ? Number($("pt-opt-target").value) : null;
+    if (!strike) { setMsg("Select an index option strike first.", "err"); return; }
+    var payload = {
+      sym: und + " " + strike + " " + optType,
+      side: $("pt-opt-side").value,
+      qty: lots,
+      entry: oEntry,
+      sl: oSl,
+      target: oTgt,
+      reason: reason,
+      instrument: "option",
+      underlying: und,
+      opt_type: optType,
+      strike: strike,
+      lot_size: STATE.lotSize,
+    };
+
     if (btn) btn.disabled = true;
-    setMsg("Placing paper order…", "");
+    setMsg("Placing index paper order…", "");
     fetch("/api/paper/order", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -500,6 +901,42 @@
         if (btn) btn.disabled = !STATE.online;
         setMsg("Network error placing order.", "err");
       });
+  }
+
+  /* ---- Modify SL/Target, Close Leg, Close Spread ---- */
+  function openModifyPanel(id) {
+    if (!STATE.portfolio) return;
+    var pos = (STATE.portfolio.positions || []).find(function (p) { return String(p.id) === String(id); });
+    if (!pos) return;
+    STATE.modPosId = pos.id;
+    set("mod-title", pos.side + " " + pos.sym + " (LTP " + inr(pos.ltp) + ")");
+    $("mod-sl").value = pos.sl != null ? String(pos.sl) : "";
+    $("mod-tgt").value = pos.target != null ? String(pos.target) : "";
+    $("mod-panel").classList.remove("is-hidden");
+    $("mod-panel").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function saveModifyPanel() {
+    if (!STATE.modPosId || !STATE.online) return;
+    var sl = $("mod-sl").value ? Number($("mod-sl").value) : null;
+    var tgt = $("mod-tgt").value ? Number($("mod-tgt").value) : null;
+    fetch("/api/paper/modify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: STATE.modPosId, sl: sl, target: tgt }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) {
+          $("mod-panel").classList.add("is-hidden");
+          STATE.modPosId = null;
+          setMsg("Updated SL / Target for position.", "ok");
+          loadPortfolio(true);
+        } else {
+          setMsg((res && res.error) || "Failed to update SL / Target.", "err");
+        }
+      })
+      .catch(function () { setMsg("Network error updating SL / Target.", "err"); });
   }
 
   function closePosition(id, btn) {
@@ -526,6 +963,32 @@
       .catch(function () {
         if (btn) { btn.disabled = false; btn.textContent = "Close @ LTP"; }
         setMsg("Network error closing position.", "err");
+      });
+  }
+
+  function closeSpreadGroup(groupId, btn) {
+    if (!groupId || !STATE.online) return;
+    if (btn) { btn.disabled = true; btn.textContent = "Closing…"; }
+    fetch("/api/paper/close-group", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ strategy_group: groupId }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) {
+          var pnl = Number(res.total_realised_pnl || 0);
+          setMsg("Closed spread (" + (res.closed ? res.closed.length : 0) + " legs) · Net Realised " +
+            (pnl >= 0 ? "+" : "") + inr(pnl), pnl >= 0 ? "ok" : "err");
+          loadPortfolio(true);
+        } else {
+          if (btn) { btn.disabled = false; btn.textContent = "Close Spread"; }
+          setMsg((res && res.error) || "Could not close spread.", "err");
+        }
+      })
+      .catch(function () {
+        if (btn) { btn.disabled = false; btn.textContent = "Close Spread"; }
+        setMsg("Network error closing spread.", "err");
       });
   }
 
@@ -596,63 +1059,14 @@
         return '"' + v + '"';
       }).join(",");
     }));
-    downloadFile("bharat-market-lab-paper-trades.csv", lines.join("\n"), "text/csv;charset=utf-8");
+    downloadFile("bharat-market-lab-index-paper-trades.csv", lines.join("\n"), "text/csv;charset=utf-8");
   }
 
   function exportJson() {
     if (!STATE.portfolio) return;
-    downloadFile("bharat-market-lab-paper-book.json", JSON.stringify(STATE.portfolio, null, 2), "application/json");
+    downloadFile("bharat-market-lab-index-paper-book.json", JSON.stringify(STATE.portfolio, null, 2), "application/json");
   }
 
-  /* ---- Bind UI events ---- */
-  $("pt-tab-eq").addEventListener("click", function () { setMode("equity"); });
-  $("pt-tab-opt").addEventListener("click", function () { setMode("option"); });
-  $("pt-order-form").addEventListener("submit", submitOrder);
-  function applyMaxCapital() {
-    var pf = STATE.portfolio;
-    var avail = pf ? Number(pf.available_capital != null ? pf.available_capital : pf.cash || 0) : 0;
-    if (avail <= 0) { setMsg("No available paper capital left to deploy.", "err"); return; }
-    if (STATE.mode === "option") {
-      var prem = Number($("pt-opt-entry").value || 0) || selectedOptionLtp();
-      var lot = STATE.lotSize || 1;
-      if (prem <= 0) { setMsg("Fetch live option LTP or enter premium first.", "err"); return; }
-      var maxLots = Math.floor(avail / (prem * lot));
-      if (maxLots < 1) { setMsg("Available capital " + inr(avail) + " cannot fund 1 lot (" + inr(prem * lot) + ").", "err"); return; }
-      $("pt-opt-lots").value = String(maxLots);
-      updatePreview();
-      setMsg("Sized to 100% available capital: " + maxLots + " lot" + (maxLots === 1 ? "" : "s") + " (" + inr(maxLots * prem * lot) + ").", "ok");
-    } else {
-      var px = Number($("pt-eq-entry").value || 0) || Number(STATE.eqQuote && STATE.eqQuote.ltp || 0);
-      if (px <= 0) { setMsg("Fetch live LTP or enter price first.", "err"); return; }
-      var maxQty = Math.floor(avail / px);
-      if (maxQty < 1) { setMsg("Available capital " + inr(avail) + " cannot fund 1 share at " + inr(px) + ".", "err"); return; }
-      $("pt-eq-qty").value = String(maxQty);
-      updatePreview();
-      setMsg("Sized to 100% available capital: " + maxQty + " shares (" + inr(maxQty * px) + ").", "ok");
-    }
-  }
-
-  $("pt-max-cap").addEventListener("click", applyMaxCapital);
-  $("pt-fetch-quote").addEventListener("click", function () {
-    if (STATE.mode === "option") loadOptionChain();
-    else fetchEquityQuote();
-  });
-  $("pt-refresh-now").addEventListener("click", function () {
-    loadPortfolio(false);
-    if (STATE.mode === "option") loadOptionChain();
-    else fetchEquityQuote();
-  });
-  $("pt-und").addEventListener("change", loadOptionChain);
-  $("pt-opt-type").addEventListener("change", function () { populateStrikes($("pt-opt-type").value); });
-  $("pt-strike").addEventListener("change", updateOptionQuoteBanner);
-  $("pt-sym").addEventListener("change", fetchEquityQuote);
-  ["pt-eq-side", "pt-eq-qty", "pt-eq-entry", "pt-eq-sl", "pt-eq-target",
-    "pt-opt-side", "pt-opt-lots", "pt-opt-entry", "pt-opt-sl", "pt-opt-target"]
-    .forEach(function (id) {
-      var el = $(id);
-      if (el) el.addEventListener("input", updatePreview);
-      if (el) el.addEventListener("change", updatePreview);
-    });
   function paintLearning(ln) {
     var sumEl = $("ld-learn-summary");
     var parEl = $("ld-learn-params");
@@ -675,7 +1089,7 @@
       var rules = ln.blocked_rules || [];
       rulEl.innerHTML = rules.length
         ? "<strong>Active Guardrails:</strong> " + rules.map(function (r) { return '<span class="opt-chip" style="margin:2px 4px 2px 0">' + esc(r) + "</span>"; }).join("")
-        : "No mistake blocks triggered yet — every losing trade automatically adds a cooldown &amp; adaptive rule so mistakes are not repeated.";
+        : "No mistake blocks triggered yet — every losing index trade automatically adds a cooldown &amp; adaptive rule so mistakes are not repeated.";
     }
     var mbEl = $("ld-mistake-bars");
     if (mbEl) {
@@ -722,19 +1136,19 @@
     if (streak) streak.textContent = "Practice days: " + (dr.streak_days || 0) + " day" + (dr.streak_days === 1 ? "" : "s");
     if (dr.traded_today) {
       banner.className = "daily-banner done";
-      if (title) title.textContent = "PAPER ENGINE ACTIVE · " + dr.trades_today + " simulated trade" + (dr.trades_today === 1 ? "" : "s") + " logged today (" + dr.date_ist + ")";
-      if (sub) sub.textContent = "Daily paper practice logged. Simulated SL/Target checks (30s) and 15:18 IST intraday square-off are active — paper only, no broker orders.";
-      if (btn) btn.textContent = "Run Another Paper Setup";
+      if (title) title.textContent = "INDEX PAPER ENGINE ACTIVE · " + dr.trades_today + " simulated index trade" + (dr.trades_today === 1 ? "" : "s") + " logged today (" + dr.date_ist + ")";
+      if (sub) sub.textContent = "Daily index practice logged. 2-stage step-trailing SL (+1R breakeven, +2R lock +1R), 3% daily loss guardrail, and 15:18 IST square-off active.";
+      if (btn) btn.textContent = "Run Another Index Setup";
     } else if (!dr.is_trading_day) {
       banner.className = "daily-banner done";
-      if (title) title.textContent = "MARKET HOLIDAY / WEEKEND · Paper auto-setup resumes next NSE session (09:25 IST)";
-      if (sub) sub.textContent = "Today (" + dr.date_ist + ") is not an NSE trading day. Manual paper orders are still available.";
-      if (btn) btn.textContent = "Run Paper Setup Now";
+      if (title) title.textContent = "MARKET HOLIDAY / WEEKEND · Index auto-setup resumes next NSE session (09:25 IST)";
+      if (sub) sub.textContent = "Today (" + dr.date_ist + ") is not an NSE trading day. Manual index option & spread orders are still available.";
+      if (btn) btn.textContent = "Run Index Setup Now";
     } else {
       banner.className = "daily-banner pending";
-      if (title) title.textContent = "PAPER ENGINE ARMED · 0 paper trades today (" + dr.date_ist + ")";
-      if (sub) sub.textContent = "Optional paper auto-setup runs during " + (dr.auto_entry_window_ist || "09:25–15:10 IST") + " with simulated SL/Target checks (30s) & 15:18 IST square-off.";
-      if (btn) btn.textContent = "Run Paper Setup Now";
+      if (title) title.textContent = "INDEX PAPER ENGINE ARMED · 0 index trades today (" + dr.date_ist + ")";
+      if (sub) sub.textContent = "Optional Index-Only auto-setup runs during " + (dr.auto_entry_window_ist || "09:25–15:10 IST") + " with step-trailing SL & 15:18 IST square-off.";
+      if (btn) btn.textContent = "Run Index Setup Now";
     }
   }
 
@@ -742,7 +1156,7 @@
     if (!STATE.online) { setMsg("Paper engine is offline.", "err"); return; }
     var btn = $("pt-daily-btn");
     if (btn) { btn.disabled = true; btn.textContent = "Running…"; }
-    setMsg("Selecting #1 simulated setup for today's paper practice…", "");
+    setMsg("Selecting #1 simulated index option setup…", "");
     fetch("/api/paper/daily-trade", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -753,33 +1167,20 @@
         if (btn) btn.disabled = !STATE.online;
         if (res && res.ok) {
           var pos = res.order && res.order.position;
-          setMsg(pos ? ("Simulated paper setup filled: " + pos.side + " " + pos.sym + " × " + pos.qty + " @ " + inr(pos.entry)) : "Daily paper setup completed.", "ok");
+          setMsg(pos ? ("Simulated index setup filled: " + pos.side + " " + pos.sym + " × " + pos.qty + " @ " + inr(pos.entry)) : "Daily index setup completed.", "ok");
           loadPortfolio(true);
         } else {
-          setMsg((res && res.error) || "No live setup available right now — enter a manual paper trade below.", "err");
+          setMsg((res && res.error) || "No live index setup available right now — enter a manual index trade below.", "err");
           if (res && res.daily_rule) paintDailyRule(res.daily_rule);
         }
       })
       .catch(function () {
         if (btn) btn.disabled = !STATE.online;
-        setMsg("Network error running paper setup.", "err");
+        setMsg("Network error running index setup.", "err");
       });
   }
 
-  $("pt-daily-btn").addEventListener("click", runCompulsoryDailyTrade);
-  $("pt-rebase-btn").addEventListener("click", rebaseCapital);
-  $("pt-reset-btn").addEventListener("click", resetBook);
-  $("pt-export-csv").addEventListener("click", exportCsv);
-  $("pt-export-json").addEventListener("click", exportJson);
-
-  /* ---- Auto-refresh loop (hidden-tab safe) ---- */
-  STATE.refreshTimer = setInterval(function () {
-    var chk = $("pt-autorefresh");
-    if (document.hidden || !chk || !chk.checked) return;
-    loadPortfolio(true);
-  }, 5000);
-
-  /* ---- Render Option Lab paper spreads saved in localStorage ---- */
+  /* ---- Saved Option Lab Paper Spreads (localStorage) ---- */
   var SPREAD_KEY = "bml_paper_spreads_v1";
   function renderSavedSpreads() {
     var sb = $("ld-spreads-body");
@@ -817,8 +1218,8 @@
       .then(function (d) {
         if (!d) { el.textContent = "Readiness: —"; el.className = "chip"; return; }
         var ok = Boolean(d.ok);
-        var fnoN = d.checks && d.checks.fno_universe ? d.checks.fno_universe.count : 0;
-        el.textContent = ok ? ("READY · " + fnoN + " F&O") : "DEGRADED";
+        var idxN = d.checks && d.checks.index_universe ? d.checks.index_universe.count : 6;
+        el.textContent = ok ? ("READY · " + idxN + " INDICES") : "DEGRADED";
         el.className = "chip " + (ok ? "online" : "offline");
         var parts = [];
         if (d.checks) {
@@ -831,10 +1232,73 @@
       .catch(function () { el.textContent = "Readiness: offline"; el.className = "chip offline"; });
   }
 
+  /* ---- Bind UI Events ---- */
+  $("pt-tab-opt").addEventListener("click", function () { setMode("option"); });
+  $("pt-tab-spread").addEventListener("click", function () { setMode("spread"); });
+  $("pt-order-form").addEventListener("submit", submitOrder);
+  $("pt-max-cap").addEventListener("click", applyMaxCapital);
+  $("pt-fetch-quote").addEventListener("click", function () { loadOptionChain(); });
+  $("pt-refresh-now").addEventListener("click", function () {
+    loadPortfolio(false);
+    loadOptionChain();
+    loadIndexSetups();
+  });
+  $("sc-refresh").addEventListener("click", loadIndexSetups);
+  $("pt-und").addEventListener("change", function () { loadOptionChain($("pt-und").value); });
+  $("sp-und").addEventListener("change", function () { loadOptionChain($("sp-und").value); });
+  $("pt-opt-type").addEventListener("change", function () { populateStrikes($("pt-opt-type").value); });
+  $("pt-strike").addEventListener("change", updateOptionQuoteBanner);
+  ["sp-template", "sp-width", "sp-lots"].forEach(function (id) {
+    var el = $(id);
+    if (el) {
+      el.addEventListener("change", renderSpreadBuilder);
+      el.addEventListener("input", renderSpreadBuilder);
+    }
+  });
+  ["pt-opt-side", "pt-opt-lots", "pt-opt-entry", "pt-opt-sl", "pt-opt-target"].forEach(function (id) {
+    var el = $(id);
+    if (el) {
+      el.addEventListener("input", updatePreview);
+      el.addEventListener("change", updatePreview);
+    }
+  });
+  $("pt-strike-pills").querySelectorAll("[data-offset]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      applyStrikeOffset(Number(btn.getAttribute("data-offset")));
+    });
+  });
+  $("pt-sl-pills").querySelectorAll("[data-sl]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      applySlTargetPreset(Number(btn.getAttribute("data-sl")), Number(btn.getAttribute("data-tgt")));
+    });
+  });
+  $("pt-risk-pills").querySelectorAll("[data-risk]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      applyRiskSizing(Number(btn.getAttribute("data-risk")));
+    });
+  });
+  $("mod-save").addEventListener("click", saveModifyPanel);
+  $("mod-cancel").addEventListener("click", function () {
+    $("mod-panel").classList.add("is-hidden");
+    STATE.modPosId = null;
+  });
+  $("pt-daily-btn").addEventListener("click", runCompulsoryDailyTrade);
+  $("pt-rebase-btn").addEventListener("click", rebaseCapital);
+  $("pt-reset-btn").addEventListener("click", resetBook);
+  $("pt-export-csv").addEventListener("click", exportCsv);
+  $("pt-export-json").addEventListener("click", exportJson);
+
+  /* ---- Auto-refresh loop (hidden-tab safe) ---- */
+  STATE.refreshTimer = setInterval(function () {
+    var chk = $("pt-autorefresh");
+    if (document.hidden || !chk || !chk.checked) return;
+    loadPortfolio(true);
+  }, 5000);
+
   /* ---- Boot ---- */
-  loadSymbols();
   loadPortfolio(false);
   loadReadiness();
-  fetchEquityQuote();
+  loadOptionChain("NIFTY");
+  loadIndexSetups();
   renderSavedSpreads();
 })();

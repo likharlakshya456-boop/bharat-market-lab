@@ -13,23 +13,39 @@ from sx import news as N
 
 LOCK = threading.Lock()
 STATE_FILE = M.DATA / "paper_portfolio.json"
-DEFAULT_CAPITAL = 1000000.0   # Rs10L — funds index-option lots & F&O stocks (up to 100% capital)
+DEFAULT_CAPITAL = 1000000.0   # Rs10L — funds index-option lots & multi-leg spreads (up to 100% capital)
 ALLOWED_INDICES = frozenset(OC.UNDERLYINGS.keys())
+DEFAULT_MAX_DAILY_LOSS_PCT = 3.0
+DEFAULT_MAX_OPEN_POSITIONS = 8
 
 
 def allowed_universe():
-    """Set of permitted paper-trading symbols: supported Indices + official NSE F&O stocks."""
-    return ALLOWED_INDICES | F.fno_symbols()
+    """Set of permitted paper-trading symbols: supported Indices ONLY (no stocks)."""
+    return ALLOWED_INDICES
 
 
-def is_allowed_symbol(sym, instrument="equity", underlying=None):
-    """Paper trading is strictly restricted to Indices and NSE F&O stocks."""
-    target = str(underlying or sym).upper().strip() if instrument == "option" else str(sym).upper().strip()
+def _extract_index_root(sym, instrument="option", underlying=None):
+    """Extract canonical index symbol (e.g. 'NIFTY 25850 CE' -> 'NIFTY')."""
+    if underlying:
+        return str(underlying).upper().strip()
+    raw = str(sym or "").upper().strip()
+    if not raw:
+        return ""
+    return raw.split()[0]
+
+
+def is_allowed_symbol(sym, instrument="option", underlying=None):
+    """Paper trading is strictly Index-Only (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX). Stocks are blocked."""
+    target = _extract_index_root(sym, instrument=instrument, underlying=underlying)
     if not target:
-        return False, "Symbol is required."
-    if target in ALLOWED_INDICES or target in F.fno_symbols():
+        return False, "Index symbol is required."
+    if target in ALLOWED_INDICES:
         return True, None
-    return False, f"{target} is not an Index or NSE F&O stock. Paper trading is restricted to Indices and NSE F&O stocks only."
+    idx_list = ", ".join(sorted(ALLOWED_INDICES))
+    return False, (
+        f"{target} is not a supported index. Paper trading is strictly Index-Only "
+        f"({idx_list}) — individual stocks are disabled."
+    )
 
 
 def position_notional(p):
@@ -52,6 +68,87 @@ def available_capital(state):
     return round(max(0.0, float(state.get("cash", 0)) - deployed_capital(state)), 2)
 
 
+def daily_pnl_guardrail(state, positions_with_mtm=None, max_daily_loss_pct=DEFAULT_MAX_DAILY_LOSS_PCT):
+    """Compute today's realised + unrealised P&L and check the daily loss circuit breaker."""
+    today_str = M.now_ist().date().isoformat()
+    initial = float(state.get("initial_capital") or DEFAULT_CAPITAL)
+    realised_today = sum(
+        float(t.get("realised_pnl") or 0.0)
+        for t in state.get("closed_trades", [])
+        if str(t.get("closed_at") or "").startswith(today_str)
+    )
+    if positions_with_mtm is not None:
+        unrealised = sum(float(p.get("unrealised_pnl") or 0.0) for p in positions_with_mtm)
+    else:
+        unrealised = 0.0
+    daily_pnl = round(realised_today + unrealised, 2)
+    limit_rs = round(initial * (float(max_daily_loss_pct) / 100.0), 2)
+    tripped = daily_pnl <= -limit_rs if limit_rs > 0 else False
+    remaining_rs = round(max(0.0, limit_rs + daily_pnl), 2)
+    return {
+        "date_ist": today_str,
+        "max_daily_loss_pct": float(max_daily_loss_pct),
+        "limit_rs": limit_rs,
+        "realised_today": round(realised_today, 2),
+        "unrealised_now": round(unrealised, 2),
+        "daily_pnl": daily_pnl,
+        "remaining_rs": remaining_rs,
+        "tripped": tripped,
+    }
+
+
+def index_analytics(closed_trades):
+    """Aggregate closed-trade performance by Index, Option Type (CE/PE), and Strategy."""
+    by_index = {}
+    by_opt_type = {"CE": {"trades": 0, "wins": 0, "pnl": 0.0}, "PE": {"trades": 0, "wins": 0, "pnl": 0.0}}
+    by_strategy = {}
+    for t in closed_trades or []:
+        und = _extract_index_root(t.get("sym"), instrument=t.get("instrument", "option"), underlying=t.get("underlying"))
+        if not und:
+            und = "OTHER"
+        pnl = float(t.get("realised_pnl") or 0.0)
+        win = 1 if pnl > 0 else 0
+
+        bi = by_index.setdefault(und, {"index": und, "trades": 0, "wins": 0, "losses": 0, "pnl": 0.0})
+        bi["trades"] += 1
+        bi["wins"] += win
+        if pnl < 0:
+            bi["losses"] += 1
+        bi["pnl"] = round(bi["pnl"] + pnl, 2)
+
+        ot = str(t.get("opt_type") or "").upper()
+        if ot in by_opt_type:
+            by_opt_type[ot]["trades"] += 1
+            by_opt_type[ot]["wins"] += win
+            by_opt_type[ot]["pnl"] = round(by_opt_type[ot]["pnl"] + pnl, 2)
+
+        strat = str(t.get("strategy_name") or ("SINGLE_OPTION" if t.get("instrument") == "option" else "INDEX_SPOT"))
+        bs = by_strategy.setdefault(strat, {"strategy": strat, "trades": 0, "wins": 0, "pnl": 0.0})
+        bs["trades"] += 1
+        bs["wins"] += win
+        bs["pnl"] = round(bs["pnl"] + pnl, 2)
+
+    index_rows = []
+    for k in sorted(by_index.keys()):
+        row = by_index[k]
+        row["win_rate"] = round(100.0 * row["wins"] / row["trades"], 1) if row["trades"] else 0.0
+        index_rows.append(row)
+
+    for ot, row in by_opt_type.items():
+        row["win_rate"] = round(100.0 * row["wins"] / row["trades"], 1) if row["trades"] else 0.0
+
+    strat_rows = []
+    for k, row in sorted(by_strategy.items(), key=lambda x: -x[1]["trades"]):
+        row["win_rate"] = round(100.0 * row["wins"] / row["trades"], 1) if row["trades"] else 0.0
+        strat_rows.append(row)
+
+    return {
+        "by_index": index_rows,
+        "by_opt_type": by_opt_type,
+        "by_strategy": strat_rows,
+    }
+
+
 def _notify_event(title, body):
     """Best-effort Telegram/Email alert for paper-trading automation events (safe no-op if unconfigured)."""
     try:
@@ -63,14 +160,15 @@ def _notify_event(title, body):
     except Exception:
         pass
 
+
 def pre_market_check():
-    """Health and readiness check for autonomous paper trading (F&O universe, quotes, option chain, learning)."""
+    """Health and readiness check for Index-Only paper trading (indices, live quote, option chain, learning)."""
     checks = {}
-    try:
-        fno = F.fno_symbols()
-        checks["fno_universe"] = {"ok": len(fno) >= 50, "count": len(fno), "indices": len(ALLOWED_INDICES)}
-    except Exception as e:
-        checks["fno_universe"] = {"ok": False, "count": 0, "error": str(e)[:120]}
+    checks["index_universe"] = {
+        "ok": len(ALLOWED_INDICES) >= 5,
+        "count": len(ALLOWED_INDICES),
+        "indices": sorted(ALLOWED_INDICES),
+    }
     try:
         q = F.quote("NIFTY")
         ltp = float((q or {}).get("ltp") or 0)
@@ -93,6 +191,7 @@ def pre_market_check():
     return {
         "ok": all_ok,
         "status": "ready" if all_ok else "degraded",
+        "universe_policy": "INDEX_ONLY",
         "market_status": M.market_status(),
         "data_dir": str(M.DATA),
         "checked_at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
@@ -261,6 +360,7 @@ def get_portfolio():
             })
         deployed = deployed_capital(state)
         avail = available_capital(state)
+        guard = daily_pnl_guardrail(state, positions)
         return {
             "initial_capital": state["initial_capital"],
             "cash": round(state["cash"], 2),
@@ -268,8 +368,11 @@ def get_portfolio():
             "available_capital": avail,
             "unrealised_pnl": round(total_unrealised, 2),
             "equity": round(state["cash"] + total_unrealised, 2),
-            "universe_policy": "INDEX_AND_FNO_ONLY",
+            "universe_policy": "INDEX_ONLY",
+            "allowed_indices": sorted(ALLOWED_INDICES),
             "full_capital_enabled": True,
+            "risk_guardrail": guard,
+            "index_analytics": index_analytics(state.get("closed_trades", [])),
             "positions": positions,
             "closed_trades": state.get("closed_trades", [])[-50:],
             "agent_log": state.get("agent_log", [])[-20:],
@@ -279,8 +382,8 @@ def get_portfolio():
 
 
 def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual",
-                instrument="equity", underlying=None, opt_type=None, strike=None,
-                lot_size=None, cost_per_lot=0.0):
+                instrument="option", underlying=None, opt_type=None, strike=None,
+                lot_size=None, cost_per_lot=0.0, strategy_group=None, strategy_name=None):
     sym = str(sym).upper().strip()
     side = str(side).upper().strip()
     if side not in {"BUY", "SHORT"}:
@@ -308,7 +411,7 @@ def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual
                 price = float(meta["ltp"])
                 fill_basis, fill_status = "live_quote", meta.get("status")
         else:
-            und = str(underlying or sym).upper().strip()
+            und = _extract_index_root(sym, instrument="option", underlying=underlying)
             ot = str(opt_type or "CE").upper().strip()
             if ot not in {"CE", "PE"}:
                 return {"error": "opt_type must be CE or PE"}
@@ -334,13 +437,15 @@ def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual
         notional = round(price * qty * (float(lot_size or 1) if instrument == "option" else 1) + extra_cost, 2)
         if notional > avail + 0.01:
             return {"error": f"Not enough paper cash: need ₹{notional:,.2f}, available ₹{avail:,.2f}"}
+        sl_val = round(float(sl), 2) if sl else None
         pos = {
             "id": str(uuid.uuid4())[:8],
             "sym": sym,
             "side": side,
             "qty": qty,
             "entry": round(price, 2),
-            "sl": round(float(sl), 2) if sl else None,
+            "sl": sl_val,
+            "initial_sl": sl_val,
             "target": round(float(target), 2) if target else None,
             "reason": reason,
             "opened_at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
@@ -351,9 +456,185 @@ def place_order(sym, side, qty, entry=None, sl=None, target=None, reason="Manual
             pos.update(instrument="option", underlying=und, opt_type=ot,
                        strike=st_val, lot_size=int(lot_size or 1),
                        cost_per_lot=float(cost_per_lot or 0))
+        if strategy_group:
+            pos["strategy_group"] = str(strategy_group)
+        if strategy_name:
+            pos["strategy_name"] = str(strategy_name)
         state["positions"].append(pos)
         _save(state)
         return {"ok": True, "position": pos}
+
+
+def place_strategy_order(underlying, strategy_name, legs, reason=None):
+    """Execute a multi-leg Index Option spread/strategy atomically (all legs validated before saving)."""
+    und = str(underlying or "").upper().strip()
+    ok_idx, err_idx = is_allowed_symbol(und, instrument="option", underlying=und)
+    if not ok_idx:
+        return {"error": err_idx}
+    if not isinstance(legs, list) or len(legs) < 2:
+        return {"error": "A multi-leg index strategy requires at least 2 option legs."}
+    if len(legs) > 6:
+        return {"error": "Maximum 6 legs allowed per index strategy."}
+
+    strat_label = str(strategy_name or "INDEX_SPREAD").upper().strip()[:40]
+    group_id = "SP-" + str(uuid.uuid4())[:6].upper()
+    default_lot = (OC.UNDERLYINGS.get(und) or (None, None, 1))[2]
+    reason_txt = str(reason or f"{strat_label} ({und})").strip()
+
+    with LOCK:
+        state = _load()
+        avail = available_capital(state)
+        staged = []
+        total_notional = 0.0
+        now_str = M.now_ist().strftime("%Y-%m-%d %H:%M:%S")
+        for idx, leg in enumerate(legs, 1):
+            side = str(leg.get("side") or "BUY").upper().strip()
+            if side not in {"BUY", "SHORT"}:
+                return {"error": f"Leg {idx}: side must be BUY or SHORT"}
+            ot = str(leg.get("opt_type") or "CE").upper().strip()
+            if ot not in {"CE", "PE"}:
+                return {"error": f"Leg {idx}: opt_type must be CE or PE"}
+            strike = float(leg.get("strike") or 0)
+            if strike <= 0:
+                return {"error": f"Leg {idx}: valid strike is required"}
+            lots = int(leg.get("qty") or leg.get("lots") or 1)
+            if lots <= 0:
+                return {"error": f"Leg {idx}: lots must be positive"}
+            lot_sz = int(leg.get("lot_size") or default_lot or 1)
+            cpl = float(leg.get("cost_per_lot") or 0.0)
+            sym = f"{und} {int(strike) if strike == int(strike) else strike} {ot}"
+            if leg.get("entry") is not None and float(leg.get("entry") or 0) > 0:
+                price = float(leg["entry"])
+                fill_basis, fill_status = "manual_entry", "manual"
+            else:
+                ltp, basis = _option_mark({
+                    "underlying": und, "sym": sym, "opt_type": ot,
+                    "strike": strike, "entry": 0.0,
+                })
+                if basis != "chain_ltp" or ltp <= 0:
+                    return {"error": f"Leg {idx} ({sym}): live option chain LTP unavailable; enter premium manually."}
+                price = float(ltp)
+                fill_basis, fill_status = "chain_ltp", "live"
+            leg_notional = round(price * lots * lot_sz + lots * cpl, 2)
+            total_notional = round(total_notional + leg_notional, 2)
+            sl_val = round(float(leg["sl"]), 2) if leg.get("sl") else None
+            tgt_val = round(float(leg["target"]), 2) if leg.get("target") else None
+            staged.append({
+                "id": str(uuid.uuid4())[:8],
+                "sym": sym,
+                "side": side,
+                "qty": lots,
+                "entry": round(price, 2),
+                "sl": sl_val,
+                "initial_sl": sl_val,
+                "target": tgt_val,
+                "reason": reason_txt,
+                "opened_at": now_str,
+                "fill_basis": fill_basis,
+                "fill_status": fill_status,
+                "instrument": "option",
+                "underlying": und,
+                "opt_type": ot,
+                "strike": strike,
+                "lot_size": lot_sz,
+                "cost_per_lot": cpl,
+                "strategy_group": group_id,
+                "strategy_name": strat_label,
+            })
+
+        if total_notional > avail + 0.01:
+            return {"error": f"Not enough paper cash for {strat_label}: need ₹{total_notional:,.2f}, available ₹{avail:,.2f}"}
+        state["positions"].extend(staged)
+        _save(state)
+        return {
+            "ok": True,
+            "strategy_group": group_id,
+            "strategy_name": strat_label,
+            "underlying": und,
+            "total_notional": total_notional,
+            "positions": staged,
+        }
+
+
+def update_position_risk(pos_id, sl=None, target=None):
+    """Modify Stop-Loss and/or Target on an open paper position without closing it."""
+    with LOCK:
+        state = _load()
+        pos = next((p for p in state.get("positions", []) if p.get("id") == pos_id), None)
+        if pos is None:
+            return {"error": "Position not found"}
+        if sl is not None:
+            pos["sl"] = round(float(sl), 2) if float(sl) > 0 else None
+            if pos.get("initial_sl") is None and pos["sl"] is not None:
+                pos["initial_sl"] = pos["sl"]
+        if target is not None:
+            pos["target"] = round(float(target), 2) if float(target) > 0 else None
+        _save(state)
+        return {"ok": True, "position": pos}
+
+
+def close_strategy_group(group_id, close_reason="Spread Closed"):
+    """Close all open legs belonging to a multi-leg strategy group at current live marks."""
+    gid = str(group_id or "").strip()
+    if not gid:
+        return {"error": "strategy_group is required"}
+    state = _load()
+    leg_ids = [p["id"] for p in state.get("positions", []) if p.get("strategy_group") == gid]
+    if not leg_ids:
+        return {"error": f"No open legs found for strategy group {gid}"}
+    closed = []
+    total_pnl = 0.0
+    for pid in leg_ids:
+        res = close_position(pid, close_reason=close_reason)
+        if res.get("ok"):
+            closed.append(res["closed"])
+            total_pnl += float(res["closed"].get("realised_pnl") or 0.0)
+    return {
+        "ok": True,
+        "strategy_group": gid,
+        "closed_count": len(closed),
+        "total_realised_pnl": round(total_pnl, 2),
+        "closed": closed,
+    }
+
+
+def get_index_setups(capital=None, risk_pct=1.0, limit=12):
+    """Live ranked Index-Option setups for the Index-Only Paper Desk scanner."""
+    from engines import learning as E4
+    from engines import options_selector as OS
+    st = _load()
+    cap = float(capital if capital is not None else max(available_capital(st), 100000.0))
+    scan = OS.scan_options(capital=cap, risk_pct=float(risk_pct), limit=int(limit))
+    enriched = []
+    for s in scan.get("top") or []:
+        und = str(s.get("underlying") or s.get("sym") or "").upper()
+        if und not in ALLOWED_INDICES:
+            continue
+        sym_label = f"{und} {int(s['strike']) if float(s['strike']) == int(s['strike']) else s['strike']} {s['opt_type']}"
+        ok_learn, why = E4.evaluate_candidate({
+            "sym": sym_label,
+            "side": s.get("side", "BUY"),
+            "instrument": "option",
+            "underlying": und,
+            "opt_type": s.get("opt_type"),
+        })
+        enriched.append({
+            **s,
+            "contract": sym_label,
+            "learning_ok": bool(ok_learn),
+            "learning_note": why or "Passed guardrails",
+        })
+    return {
+        "execution_mode": "MANUAL_ONLY",
+        "universe_policy": "INDEX_ONLY",
+        "allowed_indices": sorted(ALLOWED_INDICES),
+        "capital_basis": round(cap, 2),
+        "risk_pct": float(risk_pct),
+        "evaluated": len(enriched),
+        "setups": enriched,
+        "unavailable": scan.get("unavailable") or [],
+        "scanned_at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
+    }
 
 
 def close_position(pos_id, exit_price=None, close_reason=None):
@@ -467,6 +748,7 @@ def daily_trade_status(state=None):
     return {
         "compulsory_daily": True,
         "auto_mode": True,
+        "universe_policy": "INDEX_ONLY",
         "date_ist": today_str,
         "is_trading_day": is_trading_day,
         "trades_today": count_today,
@@ -474,7 +756,7 @@ def daily_trade_status(state=None):
         "streak_days": streak,
         "auto_cutoff_ist": f"{(_adaptive_params().get('entry_start_ist') or '09:25')} IST",
         "auto_entry_window_ist": f"{(_adaptive_params().get('entry_start_ist') or '09:25')}–{(_adaptive_params().get('entry_end_ist') or '15:10')} IST",
-        "auto_exit_rules": "Trailing SL @ +1R · Live SL/Target (30s) · 15:18 IST EOD square-off · 15:22 IST self-learning review",
+        "auto_exit_rules": "Step-Trailing SL (+1R BE / +2R +1R lock) · Live SL/Target (30s) · 15:18 IST EOD square-off · 15:22 IST self-learning review",
         "self_learning": True,
         "status": status,
         "market_status": M.market_status(),
@@ -482,7 +764,7 @@ def daily_trade_status(state=None):
 
 
 def ensure_daily_trade(capital=None, risk_pct=1.0, force=False, full_capital=True):
-    """Guarantee at least 1 paper trade per trading day (strictly F&O stock or Index Option, up to 100% available capital)."""
+    """Guarantee at least 1 Index-Option paper trade per trading day (strictly Index-Only, no stocks)."""
     st = _load()
     info = daily_trade_status(st)
     if info["traded_today"] and not force:
@@ -490,62 +772,40 @@ def ensure_daily_trade(capital=None, risk_pct=1.0, force=False, full_capital=Tru
     if not force and M.market_status() != "open":
         return {"ok": False, "skipped": True, "error": "Market is closed; auto daily trade executes during NSE market hours (09:15–15:30 IST).", "daily_rule": info}
 
+    guard = daily_pnl_guardrail(st)
+    if not force and guard["tripped"]:
+        return {
+            "ok": False, "skipped": True,
+            "error": f"Daily max-loss guardrail tripped ({guard['daily_pnl']:+,.2f} <= -{guard['limit_rs']:,.2f}); auto-entries paused for today.",
+            "daily_rule": info,
+            "risk_guardrail": guard,
+        }
+
     cap = float(capital if capital is not None else available_capital(st))
     if cap <= 0:
         return {"ok": False, "error": "No available paper capital left (100% currently deployed in open positions).", "daily_rule": info}
-    rec = run_agent_scan(capital=cap, risk_pct=risk_pct, auto_execute=True, full_capital=full_capital)
+
+    rec = run_agent_scan(capital=cap, risk_pct=risk_pct, auto_execute=True,
+                         full_capital=full_capital, apply_learning=(not force))
     if rec and not rec.get("error") and (rec.get("order") or {}).get("ok"):
-        return {"ok": True, "source": "fno_equity_agent", "order": rec["order"], "setup": rec, "daily_rule": daily_trade_status()}
+        return {
+            "ok": True,
+            "source": "index_option_agent",
+            "order": rec["order"],
+            "setup": rec,
+            "daily_rule": daily_trade_status(),
+        }
 
-    try:
-        from engines import learning as E4
-        from engines import options_selector as OS
-        opt_scan = OS.scan_options(capital=cap, risk_pct=0.5, limit=5)
-        top = (opt_scan.get("top") or [])
-        for s in top:
-            cand = {
-                "sym": f"{s['underlying']} {int(s['strike'])} {s['opt_type']}",
-                "side": s.get("side", "BUY"),
-                "instrument": "option",
-                "underlying": s["underlying"],
-                "opt_type": s["opt_type"],
-            }
-            if not force:
-                ok_learn, _ = E4.evaluate_candidate(cand)
-                if not ok_learn:
-                    continue
-            entry_px = float(s.get("entry") or 0)
-            lot_sz = int(s.get("lot_size") or 1)
-            cpl = float(s.get("cost_per_lot") or 0.0)
-            per_lot = entry_px * lot_sz + cpl
-            lots = int(cap // per_lot) if (full_capital and per_lot > 0) else int(s.get("qty") or 1)
-            if lots >= 1:
-                res = place_order(
-                    sym=cand["sym"],
-                    side=cand["side"],
-                    qty=lots,
-                    entry=s.get("entry"),
-                    sl=s.get("sl"),
-                    target=s.get("target"),
-                    reason=f"Compulsory Daily Auto-Trade · 100% Cap ({cand['sym']})",
-                    instrument="option",
-                    underlying=s["underlying"],
-                    opt_type=s["opt_type"],
-                    strike=s["strike"],
-                    lot_size=lot_sz,
-                    cost_per_lot=cpl,
-                )
-                if res.get("ok"):
-                    return {"ok": True, "source": "index_option_agent", "order": res, "daily_rule": daily_trade_status()}
-    except Exception:
-        pass
-
-    err = (rec or {}).get("error") or "No live Index or F&O setup available right now (wait for market feed or enter a manual order)."
+    err = (rec or {}).get("error") or "No live Index Option setup available right now (wait for option chain or enter a manual index order)."
     return {"ok": False, "error": err, "daily_rule": daily_trade_status()}
 
 
 def check_auto_exits(now_ist=None):
-    """Auto-manage open paper positions: trail SL to breakeven at +1R, exit on live SL/Target, or 15:18 IST EOD square-off."""
+    """Auto-manage open paper positions:
+    - Stage 1 (+1R): trail SL to breakeven (entry).
+    - Stage 2 (+2R): lock +1R profit in SL.
+    - Exit on live SL / Target hit, or 15:18 IST intraday EOD square-off.
+    """
     now = now_ist or M.now_ist()
     mins = now.hour * 60 + now.minute
     today_str = now.date().isoformat()
@@ -561,6 +821,7 @@ def check_auto_exits(now_ist=None):
         side = str(p.get("side") or "BUY").upper()
         entry = float(p.get("entry") or 0)
         sl = float(p["sl"]) if p.get("sl") else None
+        init_sl = float(p.get("initial_sl") or sl or 0) or None
         tg = float(p["target"]) if p.get("target") else None
         reason = None
         if side == "BUY":
@@ -568,25 +829,48 @@ def check_auto_exits(now_ist=None):
                 reason = "Auto-Exit: Target Hit"
             elif sl is not None and ltp <= sl:
                 reason = "Auto-Exit: Stop-Loss Hit"
-            elif sl is not None and entry > sl and ltp >= entry + (entry - sl):
-                # Trail SL to breakeven once +1R in profit so winners never turn into losers
-                p["sl"] = round(entry, 2)
-                p["sl_trailed"] = True
-                trailed = True
-                _notify_event(f"Paper SL Trailed: {p['sym']}", f"Moved SL to breakeven ₹{entry:.2f} at +1R (LTP ₹{ltp:.2f})")
+            elif init_sl is not None and entry > init_sl:
+                r_dist = entry - init_sl
+                lock_1r = round(entry + r_dist, 2)
+                if ltp >= entry + 2.0 * r_dist and (sl is None or sl < lock_1r):
+                    p["initial_sl"] = init_sl
+                    p["sl"] = lock_1r
+                    p["sl_trailed"] = True
+                    p["trail_stage"] = 2
+                    trailed = True
+                    _notify_event(f"Paper SL Locked +1R: {p['sym']}", f"Locked +1R at ₹{lock_1r:.2f} (LTP ₹{ltp:.2f})")
+                elif ltp >= entry + r_dist and (sl is None or sl < entry):
+                    p["initial_sl"] = init_sl
+                    p["sl"] = round(entry, 2)
+                    p["sl_trailed"] = True
+                    p["trail_stage"] = 1
+                    trailed = True
+                    _notify_event(f"Paper SL Trailed: {p['sym']}", f"Moved SL to breakeven ₹{entry:.2f} at +1R (LTP ₹{ltp:.2f})")
         else:
             if tg is not None and ltp <= tg:
                 reason = "Auto-Exit: Target Hit"
             elif sl is not None and ltp >= sl:
                 reason = "Auto-Exit: Stop-Loss Hit"
-            elif sl is not None and sl > entry and ltp <= entry - (sl - entry):
-                p["sl"] = round(entry, 2)
-                p["sl_trailed"] = True
-                trailed = True
-                _notify_event(f"Paper SL Trailed: {p['sym']}", f"Moved SL to breakeven ₹{entry:.2f} at +1R (LTP ₹{ltp:.2f})")
+            elif init_sl is not None and init_sl > entry:
+                r_dist = init_sl - entry
+                lock_1r = round(max(entry - r_dist, 0.05), 2)
+                if ltp <= entry - 2.0 * r_dist and (sl is None or sl > lock_1r):
+                    p["initial_sl"] = init_sl
+                    p["sl"] = lock_1r
+                    p["sl_trailed"] = True
+                    p["trail_stage"] = 2
+                    trailed = True
+                    _notify_event(f"Paper SL Locked +1R: {p['sym']}", f"Locked +1R at ₹{lock_1r:.2f} (LTP ₹{ltp:.2f})")
+                elif ltp <= entry - r_dist and (sl is None or sl > entry):
+                    p["initial_sl"] = init_sl
+                    p["sl"] = round(entry, 2)
+                    p["sl_trailed"] = True
+                    p["trail_stage"] = 1
+                    trailed = True
+                    _notify_event(f"Paper SL Trailed: {p['sym']}", f"Moved SL to breakeven ₹{entry:.2f} at +1R (LTP ₹{ltp:.2f})")
         if reason is None and eod_window:
             rtxt = str(p.get("reason") or "")
-            is_intraday_auto = ("Auto-Agent" in rtxt) or ("Compulsory Daily" in rtxt)
+            is_intraday_auto = ("Auto-Agent" in rtxt) or ("Compulsory Daily" in rtxt) or ("Index Auto-Agent" in rtxt)
             if is_intraday_auto and str(p.get("opened_at") or "").startswith(today_str):
                 reason = "Auto-Exit: Intraday EOD Square-Off (15:18 IST)"
         if reason:
@@ -603,9 +887,9 @@ def check_auto_exits(now_ist=None):
 
 
 def daily_trade_watcher(log=print, interval=30):
-    """Fully automatic self-learning paper trading daemon (runs every NSE trading day):
-    1) Auto-executes compulsory daily trade inside the learned entry window (default 09:25–15:10 IST).
-    2) Monitors open positions every 30s: trails SL to breakeven at +1R, auto-exits SL/Target & 15:18 IST EOD.
+    """Fully automatic self-learning Index-Only paper trading daemon (runs every NSE trading day):
+    1) Auto-executes compulsory daily Index Option trade inside the learned entry window (default 09:25–15:10 IST).
+    2) Monitors open positions every 30s: step-trails SL (+1R BE, +2R +1R lock), auto-exits SL/Target & 15:18 IST EOD.
     3) Runs post-market self-learning review at 15:22 IST so mistakes are never repeated next session.
     """
     last_entry_day = None
@@ -630,9 +914,9 @@ def daily_trade_watcher(log=print, interval=30):
                                 f"Paper Auto-Entry: {pos.get('sym', res.get('source'))}",
                                 f"{pos.get('side', '')} qty {pos.get('qty', '')} @ ₹{pos.get('entry', '')} | SL ₹{pos.get('sl', '')} | TGT ₹{pos.get('target', '')}",
                             )
-                            log(f"auto daily paper trade executed via {res.get('source')}")
+                            log(f"auto daily index paper trade executed via {res.get('source')}")
                         else:
-                            log(f"auto daily paper trade waiting for live setup: {res.get('error')}")
+                            log(f"auto daily index paper trade waiting for live setup: {res.get('error')}")
                     else:
                         last_entry_day = today_str
                 exits = check_auto_exits(now)
@@ -670,84 +954,118 @@ def size_intraday(ltp, capital, risk_pct):
 
 
 def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False, full_capital=False, apply_learning=True):
-    """Autonomous Self-Learning Agent: scans live NSE F&O stocks only, skips learned mistake patterns, and picks #1 clean setup."""
-    from engines import intelligence as E1
+    """Autonomous Index-Only Self-Learning Agent: scans live Index Option chains ONLY (never stocks), skips learned mistake patterns, and picks #1 clean index option setup."""
     from engines import learning as E4
-    snap = F.snapshot(paths=False)
-    bullish, bearish, breadth = E1.extract_bull_bear(snap)
-    allowed = allowed_universe()
-    bullish = [r for r in bullish if str(r.get("sym") or "").upper() in allowed]
-    bearish = [r for r in bearish if str(r.get("sym") or "").upper() in allowed]
-    bull_count = breadth.get("bullish", 0)
-    bear_count = breadth.get("bearish", 0)
-    regime = "BEARISH" if bear_count > bull_count else "BULLISH"
+    from engines import options_selector as OS
 
-    candidates = bearish if regime == "BEARISH" else bullish
+    opt_scan = OS.scan_options(capital=float(capital), risk_pct=float(risk_pct), limit=12)
+    candidates = [
+        s for s in (opt_scan.get("top") or [])
+        if str(s.get("underlying") or s.get("sym") or "").upper() in ALLOWED_INDICES
+    ]
     if not candidates:
-        candidates = bullish or bearish
-    if not candidates:
-        return {"error": "No live NSE F&O candidates available yet. Wait for market feed to warm up."}
+        return {
+            "error": "No live Index Option setups available yet. Wait for index option chains to warm up.",
+            "unavailable": opt_scan.get("unavailable") or [],
+            "universe_policy": "INDEX_ONLY",
+        }
 
-    side = "SHORT" if regime == "BEARISH" else "BUY"
     top = None
     skipped = []
-    for cand in candidates:
-        c_sym = str(cand.get("sym") or "").upper()
-        c_ltp = float(cand.get("ltp") or cand.get("price") or 0)
-        if not c_sym or c_ltp <= 0:
+    for s in candidates:
+        und = str(s.get("underlying") or s.get("sym") or "").upper()
+        strike = float(s.get("strike") or 0)
+        ot = str(s.get("opt_type") or "CE").upper()
+        entry_px = float(s.get("entry") or 0)
+        if not und or strike <= 0 or entry_px <= 0:
             continue
+        sym_label = f"{und} {int(strike) if strike == int(strike) else strike} {ot}"
+        side = str(s.get("side") or "BUY").upper()
         if apply_learning:
             ok_learn, why = E4.evaluate_candidate({
-                "sym": c_sym, "side": side, "instrument": "equity",
-                "chg_pct": cand.get("chg_pct"),
+                "sym": sym_label,
+                "side": side,
+                "instrument": "option",
+                "underlying": und,
+                "opt_type": ot,
             })
             if not ok_learn:
-                skipped.append({"sym": c_sym, "reason": why})
+                skipped.append({"sym": sym_label, "reason": why})
                 continue
-        top = cand
+        top = (s, sym_label, und, ot, strike, side, entry_px)
         break
 
     if top is None:
-        return {"error": f"All {len(skipped)} live F&O candidates were skipped by self-learning mistake guardrails.", "skipped_by_learning": skipped}
+        return {
+            "error": f"All {len(skipped)} live Index Option candidates were skipped by self-learning mistake guardrails.",
+            "skipped_by_learning": skipped,
+            "universe_policy": "INDEX_ONLY",
+        }
 
-    sym = top.get("sym", "NIFTY")
-    ltp = float(top.get("ltp") or top.get("price") or 0)
-    ad = _adaptive_params()
-    stop_pct = float(ad.get("stop_pct", 0.8)) / 100.0
-    if full_capital:
-        stop_dist = round(max(ltp * stop_pct, 0.01), 2)
-        qty = int(float(capital) // ltp)
-        risk_budget = round(qty * stop_dist, 2)
+    s, sym_label, und, ot, strike, side, entry_px = top
+    lot_sz = int(s.get("lot_size") or (OC.UNDERLYINGS.get(und) or (None, None, 1))[2] or 1)
+    cpl = float(s.get("cost_per_lot") or 0.0)
+    sl = round(float(s["sl"]), 2) if s.get("sl") else round(max(entry_px * 0.75, 0.05), 2)
+    target = round(float(s["target"]), 2) if s.get("target") else round(entry_px * 1.5, 2)
+    per_lot = entry_px * lot_sz + cpl
+    if full_capital and per_lot > 0:
+        lots = int(float(capital) // per_lot)
     else:
-        risk_budget = float(capital) * (float(risk_pct) / 100.0)
-        stop_dist = round(max(ltp * stop_pct, 0.01), 2)
-        risk_qty = int(risk_budget // stop_dist) if stop_dist > 0 else 0
-        cash_qty = int(float(capital) // ltp)
-        qty = min(max(risk_qty, 1), cash_qty)
-    if qty < 1:
-        return {"error": f"Capital ₹{capital:,.0f} cannot fund one share of {sym} at ₹{ltp:,.2f}"}
-    sl = round(max(ltp + stop_dist, 0.01), 2) if side == "SHORT" else round(max(ltp - stop_dist, 0.01), 2)
-    target = round(max(ltp - stop_dist * 2.0, 0.01), 2) if side == "SHORT" else round(ltp + stop_dist * 2.0, 2)
+        lots = int(s.get("qty") or 1)
+        if per_lot > 0:
+            lots = min(lots, int(float(capital) // per_lot))
+    if lots < 1:
+        return {"error": f"Capital ₹{float(capital):,.0f} cannot fund 1 lot of {sym_label} (₹{per_lot:,.2f}/lot)."}
+
+    risk_budget = round(abs(entry_px - sl) * lots * lot_sz + lots * cpl, 2)
     cap_tag = " · 100% Cap" if full_capital else ""
+    regime = str(s.get("regime") or ("BULLISH" if ot == "CE" else "BEARISH"))
 
     rec = {
-        "sym": sym,
+        "sym": sym_label,
+        "instrument": "option",
+        "underlying": und,
+        "opt_type": ot,
+        "strike": strike,
+        "lot_size": lot_sz,
+        "cost_per_lot": cpl,
         "side": side,
         "regime": regime,
-        "breadth": {"bullish": bull_count, "bearish": bear_count},
-        "entry": round(ltp, 2),
+        "spot": s.get("spot"),
+        "pcr": s.get("pcr"),
+        "quant_score": s.get("quant_score"),
+        "net_rr": s.get("net_rr"),
+        "entry": round(entry_px, 2),
         "sl": sl,
         "target": target,
-        "qty": qty,
+        "t1": s.get("t1"),
+        "t3": s.get("t3"),
+        "qty": lots,
         "full_capital": bool(full_capital),
-        "risk_budget": round(risk_budget, 2),
+        "risk_budget": risk_budget,
+        "universe_policy": "INDEX_ONLY",
         "skipped_by_learning": skipped,
-        "reason": f"Auto-Agent {regime} F&O #1{cap_tag} ({top.get('chg_pct', 0)}% chg, OB/FVG/Structure confluence)",
+        "reason": f"Index Auto-Agent {regime} #1{cap_tag} ({sym_label}, score {s.get('quant_score', '—')}, PCR {s.get('pcr', '—')})",
         "scanned_at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
     }
 
     if auto_execute:
-        res = place_order(sym, side, qty, entry=ltp, sl=sl, target=target, reason=rec["reason"])
+        res = place_order(
+            sym=sym_label,
+            side=side,
+            qty=lots,
+            entry=entry_px,
+            sl=sl,
+            target=target,
+            reason=rec["reason"],
+            instrument="option",
+            underlying=und,
+            opt_type=ot,
+            strike=strike,
+            lot_size=lot_sz,
+            cost_per_lot=cpl,
+            strategy_name="INDEX_AUTO_AGENT",
+        )
         with LOCK:
             state = _load()
             state["agent_log"].append({**rec, "executed": bool(res.get("ok"))})

@@ -1026,6 +1026,7 @@ class Handler(SimpleHTTPRequestHandler):
                         "horizon": "/api/horizon",
                         "symbols": "/api/symbols?fno=1",
                         "paper_portfolio": "/api/paper/portfolio",
+                        "paper_index_setups": "/api/paper/index-setups",
                         "paper_learning": "/api/paper/learning",
                         "paper_readiness": "/api/paper/readiness",
                     },
@@ -1174,6 +1175,12 @@ class Handler(SimpleHTTPRequestHandler):
             # Paper Trading & Autonomous Agent
             if u.path == "/api/paper/portfolio":
                 return self.send_json(P.get_portfolio())
+            if u.path == "/api/paper/index-setups":
+                cap_q = q.get("capital")
+                cap_v = float(cap_q) if cap_q else None
+                risk_v = float(q.get("risk", 1.0))
+                lim_v = int(q.get("limit", 12))
+                return self.send_json(P.get_index_setups(capital=cap_v, risk_pct=risk_v, limit=lim_v))
             if u.path == "/api/paper/learning":
                 return self.send_json(E4.paper_learning_status())
             if u.path == "/api/paper/readiness":
@@ -1460,7 +1467,7 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/contact":
                 send = (lambda s, m: AL.send(s, m)) if AL.configured() else None
                 return self.send_json(CONTACT.submit(body, ip=self.client_address[0], send=send))
-            if u.path in ("/api/paper/order", "/api/paper/close", "/api/paper/rebase", "/api/paper/reset", "/api/paper/daily-trade", "/api/agent/execute"):
+            if u.path in ("/api/paper/order", "/api/paper/strategy-order", "/api/paper/close", "/api/paper/close-group", "/api/paper/modify", "/api/paper/rebase", "/api/paper/reset", "/api/paper/daily-trade", "/api/agent/execute"):
                 if not _same_origin(self):
                     return self.send_json({"ok": False, "error": "Bad origin"}, 403)
                 if os.environ.get("BML_REQUIRE_PAPER_AUTH", "0") == "1":
@@ -1471,12 +1478,24 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.send_json(P.place_order(
                         body.get("sym", ""), body.get("side", "BUY"), body.get("qty", 1),
                         body.get("entry"), body.get("sl"), body.get("target"), body.get("reason", "Manual"),
-                        instrument=body.get("instrument", "equity"), underlying=body.get("underlying"),
+                        instrument=body.get("instrument", "option"), underlying=body.get("underlying"),
                         opt_type=body.get("opt_type"), strike=body.get("strike"),
                         lot_size=body.get("lot_size"), cost_per_lot=body.get("cost_per_lot", 0.0),
+                        strategy_group=body.get("strategy_group"), strategy_name=body.get("strategy_name"),
+                    ))
+                if u.path == "/api/paper/strategy-order":
+                    return self.send_json(P.place_strategy_order(
+                        body.get("underlying", ""),
+                        body.get("strategy_name", "INDEX_SPREAD"),
+                        body.get("legs", []),
+                        reason=body.get("reason"),
                     ))
                 if u.path == "/api/paper/close":
                     return self.send_json(P.close_position(body.get("id", ""), body.get("exit_price")))
+                if u.path == "/api/paper/close-group":
+                    return self.send_json(P.close_strategy_group(body.get("strategy_group", "")))
+                if u.path == "/api/paper/modify":
+                    return self.send_json(P.update_position_risk(body.get("id", ""), body.get("sl"), body.get("target")))
                 if u.path == "/api/paper/rebase":
                     return self.send_json(P.rebase_capital(body.get("capital", P.DEFAULT_CAPITAL)))
                 if u.path == "/api/paper/reset":

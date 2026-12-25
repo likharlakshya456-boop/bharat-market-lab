@@ -1,4 +1,4 @@
-"""Tests for Live Swing Lab seed fallback and Automatic Daily Paper Trading."""
+"""Tests for Live Swing Lab seed fallback and Advanced Index-Only Paper Trading."""
 
 import unittest
 from datetime import datetime
@@ -24,7 +24,7 @@ class TestCompulsoryDailyPaperTrade(unittest.TestCase):
         today = P.M.now_ist().date().isoformat()
         state = {
             "initial_capital": 1000000.0, "cash": 1000000.0,
-            "positions": [{"id": "a1", "sym": "RELIANCE", "opened_at": f"{today} 10:15:00"}],
+            "positions": [{"id": "a1", "sym": "NIFTY 25000 CE", "opened_at": f"{today} 10:15:00"}],
             "closed_trades": [], "agent_log": [],
         }
         dr = P.daily_trade_status(state)
@@ -37,7 +37,7 @@ class TestCompulsoryDailyPaperTrade(unittest.TestCase):
         today = P.M.now_ist().date().isoformat()
         state = {
             "initial_capital": 1000000.0, "cash": 1000000.0,
-            "positions": [{"id": "a1", "sym": "TCS", "opened_at": f"{today} 09:30:00"}],
+            "positions": [{"id": "a1", "sym": "BANKNIFTY 52000 PE", "opened_at": f"{today} 09:30:00"}],
             "closed_trades": [], "agent_log": [],
         }
         with patch.object(P, "_load", return_value=state):
@@ -48,7 +48,7 @@ class TestCompulsoryDailyPaperTrade(unittest.TestCase):
     def test_auto_exit_triggers_on_buy_target_hit(self):
         state = {
             "initial_capital": 1000000.0, "cash": 1000000.0,
-            "positions": [{"id": "t1", "sym": "INFY", "side": "BUY", "qty": 10,
+            "positions": [{"id": "t1", "sym": "NIFTY 25000 CE", "side": "BUY", "qty": 10,
                            "entry": 100.0, "sl": 98.0, "target": 104.0, "reason": "Auto-Agent"}],
             "closed_trades": [], "agent_log": [],
         }
@@ -64,7 +64,7 @@ class TestCompulsoryDailyPaperTrade(unittest.TestCase):
     def test_auto_exit_triggers_on_short_sl_hit(self):
         state = {
             "initial_capital": 1000000.0, "cash": 1000000.0,
-            "positions": [{"id": "s1", "sym": "SBIN", "side": "SHORT", "qty": 10,
+            "positions": [{"id": "s1", "sym": "BANKNIFTY 52000 PE", "side": "SHORT", "qty": 10,
                            "entry": 500.0, "sl": 505.0, "target": 490.0, "reason": "Auto-Agent"}],
             "closed_trades": [], "agent_log": [],
         }
@@ -79,7 +79,7 @@ class TestCompulsoryDailyPaperTrade(unittest.TestCase):
     def test_auto_exit_ignores_fallback_marks(self):
         state = {
             "initial_capital": 1000000.0, "cash": 1000000.0,
-            "positions": [{"id": "f1", "sym": "TCS", "side": "BUY", "qty": 5,
+            "positions": [{"id": "f1", "sym": "NIFTY 25000 CE", "side": "BUY", "qty": 5,
                            "entry": 100.0, "sl": 99.0, "target": 102.0, "reason": "Auto-Agent"}],
             "closed_trades": [], "agent_log": [],
         }
@@ -93,10 +93,10 @@ class TestCompulsoryDailyPaperTrade(unittest.TestCase):
     def test_auto_exit_intraday_eod_square_off(self):
         state = {
             "initial_capital": 1000000.0, "cash": 1000000.0,
-            "positions": [{"id": "e1", "sym": "HDFCBANK", "side": "BUY", "qty": 10,
+            "positions": [{"id": "e1", "sym": "NIFTY 25000 CE", "side": "BUY", "qty": 10,
                            "entry": 1000.0, "sl": 980.0, "target": 1040.0,
                            "opened_at": "2026-12-22 09:26:00",
-                           "reason": "Auto-Agent BULLISH #1"}],
+                           "reason": "Auto-Agent Index #1"}],
             "closed_trades": [], "agent_log": [],
         }
         now = datetime(2026, 12, 22, 15, 20)
@@ -121,42 +121,51 @@ class TestSwingLabLiveFallback(unittest.TestCase):
         trig.assert_called()
 
 
-class TestFnoOnlyAndFullCapital(unittest.TestCase):
-    def test_non_fno_stock_rejected_in_place_order(self):
+class TestIndexOnlyAndAdvancedPaper(unittest.TestCase):
+    def test_individual_stocks_rejected_in_place_order(self):
         state = {"initial_capital": 1000000.0, "cash": 1000000.0,
                  "positions": [], "closed_trades": [], "agent_log": []}
-        with patch.object(P, "_load", return_value=state), patch.object(P, "_save"):
-            res = P.place_order("RANDOMSMALLCAP", "BUY", 10, entry=100.0)
-        self.assertIn("error", res)
-        self.assertIn("F&O", res["error"])
+        for stock in ("RELIANCE", "TCS", "INFY", "RANDOMSMALLCAP"):
+            with patch.object(P, "_load", return_value=state), patch.object(P, "_save"):
+                res = P.place_order(stock, "BUY", 10, entry=100.0, instrument="equity")
+            self.assertIn("error", res, f"{stock} must be rejected")
+            self.assertIn("Index-Only", res["error"])
         self.assertEqual(state["positions"], [])
 
-    def test_fno_stock_can_deploy_full_100pct_capital(self):
+    def test_index_option_can_deploy_full_100pct_capital(self):
         state = {"initial_capital": 1000000.0, "cash": 1000000.0,
                  "positions": [], "closed_trades": [], "agent_log": []}
         with patch.object(P, "_load", return_value=state), patch.object(P, "_save"):
-            res = P.place_order("RELIANCE", "BUY", 1000, entry=1000.0)
+            # 100 lots * 100 lot_size? No, NIFTY lot_size=75 -> 133 lots * 100 * 75 = 997,500
+            res = P.place_order(
+                "NIFTY 25000 CE", "BUY", 133, entry=100.0,
+                instrument="option", underlying="NIFTY", strike=25000, opt_type="CE", lot_size=75,
+            )
             self.assertTrue(res.get("ok"))
-            self.assertEqual(P.deployed_capital(state), 1000000.0)
-            self.assertEqual(P.available_capital(state), 0.0)
+            self.assertEqual(P.deployed_capital(state), 997500.0)
+            self.assertEqual(P.available_capital(state), 2500.0)
             # Second order exceeds remaining available capital -> rejected
-            res2 = P.place_order("TCS", "BUY", 1, entry=100.0)
+            res2 = P.place_order(
+                "BANKNIFTY 52000 PE", "BUY", 1, entry=200.0,
+                instrument="option", underlying="BANKNIFTY", strike=52000, opt_type="PE", lot_size=35,
+            )
             self.assertIn("error", res2)
             self.assertIn("Not enough paper cash", res2["error"])
 
-    def test_agent_scan_filters_out_non_fno_and_uses_full_capital(self):
-        fake_snap = {"stocks": [], "indices": {}}
-        fake_bull = [
-            {"sym": "NONFNOSTOCK", "ltp": 500.0, "chg_pct": 8.0},
-            {"sym": "RELIANCE", "ltp": 2500.0, "chg_pct": 3.5},
-        ]
-        with patch.object(P.F, "snapshot", return_value=fake_snap), \
-             patch("engines.intelligence.extract_bull_bear",
-                   return_value=(fake_bull, [], {"bullish": 10, "bearish": 2})), \
+    def test_agent_scan_is_index_option_only(self):
+        fake_opt = {
+            "top": [{
+                "underlying": "NIFTY", "strike": 25850, "opt_type": "CE",
+                "side": "BUY", "qty": 1, "entry": 100.0, "sl": 75.0, "target": 150.0,
+                "lot_size": 75, "score": 88, "reason": "PCR bullish + OI support",
+            }]
+        }
+        with patch("engines.options_selector.scan_options", return_value=fake_opt), \
              patch("engines.learning.M.now_ist", return_value=datetime(2026, 12, 22, 11, 0)):
             rec = P.run_agent_scan(capital=1000000.0, auto_execute=False, full_capital=True)
-        self.assertEqual(rec["sym"], "RELIANCE")
-        self.assertEqual(rec["qty"], 400)  # 400 * 2500 = 10,00,000 (100% capital)
+        self.assertEqual(rec["instrument"], "option")
+        self.assertEqual(rec["underlying"], "NIFTY")
+        self.assertEqual(rec["qty"], 133)  # 10,00,000 / (100 * 75) = 133 lots
         self.assertTrue(rec["full_capital"])
 
     def test_ensure_daily_trade_scales_index_option_to_full_capital(self):
@@ -170,13 +179,111 @@ class TestFnoOnlyAndFullCapital(unittest.TestCase):
             }]
         }
         with patch.object(P, "_load", return_value=state), patch.object(P, "_save"), \
-             patch.object(P, "run_agent_scan", return_value={"error": "no fno stock"}), \
-             patch("engines.options_selector.scan_options", return_value=fake_opt):
+             patch("engines.options_selector.scan_options", return_value=fake_opt), \
+             patch("engines.learning.M.now_ist", return_value=datetime(2026, 12, 22, 11, 0)):
             res = P.ensure_daily_trade(force=True, full_capital=True)
         self.assertTrue(res.get("ok"))
         self.assertEqual(res["source"], "index_option_agent")
-        # 10,00,000 / (100 * 75) = 133 lots (₹9,97,500 deployed)
         self.assertEqual(res["order"]["position"]["qty"], 133)
+
+    def test_atomic_multi_leg_spread_and_close_group(self):
+        state = {"initial_capital": 500000.0, "cash": 500000.0,
+                 "positions": [], "closed_trades": [], "agent_log": []}
+        legs = [
+            {"underlying": "NIFTY", "strike": 25000, "opt_type": "CE", "side": "BUY", "qty": 1, "entry": 180.0, "lot_size": 75},
+            {"underlying": "NIFTY", "strike": 25200, "opt_type": "CE", "side": "SHORT", "qty": 1, "entry": 90.0, "lot_size": 75},
+        ]
+        with patch.object(P, "_load", return_value=state), patch.object(P, "_save"):
+            res = P.place_strategy_order("NIFTY", "BULL_CALL_SPREAD", legs, reason="Trend spread")
+        self.assertTrue(res.get("ok"))
+        self.assertEqual(len(res["positions"]), 2)
+        grp = res["strategy_group"]
+        self.assertTrue(grp)
+        self.assertEqual(len(state["positions"]), 2)
+
+        # Reject if underlying is a stock (atomic — zero legs added)
+        bad_legs = [
+            {"underlying": "RELIANCE", "strike": 2500, "opt_type": "CE", "side": "BUY", "qty": 1, "entry": 180.0},
+            {"underlying": "RELIANCE", "strike": 2600, "opt_type": "CE", "side": "SHORT", "qty": 1, "entry": 90.0},
+        ]
+        with patch.object(P, "_load", return_value=state), patch.object(P, "_save"):
+            bad = P.place_strategy_order("RELIANCE", "BAD_SPREAD", bad_legs)
+        self.assertIn("error", bad)
+        self.assertEqual(len(state["positions"]), 2)
+
+        # Close entire spread group at once
+        with patch.object(P, "_load", return_value=state), patch.object(P, "_save"), \
+             patch.object(P, "_live_price", side_effect=[210.0, 95.0]):
+            closed = P.close_strategy_group(grp)
+        self.assertTrue(closed.get("ok"))
+        self.assertEqual(len(closed["closed"]), 2)
+        self.assertEqual(len(state["positions"]), 0)
+        # Leg 1: (210-180)*75 = +2250; Leg 2: (90-95)*75 = -375 -> Net +1875
+        self.assertEqual(closed["total_realised_pnl"], 1875.0)
+
+    def test_update_position_risk_and_step_trailing_sl(self):
+        state = {
+            "initial_capital": 1000000.0, "cash": 1000000.0,
+            "positions": [{
+                "id": "tr2", "sym": "NIFTY 25000 CE", "instrument": "option",
+                "underlying": "NIFTY", "strike": 25000, "opt_type": "CE", "lot_size": 75,
+                "side": "BUY", "qty": 1, "entry": 100.0, "sl": 80.0, "initial_sl": 80.0,
+                "target": 160.0, "reason": "Manual",
+            }],
+            "closed_trades": [], "agent_log": [],
+        }
+        now = datetime(2026, 12, 22, 11, 30)
+        # At +1R (ltp=122 >= 120): SL moves to breakeven (100.0), trail_stage=1
+        with patch.object(P, "_load", return_value=state), patch.object(P, "_save"), \
+             patch.object(P, "_position_mark", return_value=(122.0, "option_chain", "live", 1)):
+            P.check_auto_exits(now_ist=now)
+        self.assertEqual(state["positions"][0]["sl"], 100.0)
+        self.assertEqual(state["positions"][0]["trail_stage"], 1)
+
+        # At +2R (ltp=142 >= 140): SL locks +1R profit (120.0), trail_stage=2
+        with patch.object(P, "_load", return_value=state), patch.object(P, "_save"), \
+             patch.object(P, "_position_mark", return_value=(142.0, "option_chain", "live", 1)):
+            P.check_auto_exits(now_ist=now)
+        self.assertEqual(state["positions"][0]["sl"], 120.0)
+        self.assertEqual(state["positions"][0]["trail_stage"], 2)
+
+        # Live manual modification via update_position_risk
+        with patch.object(P, "_load", return_value=state), patch.object(P, "_save"):
+            upd = P.update_position_risk("tr2", sl=125.0, target=180.0)
+        self.assertTrue(upd.get("ok"))
+        self.assertEqual(state["positions"][0]["sl"], 125.0)
+        self.assertEqual(state["positions"][0]["target"], 180.0)
+
+    def test_daily_loss_guardrail_blocks_auto_entry_and_analytics(self):
+        today = P.M.now_ist().date().isoformat()
+        state = {
+            "initial_capital": 1000000.0, "cash": 965000.0,
+            "positions": [],
+            "closed_trades": [
+                {"sym": "NIFTY 25000 CE", "underlying": "NIFTY", "opt_type": "CE", "instrument": "option",
+                 "closed_at": f"{today} 10:15:00", "realised_pnl": -35000.0},
+                {"sym": "BANKNIFTY 52000 PE", "underlying": "BANKNIFTY", "opt_type": "PE", "instrument": "option",
+                 "closed_at": "2026-12-21 14:10:00", "realised_pnl": 12000.0},
+            ],
+            "agent_log": [],
+        }
+        rg = P.daily_pnl_guardrail(state)
+        self.assertTrue(rg["tripped"])
+        self.assertEqual(rg["daily_pnl"], -35000.0)
+
+        ia = P.index_analytics(state["closed_trades"])
+        by_idx = {r["index"]: r for r in ia["by_index"]}
+        self.assertEqual(by_idx["NIFTY"]["pnl"], -35000.0)
+        self.assertEqual(by_idx["BANKNIFTY"]["wins"], 1)
+        self.assertEqual(ia["by_opt_type"]["CE"]["trades"], 1)
+        self.assertEqual(ia["by_opt_type"]["PE"]["wins"], 1)
+
+        with patch.object(P, "_load", return_value=state), \
+             patch.object(P, "daily_trade_status", return_value={"traded_today": False}), \
+             patch.object(P.M, "market_status", return_value="open"):
+            res = P.ensure_daily_trade(force=False)
+        self.assertFalse(res.get("ok"))
+        self.assertIn("Daily max-loss guardrail", res.get("error", ""))
 
 
 class TestSelfLearningMistakeAvoidance(unittest.TestCase):
@@ -195,9 +302,9 @@ class TestSelfLearningMistakeAvoidance(unittest.TestCase):
     def test_losing_trade_blocks_repeating_same_symbol_side(self):
         today = P.M.now_ist().date().isoformat()
         closed = {
-            "sym": "RELIANCE", "side": "BUY", "instrument": "equity",
+            "sym": "NIFTY 25000 CE", "side": "BUY", "instrument": "option",
             "opened_at": f"{today} 10:00:00", "closed_at": f"{today} 10:30:00",
-            "realised_pnl": -8000.0, "reason": "Auto-Agent BULLISH F&O #1 (2.0% chg)",
+            "realised_pnl": -8000.0, "reason": "Auto-Agent Index #1 (2.0% chg)",
             "close_reason": "Auto-Exit: Stop-Loss Hit",
         }
         lesson = self.E4.record_trade_lesson(closed)
@@ -205,49 +312,22 @@ class TestSelfLearningMistakeAvoidance(unittest.TestCase):
         self.assertIsNotNone(lesson["blocked_until"])
 
         ok, why = self.E4.evaluate_candidate(
-            {"sym": "RELIANCE", "side": "BUY", "instrument": "equity", "chg_pct": 1.5},
+            {"sym": "NIFTY 25000 CE", "side": "BUY", "instrument": "option", "chg_pct": 1.5},
             now_ist=datetime(2026, 12, 22, 11, 0),
         )
         self.assertFalse(ok)
-        self.assertIn("RELIANCE:BUY", why)
+        self.assertIn("NIFTY_CE:BUY", why)
 
-        # Different F&O stock is still allowed
         ok2, _ = self.E4.evaluate_candidate(
-            {"sym": "TCS", "side": "BUY", "instrument": "equity", "chg_pct": 1.5},
+            {"sym": "BANKNIFTY 52000 PE", "side": "BUY", "instrument": "option", "chg_pct": 1.5},
             now_ist=datetime(2026, 12, 22, 11, 0),
         )
         self.assertTrue(ok2)
 
-    def test_chased_move_loss_tightens_chase_cap_and_skips_extended_stock(self):
-        today = P.M.now_ist().date().isoformat()
-        closed = {
-            "sym": "SBIN", "side": "BUY", "instrument": "equity",
-            "opened_at": f"{today} 10:15:00", "closed_at": f"{today} 10:45:00",
-            "realised_pnl": -5000.0, "reason": "Auto-Agent BULLISH F&O #1 (4.8% chg)",
-            "close_reason": "Auto-Exit: Stop-Loss Hit",
-        }
-        lesson = self.E4.record_trade_lesson(closed)
-        self.assertEqual(lesson["mistake"], "CHASED_EXTENDED_MOVE")
-        self.assertEqual(self.E4.get_adaptive_params()["max_chase_pct"], 3.0)
-
-        fake_snap = {"stocks": [], "indices": {}}
-        fake_bull = [
-            {"sym": "TATAMOTORS", "ltp": 900.0, "chg_pct": 4.2},  # exceeds 3.0% learned cap -> skipped
-            {"sym": "INFY", "ltp": 1600.0, "chg_pct": 1.8},       # clean -> selected
-        ]
-        with patch.object(P.F, "snapshot", return_value=fake_snap), \
-             patch("engines.intelligence.extract_bull_bear",
-                   return_value=(fake_bull, [], {"bullish": 10, "bearish": 2})), \
-             patch.object(self.E4.M, "now_ist", return_value=datetime(2026, 12, 22, 11, 0)):
-            rec = P.run_agent_scan(capital=1000000.0, auto_execute=False, full_capital=True)
-        self.assertEqual(rec["sym"], "INFY")
-        self.assertEqual(len(rec["skipped_by_learning"]), 1)
-        self.assertEqual(rec["skipped_by_learning"][0]["sym"], "TATAMOTORS")
-
     def test_trailing_sl_moves_to_breakeven_at_plus_1r(self):
         state = {
             "initial_capital": 1000000.0, "cash": 1000000.0,
-            "positions": [{"id": "tr1", "sym": "HDFCBANK", "side": "BUY", "qty": 10,
+            "positions": [{"id": "tr1", "sym": "NIFTY 25000 CE", "side": "BUY", "qty": 10,
                            "entry": 1000.0, "sl": 990.0, "target": 1020.0, "reason": "Auto-Agent"}],
             "closed_trades": [], "agent_log": [],
         }
@@ -269,17 +349,16 @@ class TestSelfLearningMistakeAvoidance(unittest.TestCase):
         self.assertEqual(rev["wins"], 1)
         self.assertEqual(rev["net_pnl"], 12000.0)
 
-
     def test_mistake_pnl_tracks_rupee_cost_per_pattern(self):
         today = P.M.now_ist().date().isoformat()
         self.E4.record_trade_lesson({
-            "sym": "SBIN", "side": "BUY", "instrument": "equity",
+            "sym": "NIFTY 25000 CE", "side": "BUY", "instrument": "option",
             "opened_at": f"{today} 10:15:00", "closed_at": f"{today} 10:45:00",
             "realised_pnl": -5000.0, "reason": "Auto-Agent (4.8% chg)",
             "close_reason": "Auto-Exit: Stop-Loss Hit",
         })
         self.E4.record_trade_lesson({
-            "sym": "ICICIBANK", "side": "BUY", "instrument": "equity",
+            "sym": "BANKNIFTY 52000 CE", "side": "BUY", "instrument": "option",
             "opened_at": f"{today} 10:20:00", "closed_at": f"{today} 10:50:00",
             "realised_pnl": -3200.5, "reason": "Auto-Agent (4.1% chg)",
             "close_reason": "Auto-Exit: Stop-Loss Hit",
@@ -291,16 +370,15 @@ class TestSelfLearningMistakeAvoidance(unittest.TestCase):
 
 class TestPreMarketReadinessAndAlerts(unittest.TestCase):
     def test_pre_market_check_reports_all_subchecks(self):
-        fake_fno = {f"SYM{i}" for i in range(60)}
         fake_oc = {"chain": [{"strike": 25000}]}
-        with patch.object(P.F, "fno_symbols", return_value=fake_fno), \
-             patch.object(P.F, "quote", return_value={"ltp": 25000.0, "status": "live"}), \
+        with patch.object(P.F, "quote", return_value={"ltp": 25000.0, "status": "live"}), \
              patch.object(P.OC, "fetch", return_value=fake_oc), \
              patch.object(P, "_learning_status", return_value={"enabled": True, "total_reviewed": 3, "blocked_rules": ["r1"]}):
             res = P.pre_market_check()
         self.assertTrue(res["ok"])
         self.assertEqual(res["status"], "ready")
-        self.assertEqual(res["checks"]["fno_universe"]["count"], 60)
+        self.assertEqual(res["universe_policy"], "INDEX_ONLY")
+        self.assertEqual(res["checks"]["index_universe"]["count"], 6)
         self.assertEqual(res["checks"]["self_learning"]["active_guardrails"], 1)
 
     def test_notify_event_is_safe_noop_on_error(self):

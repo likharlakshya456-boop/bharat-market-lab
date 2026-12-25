@@ -5,7 +5,7 @@
  *    reference/personal pages (journal, watchlists, glossary, tools).
  *  - Static CSS/JS/SVG/icons use stale-while-revalidate.
  */
-const CACHE_NAME = "bml-static-v2026-12-23a";
+const CACHE_NAME = "bml-static-v2026-12-24a";
 const OFFLINE_ASSETS = [
   "/palette.css?v=1",
   "/site.css?v=1",

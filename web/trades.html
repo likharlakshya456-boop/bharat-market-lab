@@ -45,22 +45,39 @@
 .ledger-note{font-size:12px;color:var(--soft);margin:6px 0 0;line-height:1.55}
 .opt-chip{display:inline-block;font:700 10px var(--mono);padding:2px 6px;border-radius:4px;background:var(--forest-100);color:var(--forest-ink)}
 .eq-chip{display:inline-block;font:700 10px var(--mono);padding:2px 6px;border-radius:4px;background:var(--amber-100);color:var(--amber-ink)}
+.trail-chip{display:inline-block;font:700 10px var(--mono);padding:2px 6px;border-radius:4px;margin-left:5px;background:rgba(181,138,74,.18);color:#6B4E16;border:1px solid rgba(181,138,74,.45)}
+.grp-chip{display:inline-block;font:700 10px var(--mono);padding:2px 6px;border-radius:4px;margin-left:5px;background:var(--panel-2);color:var(--muted);border:1px solid var(--line)}
 .hit-chip{display:inline-block;font:700 10px var(--mono);padding:2px 6px;border-radius:4px;margin-left:5px}
 .hit-chip.tp{background:var(--forest-100);color:var(--forest-ink)}
 .hit-chip.sl{background:#FDECEC;color:var(--red-text)}
 
-.pt-desk{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0}
-.pt-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line2)}
+.pt-desk{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0;box-shadow:var(--shadow-sm)}
+.pt-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line2)}
 .pt-tabs{display:inline-flex;gap:6px;background:var(--panel-2);padding:3px;border-radius:7px;border:1px solid var(--line)}
 .pt-tab{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:700;padding:6px 12px;border-radius:5px;cursor:pointer}
 .pt-tab.active{background:var(--forest);color:#FFFEFA}
 .pt-live-ctrls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .pt-live-ctrls label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+
+.idx-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;padding:10px 12px;margin-bottom:14px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px}
+.idx-strip .ic{display:flex;flex-direction:column;gap:2px}
+.idx-strip .ik{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.idx-strip .iv{font:700 13px var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.idx-strip .iv.up{color:var(--green)}.idx-strip .iv.dn{color:var(--red-text)}
+
 .pt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;align-items:end}
 .pt-field{display:flex;flex-direction:column;gap:4px}
 .pt-field label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
 .pt-field input,.pt-field select{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:13px;font-family:inherit}
 .pt-field input:focus,.pt-field select:focus{outline:2px solid var(--forest);outline-offset:1px}
+
+.pt-pills-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;background:var(--bg);border:1px dashed var(--line);border-radius:7px;font-size:11px;color:var(--soft)}
+.pt-pills-grp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px}
+.pt-pills-lbl{font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-right:2px;color:var(--soft)}
+.pt-pill{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:5px;padding:4px 8px;font:700 11px var(--mono);cursor:pointer}
+.pt-pill:hover{border-color:var(--forest);color:var(--forest)}
+.pt-pill.active{background:var(--forest);border-color:var(--forest);color:#FFFEFA}
+
 .pt-quote-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;padding:9px 12px;background:var(--panel-2);border:1px solid var(--line2);border-radius:7px;font-size:12px;color:var(--muted)}
 .pt-quote-bar strong{color:var(--ink);font-family:var(--mono)}
 .pt-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
@@ -68,6 +85,7 @@
 .pt-btn:hover{border-color:var(--forest)}
 .pt-btn.primary{background:var(--forest);border-color:var(--forest);color:#FFFEFA;padding:9px 18px;font-size:13px}
 .pt-btn.short{background:#991B1B;border-color:#991B1B;color:#FFFEFA;padding:9px 18px;font-size:13px}
+.pt-btn.sm{padding:4px 9px;font-size:11px}
 .pt-btn.close-btn{padding:4px 9px;font-size:11px;border-color:var(--line);background:var(--bg);color:var(--ink)}
 .pt-btn.close-btn:hover{background:#991B1B;border-color:#991B1B;color:#FFFEFA}
 .pt-btn:disabled{opacity:.55;cursor:not-allowed}
@@ -78,11 +96,20 @@
 .pt-bar input{width:130px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:12px}
 .chip.online{background:var(--forest-100);color:var(--forest-ink);border:1px solid var(--forest)}
 .chip.offline{background:#FDECEC;color:var(--red-text);border:1px solid var(--red-text)}
+.chip.warn{background:var(--amber-100);color:var(--amber-ink);border:1px solid #B45309}
 .daily-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:9px;margin:14px 0 4px;border:1px solid var(--line);background:var(--panel)}
 .daily-banner.done{border-left:5px solid var(--green);background:rgba(11,138,75,.07)}
 .daily-banner.pending{border-left:5px solid #B45309;background:rgba(217,119,6,.08)}
 .daily-banner .d-title{font-size:13px;font-weight:800;color:var(--ink)}
 .daily-banner .d-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.sp-legs-box{margin-top:10px;border:1px solid var(--line);border-radius:7px;overflow-x:auto;background:var(--bg)}
+.sp-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+.sp-metrics .sm-c{background:var(--panel-2);border:1px solid var(--line2);border-radius:6px;padding:8px 10px}
+.sp-metrics .sm-k{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
+.sp-metrics .sm-v{font:700 13px var(--mono);color:var(--ink);margin-top:2px}
+.analytics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:10px 0 22px}
+.analytics-grid .ledger-wrap{margin:0}
+.mod-panel{margin:10px 0 18px;padding:12px 14px;border:1px solid var(--forest);border-radius:8px;background:var(--panel);display:flex;flex-wrap:wrap;align-items:end;gap:10px}
 .is-hidden{display:none!important}
 </style>
 </head>
@@ -92,12 +119,13 @@
 <main class="tool-wrap" id="main-content">
   <header class="tool-head">
     <div>
-      <p class="tool-kicker">Online paper trading · Index &amp; NSE F&amp;O stocks only · 100% capital allowed</p>
-      <h1>Paper trade <em>online.</em></h1>
-      <p class="tool-lede">Place simulated Index Options (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX) and NSE F&amp;O stock orders against live market quotes with up to 100% capital deployment and real-time 5s MTM P&amp;L. Paper only — zero real orders, zero broker execution, not investment advice.</p>
+      <p class="tool-kicker">Index-only paper trading desk · NIFTY · BANKNIFTY · FINNIFTY · MIDCPNIFTY · SENSEX · BANKEX</p>
+      <h1>Index paper trading <em>desk.</em></h1>
+      <p class="tool-lede">Strictly index-only simulated derivatives desk (no individual stocks). Trade single-leg Index Options and atomic multi-leg spreads against live option chains with risk-% auto-lot sizing, 2-stage step-trailing stops, and a 3% daily loss circuit breaker. Paper only — zero real orders, zero broker execution, not investment advice.</p>
     </div>
     <div class="tool-actions">
-      <span class="chip paper">PAPER ONLY</span>
+      <span class="chip paper">INDEX ONLY · PAPER</span>
+      <span class="chip" id="ld-guard-badge" title="Daily 3% max-loss guardrail">Daily Guard: …</span>
       <span class="chip" id="ld-ready-badge" title="Pre-market readiness check">Readiness: …</span>
       <span class="chip" id="ld-conn-badge">Connecting…</span>
     </div>
@@ -116,24 +144,24 @@
 
   <p class="ledger-note" id="ld-source" style="margin-top:10px"></p>
 
-  <!-- Daily Paper Practice Status Banner -->
-  <section class="daily-banner pending" id="pt-daily-banner" aria-label="Daily paper practice status">
+  <!-- Daily Index Paper Practice Status Banner -->
+  <section class="daily-banner pending" id="pt-daily-banner" aria-label="Daily index paper practice status">
     <div>
-      <div class="d-title" id="pt-daily-title">Daily Paper Practice · Checking today's simulated book…</div>
-      <div class="d-sub" id="pt-daily-sub">Simulated NSE Indices &amp; F&amp;O stocks only · Paper only, no broker orders. Focus on risk per trade, stop-loss discipline, written thesis, and post-trade lessons. Optional paper auto-setup runs after 09:25 IST, checks SL &amp; Target every 30s, and squares off intraday auto-trades at 15:18 IST.</div>
+      <div class="d-title" id="pt-daily-title">Daily Index Paper Practice · Checking today's simulated book…</div>
+      <div class="d-sub" id="pt-daily-sub">Strictly Index Options only (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX) — individual stocks are blocked. 2-stage step-trailing SL (+1R breakeven, +2R lock +1R), 3% daily max-loss guardrail, and 15:18 IST intraday auto square-off.</div>
     </div>
     <div class="pt-bar-grp">
       <span class="chip" id="pt-daily-streak">Practice days: —</span>
-      <button type="button" class="pt-btn primary" id="pt-daily-btn">Run Paper Setup Now</button>
+      <button type="button" class="pt-btn primary" id="pt-daily-btn">Run Index Setup Now</button>
     </div>
   </section>
 
-  <!-- Live Online Order Ticket -->
-  <section class="pt-desk" aria-label="Paper order ticket">
+  <!-- Live Index Options & Multi-Leg Spread Order Ticket -->
+  <section class="pt-desk" aria-label="Index paper order ticket">
     <div class="pt-head">
-      <div class="pt-tabs" role="tablist" aria-label="Instrument type">
-        <button type="button" class="pt-tab active" id="pt-tab-eq" data-mode="equity" role="tab" aria-selected="true">NSE F&amp;O Stocks</button>
-        <button type="button" class="pt-tab" id="pt-tab-opt" data-mode="option" role="tab" aria-selected="false">Index Options (CE / PE)</button>
+      <div class="pt-tabs" role="tablist" aria-label="Index strategy mode">
+        <button type="button" class="pt-tab active" id="pt-tab-opt" data-mode="option" role="tab" aria-selected="true">Single-Leg Index Option</button>
+        <button type="button" class="pt-tab" id="pt-tab-spread" data-mode="spread" role="tab" aria-selected="false">Multi-Leg Index Spreads</button>
       </div>
       <div class="pt-live-ctrls">
         <label><input type="checkbox" id="pt-autorefresh" checked> Live 5s MTM refresh</label>
@@ -141,93 +169,153 @@
       </div>
     </div>
 
+    <!-- Live Index Context Strip -->
+    <div class="idx-strip" id="pt-idx-strip" aria-label="Selected index live context">
+      <div class="ic"><span class="ik">Index Spot</span><span class="iv" id="ctx-spot">—</span></div>
+      <div class="ic"><span class="ik">Day Move</span><span class="iv" id="ctx-chg">—</span></div>
+      <div class="ic"><span class="ik">PCR (OI)</span><span class="iv" id="ctx-pcr">—</span></div>
+      <div class="ic"><span class="ik">Max Pain</span><span class="iv" id="ctx-mp">—</span></div>
+      <div class="ic"><span class="ik">Support (PE)</span><span class="iv" id="ctx-sup">—</span></div>
+      <div class="ic"><span class="ik">Resistance (CE)</span><span class="iv" id="ctx-res">—</span></div>
+      <div class="ic"><span class="ik">ATM / Lot</span><span class="iv" id="ctx-atm">—</span></div>
+      <div class="ic"><span class="ik">Expiry</span><span class="iv" id="ctx-exp">—</span></div>
+    </div>
+
     <form id="pt-order-form" autocomplete="off">
-      <!-- Equity Row -->
-      <div class="pt-grid" id="pt-eq-fields">
-        <div class="pt-field">
-          <label for="pt-sym">NSE F&amp;O Symbol</label>
-          <input id="pt-sym" list="pt-sym-list" value="RELIANCE" placeholder="RELIANCE, TCS, HDFCBANK…" required>
-          <datalist id="pt-sym-list"></datalist>
+      <!-- Single-Leg Index Option Panel -->
+      <div id="pt-opt-panel">
+        <div class="pt-grid" id="pt-opt-fields">
+          <div class="pt-field">
+            <label for="pt-und">Index</label>
+            <select id="pt-und">
+              <option value="NIFTY">NIFTY (Lot 75)</option>
+              <option value="BANKNIFTY">BANKNIFTY (Lot 35)</option>
+              <option value="FINNIFTY">FINNIFTY (Lot 65)</option>
+              <option value="MIDCPNIFTY">MIDCPNIFTY (Lot 120)</option>
+              <option value="SENSEX">SENSEX (Lot 20)</option>
+              <option value="BANKEX">BANKEX (Lot 30)</option>
+            </select>
+          </div>
+          <div class="pt-field">
+            <label for="pt-opt-type">Option Type</label>
+            <select id="pt-opt-type">
+              <option value="CE">CALL (CE)</option>
+              <option value="PE">PUT (PE)</option>
+            </select>
+          </div>
+          <div class="pt-field">
+            <label for="pt-strike">Strike (Live Chain)</label>
+            <select id="pt-strike">
+              <option value="">Loading strikes…</option>
+            </select>
+          </div>
+          <div class="pt-field">
+            <label for="pt-opt-side">Side</label>
+            <select id="pt-opt-side">
+              <option value="BUY">BUY (Long)</option>
+              <option value="SHORT">SHORT (Write)</option>
+            </select>
+          </div>
+          <div class="pt-field">
+            <label for="pt-opt-lots">Lots</label>
+            <input id="pt-opt-lots" type="number" min="1" step="1" value="1" required>
+          </div>
+          <div class="pt-field">
+            <label for="pt-opt-entry">Premium ₹ (blank = Live)</label>
+            <input id="pt-opt-entry" type="number" min="0" step="0.05" placeholder="Live Chain LTP">
+          </div>
+          <div class="pt-field">
+            <label for="pt-opt-sl">Stop-Loss ₹</label>
+            <input id="pt-opt-sl" type="number" min="0" step="0.05" placeholder="Optional">
+          </div>
+          <div class="pt-field">
+            <label for="pt-opt-target">Target ₹</label>
+            <input id="pt-opt-target" type="number" min="0" step="0.05" placeholder="Optional">
+          </div>
         </div>
-        <div class="pt-field">
-          <label for="pt-eq-side">Side</label>
-          <select id="pt-eq-side">
-            <option value="BUY">BUY (Long)</option>
-            <option value="SHORT">SHORT (Intraday)</option>
-          </select>
-        </div>
-        <div class="pt-field">
-          <label for="pt-eq-qty">Quantity (Shares)</label>
-          <input id="pt-eq-qty" type="number" min="1" step="1" value="10" required>
-        </div>
-        <div class="pt-field">
-          <label for="pt-eq-entry">Entry ₹ (blank = Live)</label>
-          <input id="pt-eq-entry" type="number" min="0" step="0.05" placeholder="Live LTP">
-        </div>
-        <div class="pt-field">
-          <label for="pt-eq-sl">Stop-Loss ₹</label>
-          <input id="pt-eq-sl" type="number" min="0" step="0.05" placeholder="Optional">
-        </div>
-        <div class="pt-field">
-          <label for="pt-eq-target">Target ₹</label>
-          <input id="pt-eq-target" type="number" min="0" step="0.05" placeholder="Optional">
+
+        <!-- Quick Strike, SL/Target & Risk Sizer Pills -->
+        <div class="pt-pills-row">
+          <div class="pt-pills-grp" id="pt-strike-pills">
+            <span class="pt-pills-lbl">Strike:</span>
+            <button type="button" class="pt-pill" data-offset="-2">ITM -2</button>
+            <button type="button" class="pt-pill" data-offset="-1">ITM -1</button>
+            <button type="button" class="pt-pill active" data-offset="0">ATM</button>
+            <button type="button" class="pt-pill" data-offset="1">OTM +1</button>
+            <button type="button" class="pt-pill" data-offset="2">OTM +2</button>
+          </div>
+          <div class="pt-pills-grp" id="pt-sl-pills">
+            <span class="pt-pills-lbl">SL/Tgt:</span>
+            <button type="button" class="pt-pill" data-sl="20" data-tgt="40">-20% / +40%</button>
+            <button type="button" class="pt-pill" data-sl="25" data-tgt="50">-25% / +50%</button>
+            <button type="button" class="pt-pill" data-sl="30" data-tgt="75">-30% / +75%</button>
+          </div>
+          <div class="pt-pills-grp" id="pt-risk-pills">
+            <span class="pt-pills-lbl">Auto-Size:</span>
+            <button type="button" class="pt-pill" data-risk="0.5">0.5% Risk</button>
+            <button type="button" class="pt-pill" data-risk="1">1% Risk</button>
+            <button type="button" class="pt-pill" data-risk="2">2% Risk</button>
+            <button type="button" class="pt-pill" id="pt-max-cap">Max Capital</button>
+          </div>
         </div>
       </div>
 
-      <!-- Index Option Row -->
-      <div class="pt-grid is-hidden" id="pt-opt-fields">
-        <div class="pt-field">
-          <label for="pt-und">Index</label>
-          <select id="pt-und">
-            <option value="NIFTY">NIFTY</option>
-            <option value="BANKNIFTY">BANKNIFTY</option>
-            <option value="FINNIFTY">FINNIFTY</option>
-            <option value="MIDCPNIFTY">MIDCPNIFTY</option>
-            <option value="SENSEX">SENSEX</option>
-          </select>
+      <!-- Multi-Leg Index Spread Panel -->
+      <div id="pt-spread-panel" class="is-hidden">
+        <div class="pt-grid">
+          <div class="pt-field">
+            <label for="sp-und">Index</label>
+            <select id="sp-und">
+              <option value="NIFTY">NIFTY (Lot 75)</option>
+              <option value="BANKNIFTY">BANKNIFTY (Lot 35)</option>
+              <option value="FINNIFTY">FINNIFTY (Lot 65)</option>
+              <option value="MIDCPNIFTY">MIDCPNIFTY (Lot 120)</option>
+              <option value="SENSEX">SENSEX (Lot 20)</option>
+              <option value="BANKEX">BANKEX (Lot 30)</option>
+            </select>
+          </div>
+          <div class="pt-field">
+            <label for="sp-template">Spread Strategy</label>
+            <select id="sp-template">
+              <option value="BULL_CALL_SPREAD">Bull Call Spread (Debit)</option>
+              <option value="BEAR_PUT_SPREAD">Bear Put Spread (Debit)</option>
+              <option value="LONG_STRADDLE">Long Straddle (ATM Vol Buy)</option>
+              <option value="SHORT_STRADDLE">Short Straddle (ATM Theta)</option>
+              <option value="IRON_CONDOR">Iron Condor (4-Leg Range)</option>
+            </select>
+          </div>
+          <div class="pt-field">
+            <label for="sp-width">Wing Width (Steps)</label>
+            <select id="sp-width">
+              <option value="1">1 Strike Step</option>
+              <option value="2" selected>2 Strike Steps</option>
+              <option value="3">3 Strike Steps</option>
+              <option value="4">4 Strike Steps</option>
+            </select>
+          </div>
+          <div class="pt-field">
+            <label for="sp-lots">Lots per Leg</label>
+            <input id="sp-lots" type="number" min="1" step="1" value="1">
+          </div>
         </div>
-        <div class="pt-field">
-          <label for="pt-opt-type">Option Type</label>
-          <select id="pt-opt-type">
-            <option value="CE">CALL (CE)</option>
-            <option value="PE">PUT (PE)</option>
-          </select>
+        <div class="sp-legs-box">
+          <table class="ledger-tbl">
+            <thead><tr><th>Leg</th><th>Contract</th><th>Side</th><th>Lots</th><th>Live LTP</th><th>Leg Notional</th></tr></thead>
+            <tbody id="sp-legs-body"><tr><td colspan="6" style="color:var(--soft)">Loading live option chain…</td></tr></tbody>
+          </table>
         </div>
-        <div class="pt-field">
-          <label for="pt-strike">Strike (Live Chain)</label>
-          <select id="pt-strike">
-            <option value="">Loading strikes…</option>
-          </select>
-        </div>
-        <div class="pt-field">
-          <label for="pt-opt-side">Side</label>
-          <select id="pt-opt-side">
-            <option value="BUY">BUY (Long)</option>
-            <option value="SHORT">SHORT (Write)</option>
-          </select>
-        </div>
-        <div class="pt-field">
-          <label for="pt-opt-lots">Lots</label>
-          <input id="pt-opt-lots" type="number" min="1" step="1" value="1">
-        </div>
-        <div class="pt-field">
-          <label for="pt-opt-entry">Premium ₹ (blank = Live)</label>
-          <input id="pt-opt-entry" type="number" min="0" step="0.05" placeholder="Live Chain LTP">
-        </div>
-        <div class="pt-field">
-          <label for="pt-opt-sl">Stop-Loss ₹</label>
-          <input id="pt-opt-sl" type="number" min="0" step="0.05" placeholder="Optional">
-        </div>
-        <div class="pt-field">
-          <label for="pt-opt-target">Target ₹</label>
-          <input id="pt-opt-target" type="number" min="0" step="0.05" placeholder="Optional">
+        <div class="sp-metrics">
+          <div class="sm-c"><div class="sm-k">Net Debit / Credit</div><div class="sm-v" id="sp-net">—</div></div>
+          <div class="sm-c"><div class="sm-k">Max Profit (Est.)</div><div class="sm-v" id="sp-maxp">—</div></div>
+          <div class="sm-c"><div class="sm-k">Max Loss (Est.)</div><div class="sm-v" id="sp-maxl">—</div></div>
+          <div class="sm-c"><div class="sm-k">Breakeven(s)</div><div class="sm-v" id="sp-be">—</div></div>
         </div>
       </div>
 
       <div class="pt-grid" style="margin-top:10px">
         <div class="pt-field" style="grid-column:1 / -1">
           <label for="pt-reason">Trade Thesis / Note</label>
-          <input id="pt-reason" type="text" maxlength="120" placeholder="e.g. VWAP reclaim, breakout retest, hedging">
+          <input id="pt-reason" type="text" maxlength="120" placeholder="e.g. NIFTY VWAP reclaim above max pain, PCR bullish divergence, Iron Condor range play">
         </div>
       </div>
 
@@ -235,16 +323,30 @@
         <div id="pt-live-quote">Live quote: <strong>—</strong></div>
         <div id="pt-preview">Notional: <strong>—</strong> · Risk: <strong>—</strong> · R:R: <strong>—</strong></div>
         <div class="pt-bar-grp">
-          <button type="button" class="pt-btn" id="pt-max-cap">Use 100% Capital (Max Qty)</button>
-          <button type="button" class="pt-btn" id="pt-fetch-quote">Fetch Live LTP</button>
+          <button type="button" class="pt-btn" id="pt-fetch-quote">Fetch Live Chain</button>
         </div>
       </div>
 
       <div class="pt-actions">
         <div class="pt-msg" id="pt-msg" role="status" aria-live="polite"></div>
-        <button type="submit" class="pt-btn primary" id="pt-submit">Place Paper BUY Order</button>
+        <button type="submit" class="pt-btn primary" id="pt-submit">Place Index Paper BUY</button>
       </div>
     </form>
+  </section>
+
+  <!-- Live Index Setup Scanner -->
+  <p class="tool-kicker" style="margin-top:8px">Live Index Option Setup Scanner <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--soft)">(live option-chain momentum &amp; OI setups · 1-click load or paper fill)</span></p>
+  <section class="pt-desk" aria-label="Live index setup scanner" style="margin-top:8px;padding:12px 14px">
+    <div class="pt-bar-grp" style="justify-content:space-between;margin-bottom:8px">
+      <div class="ledger-note" id="sc-summary" style="margin:0">Scanning live NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY &amp; SENSEX option chains…</div>
+      <button type="button" class="pt-btn sm" id="sc-refresh">Rescan Indices</button>
+    </div>
+    <div class="ledger-wrap" style="margin:0">
+      <table class="ledger-tbl">
+        <thead><tr><th>Index</th><th>Contract</th><th>Side</th><th>Entry LTP</th><th>SL</th><th>Target</th><th>R:R</th><th>Score</th><th>Setup Rationale</th><th>Action</th></tr></thead>
+        <tbody id="sc-body"><tr><td colspan="10" style="color:var(--soft)">Loading live index setups…</td></tr></tbody>
+      </table>
+    </div>
   </section>
 
   <!-- Portfolio Controls -->
@@ -290,20 +392,54 @@
     <p class="ledger-note" style="margin-top:6px">Line = cumulative equity after each closed trade. Dashed line = starting capital. No projection.</p>
   </div>
 
-  <p class="tool-kicker" style="margin-top:8px">Open positions</p>
+  <!-- Inline Modify SL / Target Panel (shown on clicking Modify) -->
+  <div class="mod-panel is-hidden" id="mod-panel" aria-label="Modify position stop-loss and target">
+    <div class="pt-field" style="min-width:180px">
+      <label>Position</label>
+      <div id="mod-title" style="font:700 13px var(--mono);color:var(--ink);padding:7px 0">—</div>
+    </div>
+    <div class="pt-field" style="width:130px">
+      <label for="mod-sl">New Stop-Loss ₹</label>
+      <input id="mod-sl" type="number" min="0" step="0.05" placeholder="Blank = clear">
+    </div>
+    <div class="pt-field" style="width:130px">
+      <label for="mod-tgt">New Target ₹</label>
+      <input id="mod-tgt" type="number" min="0" step="0.05" placeholder="Blank = clear">
+    </div>
+    <button type="button" class="pt-btn primary" id="mod-save">Save SL / Target</button>
+    <button type="button" class="pt-btn" id="mod-cancel">Cancel</button>
+  </div>
+
+  <p class="tool-kicker" style="margin-top:8px">Open index positions</p>
   <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view all position columns</span><span>→</span></div>
   <div class="ledger-wrap">
     <table class="ledger-tbl">
-      <thead><tr><th>Underlying</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Stop</th><th>Target</th><th>LTP</th><th>Unrealised</th><th>Reason</th><th>Action</th></tr></thead>
+      <thead><tr><th>Index</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Stop</th><th>Target</th><th>LTP</th><th>Unrealised</th><th>Reason / Spread</th><th>Action</th></tr></thead>
       <tbody id="ld-open-body"><tr><td colspan="12" style="color:var(--soft)">Loading open positions…</td></tr></tbody>
     </table>
+  </div>
+
+  <p class="tool-kicker">Index &amp; CE / PE Performance Breakdown</p>
+  <div class="analytics-grid">
+    <div class="ledger-wrap">
+      <table class="ledger-tbl">
+        <thead><tr><th>Index</th><th>Trades</th><th>Wins</th><th>Win Rate</th><th>Net P&amp;L</th></tr></thead>
+        <tbody id="ld-idx-body"><tr><td colspan="5" style="color:var(--soft)">No closed index trades yet.</td></tr></tbody>
+      </table>
+    </div>
+    <div class="ledger-wrap">
+      <table class="ledger-tbl">
+        <thead><tr><th>Option Type / Bucket</th><th>Trades</th><th>Wins</th><th>Win Rate</th><th>Net P&amp;L</th></tr></thead>
+        <tbody id="ld-type-body"><tr><td colspan="5" style="color:var(--soft)">No closed option trades yet.</td></tr></tbody>
+      </table>
+    </div>
   </div>
 
   <p class="tool-kicker">Closed trades (most recent 50)</p>
   <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view all closed-trade columns</span><span>→</span></div>
   <div class="ledger-wrap">
     <table class="ledger-tbl">
-      <thead><tr><th>Opened</th><th>Underlying</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Exit</th><th>Realised</th><th>Closed</th><th>Reason</th><th>Review</th></tr></thead>
+      <thead><tr><th>Opened</th><th>Index</th><th>Type</th><th>Strike</th><th>Side</th><th>Lots/Qty</th><th>Entry</th><th>Exit</th><th>Realised</th><th>Closed</th><th>Reason</th><th>Review</th></tr></thead>
       <tbody id="ld-closed-body"><tr><td colspan="12" style="color:var(--soft)">Loading closed trades…</td></tr></tbody>
     </table>
   </div>
@@ -334,11 +470,11 @@
     </table>
   </div>
 
-  <p class="ledger-note">Orders execute against the online paper engine at <code>/api/paper/portfolio</code> and <code>/api/paper/order</code>. If the live backend is unreachable the page falls back to the deploy-time snapshot and disables order entry rather than guessing prices. Check <a href="/health.html">source health</a> for feed freshness. Past paper results do not predict future outcomes. Educational software, not investment advice.</p>
+  <p class="ledger-note">Orders execute against the online Index-Only paper engine at <code>/api/paper/portfolio</code>, <code>/api/paper/order</code>, and <code>/api/paper/strategy-order</code>. Individual stocks are rejected by policy. If the live backend is unreachable the page falls back to the deploy-time snapshot and disables order entry rather than guessing prices. Check <a href="/health.html">source health</a> for feed freshness. Past paper results do not predict future outcomes. Educational software, not investment advice.</p>
 </main>
 <div id="site-footer"></div>
 <script src="/site.js"></script>
 <script src="/motion.js?v=1"></script>
-<script src="/trades.js"></script>
+<script src="/trades.js?v=2"></script>
 </body>
 </html>

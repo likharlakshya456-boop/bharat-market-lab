@@ -178,16 +178,18 @@
     </div>
   </div>
 
-  <!-- Order Entry + Position Size Calculator -->
+  <!-- Order Entry + Position Size Calculator (Index-Only) -->
   <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px;">
-    <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:var(--ink);">Place Paper Order (Auto 1% Risk Sizer)</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end;">
-      <div><label style="font-size:11px;color:var(--soft);display:block;">Symbol</label><input id="ord-sym" value="SHRIRAMFIN" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:var(--ink);">Place Index-Only Paper Option Order (Auto 1% Risk Sizer · No Stocks)</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;align-items:end;">
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Index</label><select id="ord-sym" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="NIFTY">NIFTY</option><option value="BANKNIFTY">BANKNIFTY</option><option value="FINNIFTY">FINNIFTY</option><option value="MIDCPNIFTY">MIDCPNIFTY</option><option value="SENSEX">SENSEX</option><option value="BANKEX">BANKEX</option></select></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Type</label><select id="ord-opttype" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="CE">CE</option><option value="PE">PE</option></select></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Strike</label><input id="ord-strike" type="number" step="50" placeholder="e.g. 25000" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
       <div><label style="font-size:11px;color:var(--soft);display:block;">Side</label><select id="ord-side" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="BUY">BUY</option><option value="SHORT">SHORT</option></select></div>
       <div><label style="font-size:11px;color:var(--soft);display:block;">Entry ₹</label><input id="ord-entry" type="number" step="0.05" placeholder="Live" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
       <div><label style="font-size:11px;color:var(--soft);display:block;">Stop-Loss ₹</label><input id="ord-sl" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
       <div><label style="font-size:11px;color:var(--soft);display:block;">Target ₹</label><input id="ord-tgt" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
-      <div><label style="font-size:11px;color:var(--soft);display:block;">Qty</label><input id="ord-qty" type="number" value="10" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Lots</label><input id="ord-qty" type="number" value="1" min="1" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
       <button id="ord-place-btn" onclick="ctrlPlaceOrder()" disabled style="background:var(--forest);color:var(--on-brand);border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:12px;opacity:.55;">Tick checklist to place order</button>
     </div>
     <div style="border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:12px;background:var(--bg);">
@@ -396,8 +398,20 @@ async function ctrlPlaceOrder() {
     if (st) st.scrollIntoView({ block: 'center' });
     return;
   }
+  const und = document.getElementById('ord-sym').value;
+  const strike = Number(document.getElementById('ord-strike').value || 0);
+  const optType = document.getElementById('ord-opttype').value;
+  const st = document.getElementById('chk-status');
+  if (!strike) {
+    if (st) { st.textContent = 'Enter an index option strike (e.g. 25000) to place an Index-Only paper order.'; st.style.color = 'var(--red-text)'; }
+    return;
+  }
   const body = {
-    sym: document.getElementById('ord-sym').value,
+    instrument: 'option',
+    underlying: und,
+    strike: strike,
+    opt_type: optType,
+    sym: und + ' ' + strike + ' ' + optType,
     side: document.getElementById('ord-side').value,
     qty: Number(document.getElementById('ord-qty').value),
     entry: document.getElementById('ord-entry').value ? Number(document.getElementById('ord-entry').value) : null,
@@ -406,7 +420,6 @@ async function ctrlPlaceOrder() {
   };
   const res = await fetch('/api/paper/order', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
   const out = await res.json().catch(() => ({}));
-  const st = document.getElementById('chk-status');
   if (st && !out.ok) { st.textContent = out.error || 'Order rejected.'; st.style.color = 'var(--red-text)'; return; }
   if (st) st.style.color = '';
   document.querySelectorAll('.chk-item').forEach(b => { b.checked = false; });
