@@ -1027,6 +1027,7 @@ class Handler(SimpleHTTPRequestHandler):
                         "symbols": "/api/symbols?fno=1",
                         "paper_portfolio": "/api/paper/portfolio",
                         "paper_index_setups": "/api/paper/index-setups",
+                        "paper_analyze": "/api/paper/analyze?sym=NIFTY&opt_type=CE",
                         "paper_learning": "/api/paper/learning",
                         "paper_readiness": "/api/paper/readiness",
                     },
@@ -1181,6 +1182,17 @@ class Handler(SimpleHTTPRequestHandler):
                 risk_v = float(q.get("risk", 1.0))
                 lim_v = int(q.get("limit", 12))
                 return self.send_json(P.get_index_setups(capital=cap_v, risk_pct=risk_v, limit=lim_v))
+            if u.path == "/api/paper/analyze":
+                und_q = q.get("sym") or q.get("underlying") or "NIFTY"
+                ot_q = q.get("opt_type") or q.get("dir") or "CE"
+                st_q = float(q["strike"]) if q.get("strike") else None
+                side_q = q.get("side") or "BUY"
+                cap_q = float(q["capital"]) if q.get("capital") else None
+                fc_q = str(q.get("full_capital", "1")).lower() not in ("0", "false", "no")
+                return self.send_json(P.analyze_option_trade(
+                    underlying=und_q, opt_type=ot_q, strike=st_q, side=side_q,
+                    capital=cap_q, full_capital=fc_q,
+                ))
             if u.path == "/api/paper/learning":
                 return self.send_json(E4.paper_learning_status())
             if u.path == "/api/paper/readiness":
@@ -1274,9 +1286,10 @@ class Handler(SimpleHTTPRequestHandler):
                     "stage_4_learning": E4.summary(),
                 })
             if u.path == "/api/agent/scan":
-                cap = float(q.get("capital", 100000))
+                cap = float(q["capital"]) if q.get("capital") else P.available_capital(P._load())
                 risk = float(q.get("risk", 1.0))
-                return self.send_json(P.run_agent_scan(capital=cap, risk_pct=risk, auto_execute=False))
+                fc = str(q.get("full_capital", "1")).lower() not in ("0", "false", "no")
+                return self.send_json(P.run_agent_scan(capital=cap, risk_pct=risk, auto_execute=False, full_capital=fc))
             if u.path == "/api/agent/suggestions":
                 cap = float(q.get("capital", 100000))
                 risk = float(q.get("risk", 1.0))
@@ -1503,9 +1516,10 @@ class Handler(SimpleHTTPRequestHandler):
                 if u.path == "/api/paper/daily-trade":
                     return self.send_json(P.ensure_daily_trade(force=bool(body.get("force", True))))
                 if u.path == "/api/agent/execute":
-                    cap = float(body.get("capital", 100000))
+                    cap = float(body["capital"]) if body.get("capital") is not None else P.available_capital(P._load())
                     risk = float(body.get("risk", 1.0))
-                    return self.send_json(P.run_agent_scan(capital=cap, risk_pct=risk, auto_execute=True))
+                    fc = bool(body.get("full_capital", True))
+                    return self.send_json(P.run_agent_scan(capital=cap, risk_pct=risk, auto_execute=True, full_capital=fc))
             if u.path == "/api/alerts/email":
                 if not _same_origin(self):
                     return self.send_json({"ok": False, "error": "Bad origin"}, 403)

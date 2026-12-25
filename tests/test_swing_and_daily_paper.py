@@ -125,11 +125,11 @@ class TestIndexOnlyAndAdvancedPaper(unittest.TestCase):
     def test_individual_stocks_rejected_in_place_order(self):
         state = {"initial_capital": 1000000.0, "cash": 1000000.0,
                  "positions": [], "closed_trades": [], "agent_log": []}
-        for stock in ("RELIANCE", "TCS", "INFY", "RANDOMSMALLCAP"):
+        for stock in ("RELIANCE", "TCS", "INFY", "RANDOMSMALLCAP", "NIFTY"):
             with patch.object(P, "_load", return_value=state), patch.object(P, "_save"):
                 res = P.place_order(stock, "BUY", 10, entry=100.0, instrument="equity")
-            self.assertIn("error", res, f"{stock} must be rejected")
-            self.assertIn("Index-Only", res["error"])
+            self.assertIn("error", res, f"{stock} equity must be rejected")
+            self.assertIn("Index Options Only", res["error"])
         self.assertEqual(state["positions"], [])
 
     def test_index_option_can_deploy_full_100pct_capital(self):
@@ -160,13 +160,22 @@ class TestIndexOnlyAndAdvancedPaper(unittest.TestCase):
                 "lot_size": 75, "score": 88, "reason": "PCR bullish + OI support",
             }]
         }
+        fake_oc = {
+            "spot": 25850.0, "chg_pct": 0.85, "pcr_oi": 1.18, "max_pain": 25800,
+            "support": 25700, "resistance": 26000, "lot_size": 75, "expiry": "2026-12-24",
+            "status": "live", "chain": [{"strike": 25850, "ce_ltp": 100.0, "pe_ltp": 95.0, "ce_oi": 500000, "pe_oi": 650000}],
+        }
         with patch("engines.options_selector.scan_options", return_value=fake_opt), \
+             patch.object(P.OC, "fetch", return_value=fake_oc), \
+             patch("engines.learning.evaluate_candidate", return_value=(True, "ok")), \
              patch("engines.learning.M.now_ist", return_value=datetime(2026, 12, 22, 11, 0)):
-            rec = P.run_agent_scan(capital=1000000.0, auto_execute=False, full_capital=True)
+            rec = P.run_agent_scan(capital=1000000.0, auto_execute=False)
         self.assertEqual(rec["instrument"], "option")
         self.assertEqual(rec["underlying"], "NIFTY")
         self.assertEqual(rec["qty"], 133)  # 10,00,000 / (100 * 75) = 133 lots
         self.assertTrue(rec["full_capital"])
+        self.assertIn("analysis", rec)
+        self.assertEqual(len(rec["analysis"]["checks"]), 8)
 
     def test_ensure_daily_trade_scales_index_option_to_full_capital(self):
         state = {"initial_capital": 1000000.0, "cash": 1000000.0,
@@ -175,11 +184,18 @@ class TestIndexOnlyAndAdvancedPaper(unittest.TestCase):
             "top": [{
                 "underlying": "NIFTY", "strike": 25850, "opt_type": "CE",
                 "side": "BUY", "qty": 1, "entry": 100.0, "sl": 65.0, "target": 170.0,
-                "lot_size": 75, "cost_per_lot": 0.0,
+                "lot_size": 75, "cost_per_lot": 0.0, "score": 92,
             }]
+        }
+        fake_oc = {
+            "spot": 25850.0, "chg_pct": 0.85, "pcr_oi": 1.18, "max_pain": 25800,
+            "support": 25700, "resistance": 26000, "lot_size": 75, "expiry": "2026-12-24",
+            "status": "live", "chain": [{"strike": 25850, "ce_ltp": 100.0, "pe_ltp": 95.0, "ce_oi": 500000, "pe_oi": 650000}],
         }
         with patch.object(P, "_load", return_value=state), patch.object(P, "_save"), \
              patch("engines.options_selector.scan_options", return_value=fake_opt), \
+             patch.object(P.OC, "fetch", return_value=fake_oc), \
+             patch("engines.learning.evaluate_candidate", return_value=(True, "ok")), \
              patch("engines.learning.M.now_ist", return_value=datetime(2026, 12, 22, 11, 0)):
             res = P.ensure_daily_trade(force=True, full_capital=True)
         self.assertTrue(res.get("ok"))
@@ -377,13 +393,89 @@ class TestPreMarketReadinessAndAlerts(unittest.TestCase):
             res = P.pre_market_check()
         self.assertTrue(res["ok"])
         self.assertEqual(res["status"], "ready")
-        self.assertEqual(res["universe_policy"], "INDEX_ONLY")
+        self.assertEqual(res["universe_policy"], "INDEX_OPTIONS_ONLY")
         self.assertEqual(res["checks"]["index_universe"]["count"], 6)
         self.assertEqual(res["checks"]["self_learning"]["active_guardrails"], 1)
 
     def test_notify_event_is_safe_noop_on_error(self):
         with patch("sm.alerts.telegram_configured", side_effect=RuntimeError("unconfigured")):
             P._notify_event("Test", "Body")
+
+    def test_analyze_option_trade_returns_8_checks_and_blocks_on_guardrail(self):
+        fake_oc = {
+            "spot": 25000.0, "chg_pct": 0.9, "pcr_oi": 1.22, "max_pain": 24950,
+            "support": 24800, "resistance": 25200, "lot_size": 75, "expiry": "2026-12-24",
+            "status": "live", "chain": [{"strike": 25000, "ce_ltp": 120.0, "pe_ltp": 110.0, "ce_oi": 800000, "pe_oi": 950000}],
+        }
+        clean_state = {"initial_capital": 1000000.0, "cash": 1000000.0,
+                       "positions": [], "closed_trades": [], "agent_log": []}
+        with patch.object(P, "_load", return_value=clean_state), \
+             patch.object(P.OC, "fetch", return_value=fake_oc), \
+             patch("engines.learning.evaluate_candidate", return_value=(True, "ok")):
+            an = P.analyze_option_trade("NIFTY", opt_type="CE", strike=25000, side="BUY", full_capital=True)
+        self.assertTrue(an["ok"])
+        self.assertEqual(len(an["checks"]), 8)
+        self.assertEqual(an["verdict"], "APPROVED")
+        self.assertEqual(an["recommended_order"]["qty"], 111)  # 10,00,000 / (120 * 75) = 111
+
+        today = P.M.now_ist().date().isoformat()
+        tripped_state = {
+            "initial_capital": 1000000.0, "cash": 960000.0, "positions": [], "agent_log": [],
+            "closed_trades": [{"sym": "NIFTY 25000 CE", "closed_at": f"{today} 10:00:00", "realised_pnl": -40000.0}],
+        }
+        with patch.object(P, "_load", return_value=tripped_state), \
+             patch.object(P.OC, "fetch", return_value=fake_oc), \
+             patch("engines.learning.evaluate_candidate", return_value=(True, "ok")):
+            an2 = P.analyze_option_trade("NIFTY", opt_type="CE", strike=25000, side="BUY", full_capital=True)
+        self.assertEqual(an2["verdict"], "BLOCKED")
+        self.assertTrue(any("Daily" in r for r in an2["blocking_reasons"]))
+
+    def test_option_learning_blocks_counter_pcr_late_theta_and_widens_sl(self):
+        import tempfile
+        from engines import learning as E4
+        with tempfile.TemporaryDirectory() as tmp:
+            orig = E4.LEARNING_FILE
+            E4.LEARNING_FILE = Path(tmp) / "paper_learning.json"
+            try:
+                today = P.M.now_ist().date().isoformat()
+                # 1) Counter-trend PCR trap -> enables block_counter_pcr
+                l1 = E4.record_trade_lesson({
+                    "sym": "NIFTY 25000 CE", "side": "BUY", "instrument": "option", "opt_type": "CE",
+                    "opened_at": f"{today} 10:30:00", "closed_at": f"{today} 11:00:00",
+                    "realised_pnl": -6000.0, "reason": "PCR 0.72 bearish", "close_reason": "Stop-Loss Hit",
+                })
+                self.assertEqual(l1["mistake"], "COUNTER_TREND_PCR_TRAP")
+                ok_pcr, why_pcr = E4.evaluate_candidate(
+                    {"sym": "BANKNIFTY 52000 CE", "side": "BUY", "instrument": "option", "opt_type": "CE", "pcr": 0.75},
+                    now_ist=datetime(2026, 12, 22, 11, 30),
+                )
+                self.assertFalse(ok_pcr)
+                self.assertIn("PCR", why_pcr)
+
+                # 2) Late theta decay entry -> trims entry_end_ist to 14:15
+                l2 = E4.record_trade_lesson({
+                    "sym": "FINNIFTY 24000 PE", "side": "BUY", "instrument": "option", "opt_type": "PE",
+                    "opened_at": f"{today} 14:40:00", "closed_at": f"{today} 15:10:00",
+                    "realised_pnl": -4500.0, "reason": "Late entry", "close_reason": "EOD Square-Off",
+                })
+                self.assertEqual(l2["mistake"], "THETA_DECAY_LATE_ENTRY")
+                ok_late, _ = E4.evaluate_candidate(
+                    {"sym": "SENSEX 82000 CE", "side": "BUY", "instrument": "option", "opt_type": "CE", "pcr": 1.15},
+                    now_ist=datetime(2026, 12, 22, 14, 30),
+                )
+                self.assertFalse(ok_late)
+
+                # 3) Repeated fast stop-outs (<12m) -> widens option_sl_pct from 25 -> 28
+                for idx_sym in ("MIDCPNIFTY 12500 CE", "SENSEX 82000 PE"):
+                    l3 = E4.record_trade_lesson({
+                        "sym": idx_sym, "side": "BUY", "instrument": "option", "opt_type": idx_sym.split()[-1],
+                        "opened_at": f"{today} 10:15:00", "closed_at": f"{today} 10:22:00",
+                        "realised_pnl": -3000.0, "reason": "Quick stop", "close_reason": "Auto-Exit: Stop-Loss Hit",
+                    })
+                    self.assertEqual(l3["mistake"], "FAST_STOP_OUT_TIGHT_SL")
+                self.assertEqual(E4.get_adaptive_params()["option_sl_pct"], 28.0)
+            finally:
+                E4.LEARNING_FILE = orig
 
 
 if __name__ == "__main__":

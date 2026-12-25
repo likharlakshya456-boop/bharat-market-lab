@@ -57,7 +57,7 @@
       b.textContent = online ? "INDEX ENGINE ONLINE" : "OFFLINE SNAPSHOT";
       b.className = "chip " + (online ? "online" : "offline");
     }
-    ["pt-submit", "pt-rebase-btn", "pt-reset-btn", "pt-daily-btn"].forEach(function (id) {
+    ["pt-submit", "pt-rebase-btn", "pt-reset-btn", "pt-daily-btn", "pt-analyze-btn", "pt-best-btn"].forEach(function (id) {
       var el = $(id);
       if (el) el.disabled = !online;
     });
@@ -205,6 +205,8 @@
     set("ld-eq", inr(d.equity != null ? d.equity : cash));
     set("ld-avail", inr(avail));
     set("ld-deployed", inr(deployed));
+    var utilPct = d.capital_utilization_pct != null ? Number(d.capital_utilization_pct) : (cap > 0 ? Math.round(deployed / cap * 1000) / 10 : 0);
+    set("ld-util", utilPct.toFixed(1) + "%");
     set("ld-cash", inr(cash));
     var upEl = $("ld-upnl");
     if (upEl) {
@@ -462,6 +464,7 @@
       "</strong> · Exp " + esc(oc.expiry || "—") + " · Lot <strong>" + esc(STATE.lotSize) +
       "</strong> · " + esc(strike) + " " + esc(optType) + " LTP: <strong>" +
       (ltp > 0 ? inr(ltp) : "—") + "</strong>";
+    autoSizeFullCapitalSilent();
     updatePreview();
   }
 
@@ -522,6 +525,19 @@
     setMsg("Auto-sized for " + riskPct + "% equity risk (" + inr(riskBudget) + "): " + lots + " lot" + (lots === 1 ? "" : "s") + ".", "ok");
   }
 
+  function autoSizeFullCapitalSilent() {
+    var chk = $("pt-full-cap");
+    if (!chk || !chk.checked || STATE.mode !== "option") return;
+    var pf = STATE.portfolio;
+    var avail = pf ? Number(pf.available_capital != null ? pf.available_capital : pf.cash || 0) : 0;
+    var prem = Number($("pt-opt-entry").value || 0) || selectedOptionLtp();
+    var lot = STATE.lotSize || 1;
+    if (avail > 0 && prem > 0 && lot > 0) {
+      var maxLots = Math.floor(avail / (prem * lot));
+      if (maxLots >= 1) $("pt-opt-lots").value = String(maxLots);
+    }
+  }
+
   function applyMaxCapital() {
     var pf = STATE.portfolio;
     var avail = pf ? Number(pf.available_capital != null ? pf.available_capital : pf.cash || 0) : 0;
@@ -534,6 +550,90 @@
     $("pt-opt-lots").value = String(maxLots);
     updatePreview();
     setMsg("Sized to 100% available capital: " + maxLots + " lot" + (maxLots === 1 ? "" : "s") + " (" + inr(maxLots * prem * lot) + ").", "ok");
+  }
+
+  function paintAnalysisGate(an) {
+    var vEl = $("an-verdict");
+    var sEl = $("an-score");
+    var rEl = $("an-rec");
+    var gEl = $("an-checks");
+    if (!an || !gEl) return;
+    var verdict = String(an.verdict || "PENDING").toUpperCase();
+    if (vEl) {
+      vEl.textContent = verdict;
+      vEl.className = "chip " + (verdict === "APPROVED" ? "online" : (verdict === "BLOCKED" ? "offline" : "warn"));
+    }
+    if (sEl) sEl.textContent = "Confidence: " + (an.confidence_score != null ? an.confidence_score + "/100" : "—");
+    if (rEl) {
+      var ro = an.recommended_order || {};
+      if (verdict === "BLOCKED" && an.blocking_reasons && an.blocking_reasons.length) {
+        rEl.textContent = "Blocked: " + an.blocking_reasons[0];
+      } else if (ro.qty && ro.entry) {
+        rEl.textContent = (ro.sym || an.contract || "") + " · " + ro.qty + " lot(s) (" + (ro.capital_utilization_pct || 0) + "% cap) · SL " + inr(ro.sl) + " (-" + (ro.option_sl_pct || 25) + "%) · Tgt " + inr(ro.target);
+      } else {
+        rEl.textContent = "Analyzed " + (an.contract || an.underlying || "") + " at " + (an.analyzed_at || "");
+      }
+    }
+    var checks = Array.isArray(an.checks) ? an.checks : [];
+    gEl.innerHTML = checks.length ? checks.map(function (c) {
+      var st = String(c.status || "WARN").toUpperCase();
+      var tagCls = st === "PASS" ? "pass" : (st === "BLOCK" ? "block" : "warn");
+      return '<div class="an-item"><div class="an-top"><span>' + esc(c.name) + '</span><span class="an-tag ' + tagCls + '">' + esc(st) + '</span></div><div class="an-det">' + esc(c.detail) + '</div></div>';
+    }).join("") : '<div class="an-item"><div class="an-top"><span>No checks returned</span><span class="an-tag warn">WARN</span></div><div class="an-det">Check backend connectivity.</div></div>';
+  }
+
+  function runPreTradeAnalysis() {
+    var und = activeIndex();
+    var optType = ($("pt-opt-type") && $("pt-opt-type").value) || "CE";
+    var strike = ($("pt-strike") && $("pt-strike").value) || "";
+    var side = ($("pt-opt-side") && $("pt-opt-side").value) || "BUY";
+    var fullCap = $("pt-full-cap") && $("pt-full-cap").checked ? "1" : "0";
+    setMsg("Running 8-factor pre-trade analysis for " + und + " " + strike + " " + optType + "…", "");
+    var url = "/api/paper/analyze?sym=" + encodeURIComponent(und) + "&opt_type=" + encodeURIComponent(optType) +
+      (strike ? "&strike=" + encodeURIComponent(strike) : "") + "&side=" + encodeURIComponent(side) + "&full_capital=" + fullCap;
+    return fetch(url, { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (an) {
+        paintAnalysisGate(an);
+        var ro = an && an.recommended_order;
+        if (ro && ro.qty && $("pt-full-cap") && $("pt-full-cap").checked) {
+          $("pt-opt-lots").value = String(ro.qty);
+          if (ro.sl && !$("pt-opt-sl").value) $("pt-opt-sl").value = String(ro.sl);
+          if (ro.target && !$("pt-opt-target").value) $("pt-opt-target").value = String(ro.target);
+          updatePreview();
+        }
+        setMsg("8-Factor Analysis: " + (an.verdict || "DONE") + " (" + (an.confidence_score || 0) + "/100).", an.verdict === "BLOCKED" ? "err" : "ok");
+        return an;
+      })
+      .catch(function () { setMsg("Could not reach /api/paper/analyze.", "err"); return null; });
+  }
+
+  function analyzeAllAndTakeBest() {
+    if (!STATE.online) { setMsg("Paper engine is offline.", "err"); return; }
+    var btn = $("pt-best-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "Analyzing all 6 indices…"; }
+    setMsg("Scanning all 6 indices, enforcing self-learning guardrails & sizing 100% capital…", "");
+    fetch("/api/agent/execute", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ full_capital: true }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (btn) { btn.disabled = !STATE.online; btn.textContent = "Analyze All & Take Best Trade (100% Cap)"; }
+        if (res && res.analysis) paintAnalysisGate(res.analysis);
+        if (res && res.order && res.order.ok && res.order.position) {
+          var p = res.order.position;
+          setMsg("Executed #1 Best Index Option (100% Cap): " + p.side + " " + p.sym + " × " + p.qty + " @ " + inr(p.entry) + " (SL " + inr(p.sl) + ", Tgt " + inr(p.target) + ")", "ok");
+          loadPortfolio(true);
+        } else {
+          setMsg((res && res.error) || "No approved Index Option setup passed all 8 checks & learning guardrails.", "err");
+        }
+      })
+      .catch(function () {
+        if (btn) { btn.disabled = !STATE.online; btn.textContent = "Analyze All & Take Best Trade (100% Cap)"; }
+        setMsg("Network error running best-trade analysis.", "err");
+      });
   }
 
   /* ---- Multi-Leg Index Spread Builder ---- */
@@ -1082,8 +1182,8 @@
     if (parEl && ln.adaptive) {
       var ad = ln.adaptive;
       parEl.innerHTML = "Entry window: <strong>" + esc(ad.entry_start_ist || "09:25") + "–" +
-        esc(ad.entry_end_ist || "15:10") + " IST</strong> · SL buffer: <strong>" +
-        esc(ad.stop_pct || 0.8) + "%</strong> · Chase cap: <strong>±" + esc(ad.max_chase_pct || 4.5) + "%</strong>";
+        esc(ad.entry_end_ist || "15:10") + " IST</strong> · Option SL: <strong>" +
+        esc(ad.option_sl_pct || 25) + "%</strong> · Min Quant: <strong>" + esc(ad.min_quant_score || 70) + "/120</strong> · Counter-PCR: <strong>" + (ad.block_counter_pcr ? "Blocked" : "Monitor") + "</strong>";
     }
     if (rulEl) {
       var rules = ln.blocked_rules || [];
@@ -1237,6 +1337,9 @@
   $("pt-tab-spread").addEventListener("click", function () { setMode("spread"); });
   $("pt-order-form").addEventListener("submit", submitOrder);
   $("pt-max-cap").addEventListener("click", applyMaxCapital);
+  $("pt-analyze-btn").addEventListener("click", runPreTradeAnalysis);
+  $("pt-best-btn").addEventListener("click", analyzeAllAndTakeBest);
+  $("pt-full-cap").addEventListener("change", function () { autoSizeFullCapitalSilent(); updatePreview(); });
   $("pt-fetch-quote").addEventListener("click", function () { loadOptionChain(); });
   $("pt-refresh-now").addEventListener("click", function () {
     loadPortfolio(false);

@@ -1,8 +1,10 @@
-"""Stage 4 — Self-Learning Mistake-Avoidance Engine for Bharat Market Lab.
+"""Stage 4 — Self-Learning Mistake-Avoidance Engine for Bharat Market Lab (Index Options Only).
 
-Analyzes every closed paper trade, diagnoses specific trading mistakes, persists
-learned lessons & blocklists in data/paper_learning.json, and filters future
-automatic F&O stock and Index Option candidates so the same mistake is never repeated.
+Analyzes every closed paper option trade, diagnoses specific trading mistakes
+(opening whipsaws, counter-PCR traps, late-day theta decay, tight stops,
+extended chases, premium losses), persists learned lessons & blocklists in
+data/paper_learning.json, and enforces guardrails on future Index Option trades
+so the same mistake is never repeated.
 """
 
 import json
@@ -26,14 +28,17 @@ def _default_memory():
         "losses": 0,
         "mistake_counts": {},
         "mistake_pnl": {},
-        "symbol_side_stats": {},     # "SYM:SIDE" -> {wins, losses, streak_losses, last_loss_date, blocked_until, last_mistake}
+        "symbol_side_stats": {},     # "NIFTY_CE:BUY" -> {wins, losses, streak_losses, last_loss_date, blocked_until, last_mistake}
         "blocked_rules": [],         # active human-readable guardrails
         "adaptive": {
             "entry_start_ist": "09:25",
             "entry_end_ist": "15:10",
             "stop_pct": 0.8,
+            "option_sl_pct": 25.0,
             "max_chase_pct": 4.5,
             "block_late_options": False,
+            "block_counter_pcr": False,
+            "min_quant_score": 70,
         },
         "lessons": [],               # most recent 40 trade post-mortems
         "avoided_log": [],           # most recent 30 candidates skipped due to learned rules
@@ -79,8 +84,18 @@ def _extract_chg_pct(reason):
     return float(m.group(1)) if m else None
 
 
+def _extract_pcr(trade):
+    if trade.get("pcr") is not None:
+        try:
+            return float(trade["pcr"])
+        except (TypeError, ValueError):
+            pass
+    m = re.search(r"PCR\s*([0-9]+(?:\.[0-9]+)?)", str(trade.get("reason") or ""), re.IGNORECASE)
+    return float(m.group(1)) if m else None
+
+
 def _key_for(trade):
-    if trade.get("instrument") == "option":
+    if trade.get("instrument") == "option" or trade.get("opt_type"):
         und = str(trade.get("underlying") or trade.get("sym") or "").split()[0].upper()
         ot = str(trade.get("opt_type") or "CE").upper()
         side = str(trade.get("side") or "BUY").upper()
@@ -115,7 +130,10 @@ def classify_mistake(trade):
     reason = str(trade.get("reason") or "")
     close_reason = str(trade.get("close_reason") or "")
     chg = _extract_chg_pct(reason)
-    is_opt = trade.get("instrument") == "option"
+    pcr = _extract_pcr(trade)
+    is_opt = trade.get("instrument") == "option" or bool(trade.get("opt_type"))
+    ot = str(trade.get("opt_type") or "").upper()
+    side = str(trade.get("side") or "BUY").upper()
     sl_hit = ("Stop-Loss" in close_reason) or ("Stop-Loss" in reason)
 
     if opened and (opened.hour == 9 and opened.minute < 40) and (hold_mins is None or hold_mins <= 20) and sl_hit:
@@ -124,6 +142,13 @@ def classify_mistake(trade):
             f"Stopped out in opening volatility ({opened.strftime('%H:%M')} IST) on {trade.get('sym')}; wait until 09:40 IST when opening whipsaws repeat.",
         )
 
+    if is_opt and pcr is not None and side == "BUY":
+        if (ot == "CE" and pcr < 0.85) or (ot == "PE" and pcr > 1.20):
+            return (
+                "COUNTER_TREND_PCR_TRAP",
+                f"Bought {ot} on {trade.get('sym')} against PCR {pcr:.2f} and lost ₹{abs(pnl):,.0f}; block counter-PCR option entries.",
+            )
+
     if chg is not None and abs(chg) >= 3.5:
         return (
             "CHASED_EXTENDED_MOVE",
@@ -131,21 +156,22 @@ def classify_mistake(trade):
         )
 
     if opened and (opened.hour > 14 or (opened.hour == 14 and opened.minute >= 15)):
+        code = "THETA_DECAY_LATE_ENTRY" if is_opt else "LATE_DAY_DECAY"
         return (
-            "LATE_DAY_DECAY",
-            f"Late-session entry ({opened.strftime('%H:%M')} IST) on {trade.get('sym')} lost value before EOD; avoid late entries after 14:15 IST.",
+            code,
+            f"Late-session entry ({opened.strftime('%H:%M')} IST) on {trade.get('sym')} lost value to theta/EOD decay; block entries after 14:15 IST.",
         )
 
     if sl_hit and hold_mins is not None and hold_mins <= 12:
         return (
             "FAST_STOP_OUT_TIGHT_SL",
-            f"Stopped out within {int(hold_mins)}m on {trade.get('sym')}; widen intraday stop buffer slightly to avoid normal noise shakeouts.",
+            f"Stopped out within {int(hold_mins)}m on {trade.get('sym')}; widen option stop buffer slightly to avoid noise shakeouts.",
         )
 
     if is_opt:
         return (
             "OPTION_PREMIUM_LOSS",
-            f"Option trade {trade.get('sym')} lost ₹{abs(pnl):,.0f}; cooldown this index+direction before re-entering.",
+            f"Option trade {trade.get('sym')} lost ₹{abs(pnl):,.0f}; cooldown this index+direction and tighten score threshold before re-entering.",
         )
 
     return (
@@ -160,44 +186,53 @@ def _recompute_adaptive_rules(mem):
     ad = mem["adaptive"]
 
     # 1. Opening whipsaw protection
-    if mc.get("OPENING_WHIPSAW", 0) >= 2:
-        ad["entry_start_ist"] = "09:40"
-    else:
-        ad["entry_start_ist"] = "09:25"
+    ad["entry_start_ist"] = "09:40" if mc.get("OPENING_WHIPSAW", 0) >= 2 else "09:25"
 
-    # 2. Fast stop-out protection (gradually widen stop from 0.8% -> 1.0% -> 1.2% max)
+    # 2. Fast stop-out protection (widen equity & option SL buffers gradually)
     fast_stops = mc.get("FAST_STOP_OUT_TIGHT_SL", 0)
     if fast_stops >= 4:
         ad["stop_pct"] = 1.2
+        ad["option_sl_pct"] = 32.0
     elif fast_stops >= 2:
         ad["stop_pct"] = 1.0
+        ad["option_sl_pct"] = 28.0
     else:
         ad["stop_pct"] = 0.8
+        ad["option_sl_pct"] = 25.0
 
     # 3. Overextended chase protection
-    if mc.get("CHASED_EXTENDED_MOVE", 0) >= 1:
-        ad["max_chase_pct"] = 3.0
-    else:
-        ad["max_chase_pct"] = 4.5
+    ad["max_chase_pct"] = 3.0 if mc.get("CHASED_EXTENDED_MOVE", 0) >= 1 else 4.5
 
-    # 4. Late-day decay protection
-    if mc.get("LATE_DAY_DECAY", 0) >= 1:
+    # 4. Late-day theta decay protection
+    late_losses = mc.get("LATE_DAY_DECAY", 0) + mc.get("THETA_DECAY_LATE_ENTRY", 0)
+    if late_losses >= 1:
         ad["entry_end_ist"] = "14:15"
         ad["block_late_options"] = True
     else:
         ad["entry_end_ist"] = "15:10"
         ad["block_late_options"] = False
 
+    # 5. Counter-PCR option trap protection
+    ad["block_counter_pcr"] = mc.get("COUNTER_TREND_PCR_TRAP", 0) >= 1
+
+    # 6. Raise minimum quant score requirement after repeated option losses
+    opt_losses = mc.get("OPTION_PREMIUM_LOSS", 0) + mc.get("COUNTER_TREND_PCR_TRAP", 0)
+    ad["min_quant_score"] = 85 if opt_losses >= 3 else (80 if opt_losses >= 2 else 70)
+
     today_str = M.now_ist().date().isoformat()
     rules = []
     if ad["entry_start_ist"] != "09:25":
         rules.append(f"Avoid opening whipsaws: auto-entry delayed to {ad['entry_start_ist']} IST")
-    if ad["stop_pct"] > 0.8:
-        rules.append(f"Widened intraday SL buffer to {ad['stop_pct']:.1f}% after fast stop-outs")
+    if ad["option_sl_pct"] > 25.0:
+        rules.append(f"Widened option SL buffer to {ad['option_sl_pct']:.0f}% after fast stop-outs")
     if ad["max_chase_pct"] < 4.5:
         rules.append(f"No chasing extended moves above ±{ad['max_chase_pct']:.1f}%")
     if ad["entry_end_ist"] != "15:10":
-        rules.append(f"Block late-session entries after {ad['entry_end_ist']} IST")
+        rules.append(f"Block late-session theta entries after {ad['entry_end_ist']} IST")
+    if ad["block_counter_pcr"]:
+        rules.append("Block counter-PCR option entries (CE requires PCR ≥ 0.85, PE requires PCR ≤ 1.20)")
+    if ad["min_quant_score"] > 70:
+        rules.append(f"Raised minimum option quant score to {ad['min_quant_score']}/120 after prior losses")
 
     for k, st in sorted((mem.get("symbol_side_stats") or {}).items()):
         bu = st.get("blocked_until")
@@ -240,7 +275,7 @@ def record_trade_lesson(trade):
             mc[mistake_code] = int(mc.get(mistake_code, 0)) + 1
             mp = mem.setdefault("mistake_pnl", {})
             mp[mistake_code] = round(float(mp.get(mistake_code, 0.0)) + abs(pnl), 2)
-            # Never repeat the same losing symbol+side: 1 trading day cooldown on 1st loss,
+            # Never repeat the same losing setup: 1 trading day cooldown on 1st loss,
             # 5 trading days blocklist on 2+ consecutive losses on that setup.
             cooldown_days = 5 if stats["streak_losses"] >= 2 else 1
             stats["blocked_until"] = _next_trading_days(trade_day, cooldown_days)
@@ -249,7 +284,7 @@ def record_trade_lesson(trade):
             "at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
             "sym": trade.get("sym"),
             "side": trade.get("side"),
-            "instrument": trade.get("instrument", "equity"),
+            "instrument": trade.get("instrument", "option"),
             "pnl": round(pnl, 2),
             "mistake": mistake_code,
             "lesson": lesson_txt,
@@ -262,14 +297,26 @@ def record_trade_lesson(trade):
         return entry
 
 
-def evaluate_candidate(candidate, now_ist=None):
-    """Check whether a proposed auto-trade candidate violates any learned rule.
+def evaluate_candidate(candidate, now_ist=None, log_avoided=True):
+    """Check whether a proposed trade candidate violates any learned mistake guardrail.
 
     Returns (allowed: bool, reason: str | None).
     """
     now = now_ist or M.now_ist()
     today_str = now.date().isoformat()
     mins = now.hour * 60 + now.minute
+
+    def _reject(mem, reason):
+        if log_avoided:
+            mem.setdefault("avoided_log", []).append({
+                "at": now.strftime("%Y-%m-%d %H:%M:%S"),
+                "sym": candidate.get("sym"),
+                "side": candidate.get("side"),
+                "reason": reason,
+            })
+            mem["avoided_log"] = mem["avoided_log"][-30:]
+            _save(mem)
+        return False, reason
 
     with LOCK:
         mem = _load()
@@ -279,46 +326,48 @@ def evaluate_candidate(candidate, now_ist=None):
         sh, sm = [int(x) for x in str(ad.get("entry_start_ist", "09:25")).split(":")]
         eh, em = [int(x) for x in str(ad.get("entry_end_ist", "15:10")).split(":")]
         if mins < sh * 60 + sm:
-            return False, f"Learned guard: waiting until {ad['entry_start_ist']} IST to avoid opening whipsaws."
+            return _reject(mem, f"Learned guard: waiting until {ad['entry_start_ist']} IST to avoid opening whipsaws.")
         if mins > eh * 60 + em:
-            return False, f"Learned guard: skipping late-day entry after {ad['entry_end_ist']} IST."
+            return _reject(mem, f"Learned guard: skipping late-day theta entry after {ad['entry_end_ist']} IST.")
 
         # 2. Check symbol+side cooldown / repeat-mistake blocklist
         key = _key_for(candidate)
         st = (mem.get("symbol_side_stats") or {}).get(key)
         if st and st.get("blocked_until") and st["blocked_until"] >= today_str:
-            reason = (f"Learned guard: {key} blocked until {st['blocked_until']} "
-                      f"after {st.get('streak_losses', 1)} loss(es) ({st.get('last_mistake')}).")
-            mem.setdefault("avoided_log", []).append({
-                "at": now.strftime("%Y-%m-%d %H:%M:%S"),
-                "sym": candidate.get("sym"),
-                "side": candidate.get("side"),
-                "reason": reason,
-            })
-            mem["avoided_log"] = mem["avoided_log"][-30:]
-            _save(mem)
-            return False, reason
+            return _reject(
+                mem,
+                f"Learned guard: {key} blocked until {st['blocked_until']} "
+                f"after {st.get('streak_losses', 1)} loss(es) ({st.get('last_mistake')}).",
+            )
 
-        # 3. Check overextended momentum chase guard (equities)
+        # 3. Check counter-PCR option trap guard
+        pcr = candidate.get("pcr")
+        ot = str(candidate.get("opt_type") or "").upper()
+        side = str(candidate.get("side") or "BUY").upper()
+        if ad.get("block_counter_pcr") and pcr is not None and side == "BUY":
+            pcr_f = float(pcr)
+            if ot == "CE" and pcr_f < 0.85:
+                return _reject(mem, f"Learned guard: CE BUY blocked because PCR {pcr_f:.2f} < 0.85 (counter-trend trap).")
+            if ot == "PE" and pcr_f > 1.20:
+                return _reject(mem, f"Learned guard: PE BUY blocked because PCR {pcr_f:.2f} > 1.20 (counter-trend trap).")
+
+        # 4. Check minimum quant score guard
+        q_score = candidate.get("quant_score")
+        min_qs = int(ad.get("min_quant_score", 70))
+        if q_score is not None and float(q_score) < min_qs:
+            return _reject(mem, f"Learned guard: quant score {q_score}/120 is below learned minimum {min_qs}/120.")
+
+        # 5. Check overextended momentum chase guard
         chg = candidate.get("chg_pct")
         max_chase = float(ad.get("max_chase_pct", 4.5))
         if chg is not None and abs(float(chg)) > max_chase:
-            reason = f"Learned guard: {candidate.get('sym')} moved {float(chg):+.1f}% (exceeds ±{max_chase:.1f}% chase cap)."
-            mem.setdefault("avoided_log", []).append({
-                "at": now.strftime("%Y-%m-%d %H:%M:%S"),
-                "sym": candidate.get("sym"),
-                "side": candidate.get("side"),
-                "reason": reason,
-            })
-            mem["avoided_log"] = mem["avoided_log"][-30:]
-            _save(mem)
-            return False, reason
+            return _reject(mem, f"Learned guard: {candidate.get('sym')} moved {float(chg):+.1f}% (exceeds ±{max_chase:.1f}% chase cap).")
 
     return True, None
 
 
 def get_adaptive_params():
-    """Current learned execution parameters (entry window, stop %, chase cap)."""
+    """Current learned execution parameters (entry window, option SL %, min quant score, chase cap)."""
     with LOCK:
         mem = _load()
         return dict(mem.get("adaptive") or _default_memory()["adaptive"])
@@ -346,7 +395,6 @@ def run_daily_review(closed_trades, now_ist=None):
             "active_guardrails": len(mem.get("blocked_rules") or []),
             "adaptive": dict(mem.get("adaptive") or {}),
         }
-        # Replace if already reviewed today
         reviews = [r for r in (mem.get("daily_reviews") or []) if r.get("date") != today_str]
         reviews.append(review)
         mem["daily_reviews"] = reviews[-20:]

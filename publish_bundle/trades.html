@@ -110,6 +110,16 @@
 .analytics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:10px 0 22px}
 .analytics-grid .ledger-wrap{margin:0}
 .mod-panel{margin:10px 0 18px;padding:12px 14px;border:1px solid var(--forest);border-radius:8px;background:var(--panel);display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+.an-box{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.an-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line2)}
+.an-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.an-item{background:var(--panel);border:1px solid var(--line2);border-radius:6px;padding:8px 10px}
+.an-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:700;color:var(--ink)}
+.an-det{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.45}
+.an-tag{display:inline-block;font:700 10px var(--mono);padding:2px 6px;border-radius:4px;text-transform:uppercase}
+.an-tag.pass{background:var(--forest-100);color:var(--forest-ink)}
+.an-tag.warn{background:var(--amber-100);color:var(--amber-ink)}
+.an-tag.block{background:#FDECEC;color:var(--red-text)}
 .is-hidden{display:none!important}
 </style>
 </head>
@@ -119,12 +129,12 @@
 <main class="tool-wrap" id="main-content">
   <header class="tool-head">
     <div>
-      <p class="tool-kicker">Index-only paper trading desk · NIFTY · BANKNIFTY · FINNIFTY · MIDCPNIFTY · SENSEX · BANKEX</p>
-      <h1>Index paper trading <em>desk.</em></h1>
-      <p class="tool-lede">Strictly index-only simulated derivatives desk (no individual stocks). Trade single-leg Index Options and atomic multi-leg spreads against live option chains with risk-% auto-lot sizing, 2-stage step-trailing stops, and a 3% daily loss circuit breaker. Paper only — zero real orders, zero broker execution, not investment advice.</p>
+      <p class="tool-kicker">Index Options Only · 100% Full Capital · 8-Factor Pre-Trade Analysis · Self-Learning</p>
+      <h1>Index options paper trading <em>desk.</em></h1>
+      <p class="tool-lede">Strictly Index Options only (CE/PE on NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX — zero stocks, zero cash equity). Auto-sizes to 100% of available capital, runs an 8-factor pre-trade analysis gate (Spot, PCR, OI Walls, Quant/Greeks, News, Self-Learning, Risk Guardrail, Liquidity), and never repeats diagnosed mistakes. Paper only — zero real orders, zero broker execution, not investment advice.</p>
     </div>
     <div class="tool-actions">
-      <span class="chip paper">INDEX ONLY · PAPER</span>
+      <span class="chip paper">INDEX OPTIONS ONLY · 100% CAP</span>
       <span class="chip" id="ld-guard-badge" title="Daily 3% max-loss guardrail">Daily Guard: …</span>
       <span class="chip" id="ld-ready-badge" title="Pre-market readiness check">Readiness: …</span>
       <span class="chip" id="ld-conn-badge">Connecting…</span>
@@ -164,6 +174,7 @@
         <button type="button" class="pt-tab" id="pt-tab-spread" data-mode="spread" role="tab" aria-selected="false">Multi-Leg Index Spreads</button>
       </div>
       <div class="pt-live-ctrls">
+        <label title="Automatically size lots to deploy 100% of available paper capital"><input type="checkbox" id="pt-full-cap" checked> 100% Full Capital Auto-Size</label>
         <label><input type="checkbox" id="pt-autorefresh" checked> Live 5s MTM refresh</label>
         <button type="button" class="pt-btn" id="pt-refresh-now">Refresh</button>
       </div>
@@ -323,13 +334,32 @@
         <div id="pt-live-quote">Live quote: <strong>—</strong></div>
         <div id="pt-preview">Notional: <strong>—</strong> · Risk: <strong>—</strong> · R:R: <strong>—</strong></div>
         <div class="pt-bar-grp">
+          <button type="button" class="pt-btn" id="pt-analyze-btn">Analyze Everything (8 Factors)</button>
           <button type="button" class="pt-btn" id="pt-fetch-quote">Fetch Live Chain</button>
+        </div>
+      </div>
+
+      <!-- 8-Factor Pre-Trade Analysis Gate -->
+      <div class="an-box" id="pt-analysis-box" aria-label="8-factor pre-trade analysis gate">
+        <div class="an-head">
+          <div class="pt-bar-grp">
+            <strong style="font-size:12px;color:var(--ink)">8-Factor Pre-Trade Analysis Gate</strong>
+            <span class="chip" id="an-verdict">PENDING</span>
+            <span class="ledger-note" id="an-score" style="margin:0;font-family:var(--mono)">Confidence: —</span>
+          </div>
+          <div class="ledger-note" id="an-rec" style="margin:0">Click “Analyze Everything (8 Factors)” or “Analyze All &amp; Take Best Trade (100% Cap)” to verify all 8 gates before executing.</div>
+        </div>
+        <div class="an-grid" id="an-checks">
+          <div class="an-item"><div class="an-top"><span>Ready to analyze</span><span class="an-tag warn">WAIT</span></div><div class="an-det">Checks Spot/Momentum, PCR Sentiment, OI Walls &amp; Max Pain, 120-pt Quant/Greeks, News Catalysts, Self-Learning Guardrails, Daily -3% Cap &amp; 100% Sizing, and Chain Freshness.</div></div>
         </div>
       </div>
 
       <div class="pt-actions">
         <div class="pt-msg" id="pt-msg" role="status" aria-live="polite"></div>
-        <button type="submit" class="pt-btn primary" id="pt-submit">Place Index Paper BUY</button>
+        <div class="pt-bar-grp">
+          <button type="button" class="pt-btn" id="pt-best-btn" style="border-color:var(--forest);color:var(--forest)">Analyze All &amp; Take Best Trade (100% Cap)</button>
+          <button type="submit" class="pt-btn primary" id="pt-submit">Place Index Paper BUY</button>
+        </div>
       </div>
     </form>
   </section>
@@ -368,6 +398,7 @@
     <div class="s"><div class="k">Equity</div><div class="v" id="ld-eq">—</div></div>
     <div class="s"><div class="k">Available capital</div><div class="v" id="ld-avail">—</div></div>
     <div class="s"><div class="k">Deployed capital</div><div class="v" id="ld-deployed">—</div></div>
+    <div class="s"><div class="k">Capital used %</div><div class="v" id="ld-util">—</div></div>
     <div class="s"><div class="k">Cash balance</div><div class="v" id="ld-cash">—</div></div>
     <div class="s"><div class="k">Unrealised P&amp;L</div><div class="v" id="ld-upnl">—</div></div>
     <div class="s"><div class="k">Realised P&amp;L</div><div class="v" id="ld-pnl">—</div></div>
@@ -475,6 +506,6 @@
 <div id="site-footer"></div>
 <script src="/site.js"></script>
 <script src="/motion.js?v=1"></script>
-<script src="/trades.js?v=2"></script>
+<script src="/trades.js?v=3"></script>
 </body>
 </html>

@@ -35,7 +35,13 @@ def _extract_index_root(sym, instrument="option", underlying=None):
 
 
 def is_allowed_symbol(sym, instrument="option", underlying=None):
-    """Paper trading is strictly Index-Only (NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX). Stocks are blocked."""
+    """Paper trading is strictly Index Options Only (CE/PE on NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX, BANKEX)."""
+    inst = str(instrument or "").lower().strip()
+    if inst != "option":
+        return False, (
+            "Paper trading is strictly Index Options Only (CE/PE) — "
+            "cash/spot equities and individual stocks are disabled."
+        )
     target = _extract_index_root(sym, instrument=instrument, underlying=underlying)
     if not target:
         return False, "Index symbol is required."
@@ -43,7 +49,7 @@ def is_allowed_symbol(sym, instrument="option", underlying=None):
         return True, None
     idx_list = ", ".join(sorted(ALLOWED_INDICES))
     return False, (
-        f"{target} is not a supported index. Paper trading is strictly Index-Only "
+        f"{target} is not a supported index. Paper trading is strictly Index Options Only "
         f"({idx_list}) — individual stocks are disabled."
     )
 
@@ -191,7 +197,7 @@ def pre_market_check():
     return {
         "ok": all_ok,
         "status": "ready" if all_ok else "degraded",
-        "universe_policy": "INDEX_ONLY",
+        "universe_policy": "INDEX_OPTIONS_ONLY",
         "market_status": M.market_status(),
         "data_dir": str(M.DATA),
         "checked_at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
@@ -360,15 +366,18 @@ def get_portfolio():
             })
         deployed = deployed_capital(state)
         avail = available_capital(state)
+        initial_cap = float(state.get("initial_capital") or DEFAULT_CAPITAL)
+        util_pct = round(100.0 * deployed / initial_cap, 1) if initial_cap > 0 else 0.0
         guard = daily_pnl_guardrail(state, positions)
         return {
             "initial_capital": state["initial_capital"],
             "cash": round(state["cash"], 2),
             "deployed_capital": deployed,
             "available_capital": avail,
+            "capital_utilization_pct": util_pct,
             "unrealised_pnl": round(total_unrealised, 2),
             "equity": round(state["cash"] + total_unrealised, 2),
-            "universe_policy": "INDEX_ONLY",
+            "universe_policy": "INDEX_OPTIONS_ONLY",
             "allowed_indices": sorted(ALLOWED_INDICES),
             "full_capital_enabled": True,
             "risk_guardrail": guard,
@@ -598,8 +607,270 @@ def close_strategy_group(group_id, close_reason="Spread Closed"):
     }
 
 
+def analyze_option_trade(underlying="NIFTY", opt_type="CE", strike=None, side="BUY",
+                         capital=None, full_capital=True, setup=None):
+    """Full 8-factor pre-trade analysis gate for Index Options (spot, PCR, OI walls/max pain,
+    quant/Greeks, live news catalysts, self-learning guardrails, daily -3% risk + 100% full
+    capital sizing, and option-chain liquidity/freshness).
+    """
+    from engines import learning as E4
+    from engines import options_engine as OE
+
+    und = _extract_index_root(underlying, instrument="option", underlying=underlying)
+    ot = str(opt_type or "CE").upper().strip()
+    side_u = str(side or "BUY").upper().strip()
+    ok_sym, err_sym = is_allowed_symbol(und, instrument="option", underlying=und)
+    if not ok_sym:
+        return {"ok": False, "verdict": "BLOCKED", "confidence_score": 0, "error": err_sym, "blocking_reasons": [err_sym]}
+    if ot not in {"CE", "PE"}:
+        return {"ok": False, "verdict": "BLOCKED", "confidence_score": 0, "error": "opt_type must be CE or PE", "blocking_reasons": ["opt_type must be CE or PE"]}
+
+    st = _load()
+    avail = available_capital(st)
+    cap = float(capital if capital is not None else avail)
+    ad = E4.get_adaptive_params()
+    opt_sl_pct = float(ad.get("option_sl_pct") or 25.0)
+    min_qs = int(ad.get("min_quant_score") or 70)
+
+    oc = None
+    try:
+        oc = OC.fetch(und)
+    except Exception:
+        oc = None
+    oc_valid = bool(oc and not oc.get("error") and (oc.get("chain") or []))
+    chain = (oc.get("chain") or []) if oc_valid else []
+    spot = float((setup or {}).get("spot") or (oc.get("spot") if oc_valid else 0) or 0)
+    chg_pct = (oc.get("chg_pct") if oc_valid and oc.get("chg_pct") is not None else (oc.get("pct") if oc_valid else None))
+    pcr = (setup or {}).get("pcr")
+    if pcr is None and oc_valid:
+        pcr = oc.get("pcr_oi") if oc.get("pcr_oi") is not None else oc.get("pcr")
+    max_pain = oc.get("max_pain") if oc_valid else None
+    support = oc.get("support") if oc_valid else None
+    resistance = oc.get("resistance") if oc_valid else None
+    lot_sz = int((setup or {}).get("lot_size") or (oc.get("lot_size") if oc_valid else 0) or (OC.UNDERLYINGS.get(und) or (None, None, 1))[2] or 1)
+
+    # Resolve strike & premium
+    st_val = float(strike or (setup or {}).get("strike") or 0)
+    entry_px = float((setup or {}).get("entry") or 0)
+    if st_val <= 0 and chain and spot > 0:
+        atm_row = min(chain, key=lambda r: abs(float(r.get("strike") or 0) - spot))
+        st_val = float(atm_row.get("strike") or 0)
+    if entry_px <= 0 and chain and st_val > 0:
+        key_ltp = "ce_ltp" if ot == "CE" else "pe_ltp"
+        for r in chain:
+            if float(r.get("strike") or 0) == st_val and r.get(key_ltp):
+                entry_px = float(r[key_ltp])
+                break
+
+    # Pull quant/Greeks evaluation when not already provided
+    quant_score = (setup or {}).get("quant_score")
+    net_rr = (setup or {}).get("net_rr")
+    if quant_score is None:
+        try:
+            sig = OE.evaluate_option_trade(und, ot, lot_size=lot_sz, capital=max(cap, 100000.0), risk_pct=1.0)
+            if isinstance(sig, dict) and not sig.get("error"):
+                quant_score = sig.get("quant_score")
+                net_rr = net_rr or sig.get("net_rr")
+                if st_val <= 0 and sig.get("strike"):
+                    st_val = float(sig["strike"])
+                if entry_px <= 0 and sig.get("entry"):
+                    entry_px = float(sig["entry"])
+        except Exception:
+            pass
+
+    sym_label = f"{und} {int(st_val) if st_val and st_val == int(st_val) else (st_val or 'ATM')} {ot}"
+    checks = []
+    blockers = []
+    warnings = []
+
+    # 1. Index Spot & Momentum
+    if spot > 0:
+        if chg_pct is not None:
+            chg_f = float(chg_pct)
+            aligned = (ot == "CE" and chg_f >= -0.3) or (ot == "PE" and chg_f <= 0.3)
+            checks.append({"id": "trend", "name": "Index Spot & Momentum", "status": "PASS" if aligned else "WARN",
+                           "detail": f"{und} spot {spot:,.1f} ({chg_f:+.2f}% today) {'supports' if aligned else 'diverges from'} {ot}", "weight": 15})
+            if not aligned:
+                warnings.append(f"Spot move ({chg_f:+.2f}%) diverges from {ot} direction.")
+        else:
+            checks.append({"id": "trend", "name": "Index Spot & Momentum", "status": "PASS",
+                           "detail": f"{und} spot {spot:,.1f} live on chain", "weight": 15})
+    else:
+        checks.append({"id": "trend", "name": "Index Spot & Momentum", "status": "WARN",
+                       "detail": f"{und} live spot unavailable", "weight": 15})
+        warnings.append("Index spot unavailable from live chain.")
+
+    # 2. PCR (OI) Sentiment
+    if pcr is not None:
+        pcr_f = float(pcr)
+        if (ot == "CE" and pcr_f >= 0.85) or (ot == "PE" and pcr_f <= 1.20):
+            checks.append({"id": "pcr", "name": "PCR (OI) Sentiment", "status": "PASS",
+                           "detail": f"PCR {pcr_f:.2f} aligns with {ot} {side_u}", "weight": 15})
+        else:
+            checks.append({"id": "pcr", "name": "PCR (OI) Sentiment", "status": "WARN",
+                           "detail": f"PCR {pcr_f:.2f} is counter-trend for {ot} {side_u}", "weight": 15})
+            warnings.append(f"PCR {pcr_f:.2f} opposes {ot} direction.")
+    else:
+        checks.append({"id": "pcr", "name": "PCR (OI) Sentiment", "status": "WARN",
+                       "detail": "PCR unavailable on current snapshot", "weight": 15})
+
+    # 3. OI Walls & Max Pain
+    if support or resistance or max_pain:
+        wall_txt = f"Support {support or '—'} · Max Pain {max_pain or '—'} · Resistance {resistance or '—'}"
+        cramped = False
+        if spot > 0 and ot == "CE" and resistance and float(resistance) <= spot:
+            cramped = True
+        elif spot > 0 and ot == "PE" and support and float(support) >= spot:
+            cramped = True
+        checks.append({"id": "oi_walls", "name": "OI Walls & Max Pain", "status": "WARN" if cramped else "PASS",
+                       "detail": wall_txt + (" (near OI wall)" if cramped else ""), "weight": 10})
+        if cramped:
+            warnings.append(f"Spot is pressing directly into {und} OI wall.")
+    else:
+        checks.append({"id": "oi_walls", "name": "OI Walls & Max Pain", "status": "WARN",
+                       "detail": "OI support/resistance walls unavailable", "weight": 10})
+
+    # 4. Quant Score & Risk-Reward
+    if quant_score is not None:
+        qs_f = float(quant_score)
+        rr_txt = f" · Net R:R 1:{net_rr}" if net_rr else ""
+        if qs_f >= min_qs:
+            checks.append({"id": "quant", "name": "120-pt Quant Score & R:R", "status": "PASS",
+                           "detail": f"Score {qs_f:.0f}/120 (min {min_qs}){rr_txt}", "weight": 15})
+        else:
+            checks.append({"id": "quant", "name": "120-pt Quant Score & R:R", "status": "WARN",
+                           "detail": f"Score {qs_f:.0f}/120 is below learned threshold {min_qs}{rr_txt}", "weight": 15})
+            warnings.append(f"Quant score {qs_f:.0f}/120 below {min_qs}.")
+    else:
+        checks.append({"id": "quant", "name": "120-pt Quant Score & R:R", "status": "WARN",
+                       "detail": "Quant score not computed (manual contract)", "weight": 15})
+
+    # 5. Live Market News & Macro Catalysts
+    news_hits = []
+    try:
+        kws = (und, "NIFTY", "SENSEX", "RBI", "FED", "CPI", "INFLATION", "BANK")
+        for it in _market_news()[:20]:
+            title = str(it.get("title") or "").strip()
+            up = title.upper()
+            if any(k in up for k in kws):
+                news_hits.append(title)
+                if len(news_hits) >= 3:
+                    break
+    except Exception:
+        pass
+    checks.append({"id": "news", "name": "Market News & Macro Catalysts", "status": "PASS",
+                   "detail": f"{len(news_hits)} relevant headline(s) scanned" if news_hits else "No adverse index shock headlines", "weight": 10})
+
+    # 6. Self-Learning Mistake Guardrails
+    ok_learn, learn_why = E4.evaluate_candidate({
+        "sym": sym_label, "side": side_u, "instrument": "option",
+        "underlying": und, "opt_type": ot, "pcr": pcr,
+        "quant_score": quant_score, "chg_pct": chg_pct,
+    }, log_avoided=False)
+    if ok_learn:
+        checks.append({"id": "learning", "name": "Self-Learning Mistake Guardrails", "status": "PASS",
+                       "detail": f"Zero learned mistake conflicts (SL buffer {opt_sl_pct:.0f}%, min score {min_qs})", "weight": 15})
+    else:
+        checks.append({"id": "learning", "name": "Self-Learning Mistake Guardrails", "status": "BLOCK",
+                       "detail": learn_why, "weight": 15})
+        blockers.append(learn_why)
+
+    # 7. Daily -3% Max-Loss Guardrail & 100% Full Capital Sizing
+    guard = daily_pnl_guardrail(st)
+    cpl = float((setup or {}).get("cost_per_lot") or 0.0)
+    per_lot = entry_px * lot_sz + cpl if entry_px > 0 else 0.0
+    full_lots = int(cap // per_lot) if per_lot > 0 else 0
+    if guard["tripped"]:
+        msg = f"Daily -3% max-loss guardrail tripped ({guard['daily_pnl']:+,.2f} <= -{guard['limit_rs']:,.2f})."
+        checks.append({"id": "capital_risk", "name": "Daily Guardrail & 100% Capital Sizing", "status": "BLOCK",
+                       "detail": msg, "weight": 10})
+        blockers.append(msg)
+    elif full_lots < 1:
+        msg = f"Available capital ₹{cap:,.0f} cannot fund 1 lot of {sym_label} (₹{per_lot:,.2f}/lot)." if per_lot > 0 else "Option premium unavailable for full-capital sizing."
+        checks.append({"id": "capital_risk", "name": "Daily Guardrail & 100% Capital Sizing", "status": "BLOCK",
+                       "detail": msg, "weight": 10})
+        blockers.append(msg)
+    else:
+        deploy_rs = round(full_lots * per_lot, 2)
+        util_pct = round(100.0 * deploy_rs / cap, 1) if cap > 0 else 0.0
+        checks.append({"id": "capital_risk", "name": "Daily Guardrail & 100% Capital Sizing", "status": "PASS",
+                       "detail": f"Daily guard OK · 100% sizing = {full_lots} lot(s) ({util_pct}% of ₹{cap:,.0f})", "weight": 10})
+
+    # 8. Option Chain Liquidity & Freshness
+    if entry_px > 0 and (oc_valid or setup):
+        snap_st = (oc.get("snapshot_status") if oc_valid else "live") or "live"
+        checks.append({"id": "liquidity", "name": "Chain Liquidity & Freshness", "status": "PASS",
+                       "detail": f"Premium ₹{entry_px:.2f} · Lot {lot_sz} · Snapshot {snap_st}", "weight": 10})
+    else:
+        msg = f"Live option premium unavailable for {sym_label}."
+        checks.append({"id": "liquidity", "name": "Chain Liquidity & Freshness", "status": "BLOCK",
+                       "detail": msg, "weight": 10})
+        blockers.append(msg)
+
+    # Weighted confidence score (0-100)
+    score = 0
+    for c in checks:
+        w = c["weight"]
+        if c["status"] == "PASS":
+            score += w
+        elif c["status"] == "WARN":
+            score += int(round(w * 0.45))
+    verdict = "BLOCKED" if blockers else ("APPROVED" if score >= 65 else "CAUTION")
+
+    sl_px = None
+    tgt_px = None
+    if entry_px > 0:
+        if side_u == "BUY":
+            sl_px = round(max(entry_px * (1.0 - opt_sl_pct / 100.0), 0.05), 2)
+            tgt_px = round(entry_px + 2.0 * (entry_px - sl_px), 2)
+        else:
+            sl_px = round(entry_px * (1.0 + opt_sl_pct / 100.0), 2)
+            tgt_px = round(max(entry_px - 2.0 * (sl_px - entry_px), 0.05), 2)
+
+    deploy_notional = round(full_lots * per_lot, 2) if (full_lots > 0 and per_lot > 0) else 0.0
+    return {
+        "ok": not blockers,
+        "verdict": verdict,
+        "confidence_score": min(100, max(0, score)),
+        "universe_policy": "INDEX_OPTIONS_ONLY",
+        "underlying": und,
+        "opt_type": ot,
+        "strike": st_val,
+        "contract": sym_label,
+        "side": side_u,
+        "spot": spot or None,
+        "pcr": pcr,
+        "max_pain": max_pain,
+        "support": support,
+        "resistance": resistance,
+        "checks": checks,
+        "blocking_reasons": blockers,
+        "warnings": warnings,
+        "news_headlines": news_hits,
+        "recommended_order": {
+            "sym": sym_label,
+            "instrument": "option",
+            "underlying": und,
+            "opt_type": ot,
+            "strike": st_val,
+            "side": side_u,
+            "qty": full_lots if full_capital else max(1, min(full_lots, 1)),
+            "lot_size": lot_sz,
+            "cost_per_lot": cpl,
+            "entry": round(entry_px, 2) if entry_px > 0 else None,
+            "sl": sl_px,
+            "target": tgt_px,
+            "option_sl_pct": opt_sl_pct,
+            "notional": deploy_notional,
+            "capital_utilization_pct": round(100.0 * deploy_notional / cap, 1) if cap > 0 and deploy_notional > 0 else 0.0,
+            "full_capital": bool(full_capital),
+        },
+        "analyzed_at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+
 def get_index_setups(capital=None, risk_pct=1.0, limit=12):
-    """Live ranked Index-Option setups for the Index-Only Paper Desk scanner."""
+    """Live ranked Index-Option setups for the Index-Options-Only Paper Desk scanner."""
     from engines import learning as E4
     from engines import options_selector as OS
     st = _load()
@@ -617,16 +888,22 @@ def get_index_setups(capital=None, risk_pct=1.0, limit=12):
             "instrument": "option",
             "underlying": und,
             "opt_type": s.get("opt_type"),
-        })
+            "pcr": s.get("pcr"),
+            "quant_score": s.get("quant_score"),
+        }, log_avoided=False)
+        lot_sz = int(s.get("lot_size") or (OC.UNDERLYINGS.get(und) or (None, None, 1))[2] or 1)
+        per_lot = float(s.get("entry") or 0) * lot_sz + float(s.get("cost_per_lot") or 0)
+        full_lots = int(cap // per_lot) if per_lot > 0 else 0
         enriched.append({
             **s,
             "contract": sym_label,
+            "full_capital_lots": full_lots,
             "learning_ok": bool(ok_learn),
             "learning_note": why or "Passed guardrails",
         })
     return {
         "execution_mode": "MANUAL_ONLY",
-        "universe_policy": "INDEX_ONLY",
+        "universe_policy": "INDEX_OPTIONS_ONLY",
         "allowed_indices": sorted(ALLOWED_INDICES),
         "capital_basis": round(cap, 2),
         "risk_pct": float(risk_pct),
@@ -748,7 +1025,7 @@ def daily_trade_status(state=None):
     return {
         "compulsory_daily": True,
         "auto_mode": True,
-        "universe_policy": "INDEX_ONLY",
+        "universe_policy": "INDEX_OPTIONS_ONLY",
         "date_ist": today_str,
         "is_trading_day": is_trading_day,
         "trades_today": count_today,
@@ -764,7 +1041,7 @@ def daily_trade_status(state=None):
 
 
 def ensure_daily_trade(capital=None, risk_pct=1.0, force=False, full_capital=True):
-    """Guarantee at least 1 Index-Option paper trade per trading day (strictly Index-Only, no stocks)."""
+    """Guarantee at least 1 Index-Option paper trade per trading day (strictly Index Options Only, 100% full capital, always enforcing self-learning guardrails)."""
     st = _load()
     info = daily_trade_status(st)
     if info["traded_today"] and not force:
@@ -786,7 +1063,7 @@ def ensure_daily_trade(capital=None, risk_pct=1.0, force=False, full_capital=Tru
         return {"ok": False, "error": "No available paper capital left (100% currently deployed in open positions).", "daily_rule": info}
 
     rec = run_agent_scan(capital=cap, risk_pct=risk_pct, auto_execute=True,
-                         full_capital=full_capital, apply_learning=(not force))
+                         full_capital=full_capital, apply_learning=True)
     if rec and not rec.get("error") and (rec.get("order") or {}).get("ok"):
         return {
             "ok": True,
@@ -953,8 +1230,11 @@ def size_intraday(ltp, capital, risk_pct):
     return stop_dist, max(qty, 0)
 
 
-def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False, full_capital=False, apply_learning=True):
-    """Autonomous Index-Only Self-Learning Agent: scans live Index Option chains ONLY (never stocks), skips learned mistake patterns, and picks #1 clean index option setup."""
+def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False, full_capital=True, apply_learning=True):
+    """Autonomous Index-Options-Only Self-Learning Agent: scans live Index Option chains ONLY
+    (never stocks), runs the 8-factor pre-trade analysis gate, skips learned mistake patterns,
+    sizes to 100% of available capital by default, and picks the #1 clean index option setup.
+    """
     from engines import learning as E4
     from engines import options_selector as OS
 
@@ -967,10 +1247,13 @@ def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False, fu
         return {
             "error": "No live Index Option setups available yet. Wait for index option chains to warm up.",
             "unavailable": opt_scan.get("unavailable") or [],
-            "universe_policy": "INDEX_ONLY",
+            "universe_policy": "INDEX_OPTIONS_ONLY",
         }
 
+    ad = E4.get_adaptive_params()
+    opt_sl_pct = float(ad.get("option_sl_pct") or 25.0)
     top = None
+    top_analysis = None
     skipped = []
     for s in candidates:
         und = str(s.get("underlying") or s.get("sym") or "").upper()
@@ -988,25 +1271,38 @@ def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False, fu
                 "instrument": "option",
                 "underlying": und,
                 "opt_type": ot,
+                "pcr": s.get("pcr"),
+                "quant_score": s.get("quant_score"),
             })
             if not ok_learn:
                 skipped.append({"sym": sym_label, "reason": why})
                 continue
+        analysis = analyze_option_trade(
+            underlying=und, opt_type=ot, strike=strike, side=side,
+            capital=float(capital), full_capital=full_capital, setup=s,
+        )
+        if apply_learning and analysis.get("verdict") == "BLOCKED":
+            skipped.append({"sym": sym_label, "reason": "; ".join(analysis.get("blocking_reasons") or ["Blocked by pre-trade gate"])})
+            continue
         top = (s, sym_label, und, ot, strike, side, entry_px)
+        top_analysis = analysis
         break
 
     if top is None:
         return {
             "error": f"All {len(skipped)} live Index Option candidates were skipped by self-learning mistake guardrails.",
             "skipped_by_learning": skipped,
-            "universe_policy": "INDEX_ONLY",
+            "universe_policy": "INDEX_OPTIONS_ONLY",
         }
 
     s, sym_label, und, ot, strike, side, entry_px = top
     lot_sz = int(s.get("lot_size") or (OC.UNDERLYINGS.get(und) or (None, None, 1))[2] or 1)
     cpl = float(s.get("cost_per_lot") or 0.0)
-    sl = round(float(s["sl"]), 2) if s.get("sl") else round(max(entry_px * 0.75, 0.05), 2)
-    target = round(float(s["target"]), 2) if s.get("target") else round(entry_px * 1.5, 2)
+    if opt_sl_pct > 25.0 or not s.get("sl"):
+        sl = round(max(entry_px * (1.0 - opt_sl_pct / 100.0), 0.05), 2) if side == "BUY" else round(entry_px * (1.0 + opt_sl_pct / 100.0), 2)
+    else:
+        sl = round(float(s["sl"]), 2)
+    target = round(float(s["target"]), 2) if s.get("target") else round(entry_px + 2.0 * abs(entry_px - sl), 2)
     per_lot = entry_px * lot_sz + cpl
     if full_capital and per_lot > 0:
         lots = int(float(capital) // per_lot)
@@ -1017,8 +1313,10 @@ def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False, fu
     if lots < 1:
         return {"error": f"Capital ₹{float(capital):,.0f} cannot fund 1 lot of {sym_label} (₹{per_lot:,.2f}/lot)."}
 
+    deployed_rs = round(lots * per_lot, 2)
+    util_pct = round(100.0 * deployed_rs / float(capital), 1) if float(capital) > 0 else 0.0
     risk_budget = round(abs(entry_px - sl) * lots * lot_sz + lots * cpl, 2)
-    cap_tag = " · 100% Cap" if full_capital else ""
+    cap_tag = f" · 100% Cap ({util_pct}%)" if full_capital else ""
     regime = str(s.get("regime") or ("BULLISH" if ot == "CE" else "BEARISH"))
 
     rec = {
@@ -1042,9 +1340,12 @@ def run_agent_scan(capital=DEFAULT_CAPITAL, risk_pct=1.0, auto_execute=False, fu
         "t3": s.get("t3"),
         "qty": lots,
         "full_capital": bool(full_capital),
+        "deployed_notional": deployed_rs,
+        "capital_utilization_pct": util_pct,
         "risk_budget": risk_budget,
-        "universe_policy": "INDEX_ONLY",
+        "universe_policy": "INDEX_OPTIONS_ONLY",
         "skipped_by_learning": skipped,
+        "analysis": top_analysis,
         "reason": f"Index Auto-Agent {regime} #1{cap_tag} ({sym_label}, score {s.get('quant_score', '—')}, PCR {s.get('pcr', '—')})",
         "scanned_at": M.now_ist().strftime("%Y-%m-%d %H:%M:%S"),
     }
