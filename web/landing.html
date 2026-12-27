@@ -1441,13 +1441,39 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     }catch(e){ txt = when.toISOString().slice(11,19); }
     el.textContent = "Data sources: Upstox · NSE · Yahoo · Last sync " + txt + " IST";
   }
+  var pulseFails = 0, pulseRetryTimer = null;
+  function schedulePulseRetry(ms){
+    if(pulseRetryTimer) clearTimeout(pulseRetryTimer);
+    pulseRetryTimer = setTimeout(function(){
+      pulseRetryTimer = null;
+      if(!document.hidden) loadPulse();
+    }, ms);
+  }
+  function boardReconnecting(){
+    var st = $("board-state"), age = $("board-age");
+    if(st){ st.className = "state pre-open"; st.innerHTML = "<i></i>CONNECTING · RETRYING"; }
+    if(age) age.textContent = "waking live feed…";
+    var kicker = $("kicker"), kt = $("kicker-txt");
+    if(kicker && kt){ kicker.classList.remove("live","off"); kicker.classList.add("warn"); kt.textContent = "Connecting to live feed · retrying…"; }
+  }
   function loadPulse(){
     return fetch("/api/pulse", { cache: "no-store" })
       .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(d){ renderBoard(d); renderHeat(d); updateSync(d); })
+      .then(function(d){
+        pulseFails = 0;
+        if(pulseRetryTimer){ clearTimeout(pulseRetryTimer); pulseRetryTimer = null; }
+        renderBoard(d); renderHeat(d); updateSync(d);
+      })
       .catch(function(){
-        boardOffline(); heatOffline();
-        var el = $("syncBadge"); if(el) el.textContent = "Data sources: Upstox · NSE · Yahoo · Last sync unavailable";
+        pulseFails++;
+        if(pulseFails <= 2){
+          boardReconnecting();
+          schedulePulseRetry(4000);
+        } else {
+          boardOffline(); heatOffline();
+          var el = $("syncBadge"); if(el) el.textContent = "Data sources: Upstox · NSE · Yahoo · Last sync unavailable";
+          schedulePulseRetry(15000);
+        }
       });
   }
   loadPulse();

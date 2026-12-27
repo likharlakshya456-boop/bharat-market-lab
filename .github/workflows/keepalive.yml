@@ -1,0 +1,25 @@
+name: Keep Live Feed Warm
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping /api/status and /api/pulse
+        run: |
+          set -e
+          for path in /api/status /api/pulse; do
+            echo "Pinging https://bharat-market-lab.pages.dev${path} ..."
+            code=$(curl -sS -o /tmp/resp.json -w "%{http_code}" --max-time 60 --retry 3 --retry-delay 5 --retry-all-errors "https://bharat-market-lab.pages.dev${path}" || echo "000")
+            echo "$path -> HTTP $code"
+            head -c 240 /tmp/resp.json || true
+            echo ""
+          done

@@ -121,9 +121,13 @@
           pill.title = "NIFTY 50 · " + (d.market || "unknown") + ageNote + " · the same number as the terminal";
         })
         .catch(function () {
-          txt.textContent = "NIFTY · feed offline";
+          txt.textContent = "NIFTY · reconnecting…";
           pill.classList.remove("live");
-          pill.title = "Live feed unreachable right now — the terminal shows the same truth";
+          pill.title = "Live feed temporarily unreachable — retrying automatically";
+          if (!pill._retryScheduled) {
+            pill._retryScheduled = true;
+            setTimeout(function () { pill._retryScheduled = false; if (!document.hidden) poll(); }, 5000);
+          }
         });
     };
     poll();
