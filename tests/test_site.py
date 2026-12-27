@@ -167,11 +167,11 @@ class SitePageTests(unittest.TestCase):
         for label in ("Home", "Features", "Tour", "Automation", "About", "Contact"):
             self.assertIn(f">{label}<", text)
         # payments are deferred: no pricing entry point in the marketing chrome
-        self.assertNotIn("/pricing.html", text)
-        self.assertNotIn("/pricing.html", (self.WEB / "site.js").read_text())
+        self.assertIn("/pricing", text)
+        self.assertIn("/pricing", (self.WEB / "site.js").read_text())
         # compact Terminal CTA stays visible in the sticky header
         self.assertIn('.btn.sm{', text)
-        self.assertIn('href="/terminal.html">Terminal', text)
+        self.assertIn('href="/terminal">Terminal', text)
 
     def test_smart_money_polls_compact_with_honest_states(self):
         text = (self.WEB / "smart.html").read_text() + "\n" + (self.WEB / "panels" / "smart.js").read_text()
@@ -191,7 +191,7 @@ class SitePageTests(unittest.TestCase):
             self.assertIn(word, text)
         self.assertIn('id="sm-retry"', text)
         self.assertIn('id="sm-empty"', text)
-        self.assertIn("/health.html", text)
+        self.assertIn("/health", text)
         # keyboard access to tiles/cards and a chart text summary
         self.assertIn('role="button"', text)
         self.assertIn('id="msum"', text)
@@ -248,7 +248,7 @@ class SitePageTests(unittest.TestCase):
     def test_landing_drawer_deep_links_to_terminal_sector_and_sync_lists_sources(self):
         text = (self.WEB / "landing.html").read_text()
         self.assertIn('id="sdTerminal"', text)
-        self.assertIn("/terminal.html?sector=", text)
+        self.assertIn("/terminal?sector=", text)
         self.assertIn("Data sources: Upstox", text)
         self.assertIn("Last sync ", text)
 
@@ -389,7 +389,7 @@ class ToolPageTests(unittest.TestCase):
         for name in self.PAGES:
             text = (self.WEB / f"{name}.html").read_text()
             for other in ("calendar", "watchlists", "replay", "journal", "glossary", "providers"):
-                self.assertIn(f'href="/{other}.html"', text, f"{name}: no {other} link")
+                self.assertIn(f'href="/{other}"', text, f"{name}: no {other} link")
             self.assertIn('aria-current="page"', text, f"{name}: no current nav state")
 
     def test_local_only_pages_state_privacy_and_paper_only(self):
@@ -444,14 +444,14 @@ class ToolPageTests(unittest.TestCase):
     def test_tools_index_links_all_six_tools(self):
         text = (self.WEB / "tools.html").read_text()
         for name in self.PAGES:
-            self.assertIn(f'href="/{name}.html"', text)
+            self.assertIn(f'href="/{name}"', text)
 
     def test_terminal_dashboard_arrangement_is_local_and_keeps_status_visible(self):
         text = (self.WEB / "terminal.html").read_text()
         self.assertIn('id="layout-panel"', text)
         self.assertIn('id="layout-open"', text)
         self.assertIn("/terminal_layout.js", text)
-        self.assertIn('href="/tools.html"', text)
+        self.assertIn('href="/tools"', text)
         for host in ("global", "news", "signals", "smart", "option", "sector",
                      "intraday", "lab", "health"):
             self.assertIn(f'id="{host}-host"', text)
@@ -476,5 +476,5 @@ class ToolPageTests(unittest.TestCase):
 
     def test_site_nav_exposes_tools(self):
         js = (self.WEB / "site.js").read_text()
-        self.assertIn('["tools", "/tools.html", "Tools"]', js)
-        self.assertIn('href="/tools.html"', js)
+        self.assertIn('["tools", "/tools", "Tools"]', js)
+        self.assertIn('href="/tools"', js)

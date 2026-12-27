@@ -17,14 +17,14 @@
 <meta property="og:title" content="Glossary & Explainers · Bharat Market Lab">
 <meta property="og:description" content="Plain-language glossary for Bharat Market Lab: PCR, max pain, IV, OI, ORB, VWAP, FVG, BOS/CHoCH, breadth, freshness labels, global impact and session vocabulary.">
 <meta property="og:url" content="https://bharat-market-lab.pages.dev/glossary">
-<meta property="og:image" content="/og-1200x630.png">
+<meta property="og:image" content="https://bharat-market-lab.pages.dev/og-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Glossary & Explainers · Bharat Market Lab">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Glossary & Explainers · Bharat Market Lab">
 <meta name="twitter:description" content="Plain-language glossary for Bharat Market Lab: PCR, max pain, IV, OI, ORB, VWAP, FVG, BOS/CHoCH, breadth, freshness labels, global impact and session vocabulary.">
-<meta name="twitter:image" content="/og-1200x630.png">
+<meta name="twitter:image" content="https://bharat-market-lab.pages.dev/og-1200x630.png">
 
 <title>Glossary & Explainers · Bharat Market Lab</title>
 <link rel="stylesheet" href="/palette.css?v=1">
@@ -45,14 +45,14 @@
   </header>
 
   <nav class="tool-nav" aria-label="Market tools">
-    <a href="/tools.html">All tools</a>
-    <a href="/calendar.html">Calendar</a>
-    <a href="/watchlists.html">Watchlists</a>
-    <a href="/replay.html">Replay</a>
-    <a href="/journal.html">Journal</a>
-    <a href="/glossary.html" aria-current="page">Glossary</a>
-    <a href="/providers.html">Provider compare</a>
-    <a href="/terminal.html">Terminal →</a>
+    <a href="/tools">All tools</a>
+    <a href="/calendar">Calendar</a>
+    <a href="/watchlists">Watchlists</a>
+    <a href="/replay">Replay</a>
+    <a href="/journal">Journal</a>
+    <a href="/glossary" aria-current="page">Glossary</a>
+    <a href="/providers">Provider compare</a>
+    <a href="/terminal">Terminal →</a>
   </nav>
 
   <div class="tool-banner ok" role="note"><span>Always-visible definitions. No hover-only help, no tooltip dependency, no hidden formula.</span><span class="mono">PAPER · RESEARCH</span></div>
@@ -80,7 +80,7 @@
       <dt>Scope</dt><dd>One underlying, one expiry, one provider snapshot. PCR on one expiry is not comparable with another expiry.</dd>
       <dt>Official?</dt><dd><b>Calculated</b> by this app from provider OI. It is not an NSE-published index.</dd>
       <dt>Limits</dt><dd>OI can include hedges and spreads. A high PCR is not automatically bullish. If the snapshot is stale, invalid or missing, the interpretation is withheld.</dd>
-      <dt>Where</dt><dd><a href="/option.html">Option Lab</a> · terminal option panel</dd>
+      <dt>Where</dt><dd><a href="/option">Option Lab</a> · terminal option panel</dd>
     </dl>
   </article>
 
@@ -194,7 +194,7 @@
       <dt>invalid</dt><dd>A provider value failed a sanity check (for example IV outside its plausible range). It is not silently replaced.</dd>
       <dt>unverified</dt><dd>No trustworthy provider time and no fetch time, or a bar index without timezone. The app will not guess the time basis.</dd>
       <dt>fetch-time-only</dt><dd>The provider gave no quote timestamp, so age is measured from server receipt. The UI must say this rather than claim an exchange tick time.</dd>
-      <dt>Where</dt><dd><a href="/health.html">Source Health</a> and every quote row.</dd>
+      <dt>Where</dt><dd><a href="/health">Source Health</a> and every quote row.</dd>
     </dl>
   </article>
 
@@ -219,7 +219,7 @@
       <dt>BSE equity</dt><dd>Session clock only in this app. No verified BSE holiday feed is configured, so a BSE weekday holiday is <b>unknown</b> — never copied from NSE.</dd>
       <dt>Statuses</dt><dd><b>pre-open</b>, <b>open</b>, <b>closed</b>, <b>holiday</b>, <b>weekend</b>, <b>unknown</b>. A date outside the cached NSE holiday list's covered years is <b>unknown</b>, never “not a holiday”.</dd>
       <dt>Evidence</dt><dd>Every calendar payload carries the holiday source, fetch time, covered years and staleness. The month grid is evidence, not a prediction.</dd>
-      <dt>Where</dt><dd><a href="/calendar.html">Market Calendar</a>.</dd>
+      <dt>Where</dt><dd><a href="/calendar">Market Calendar</a>.</dd>
     </dl>
   </article>
 
@@ -234,7 +234,7 @@
       <dt>Frozen snapshot</dt><dd>At first save the page may request one quote for the symbol and store its envelope (last, change, status, source, provider time, fetch time, freshness basis). It is immutable: editing the entry never refreshes it. A symbol outside the quote catalogue triggers no request and is labelled <b>not_requested</b>.</dd>
       <dt>Privacy</dt><dd>Entries live in this browser's localStorage. There is no account, server database, analytics event or remote log. Export files contain private notes — handle them accordingly.</dd>
       <dt>Paper only</dt><dd>Paper tools and the paper engine run in MANUAL_ONLY mode and never place real orders. Optional server-side broker adapters are separate and disabled by default (BML_LIVE_TRADING=0).</dd>
-      <dt>Where</dt><dd><a href="/journal.html">Private Journal</a>.</dd>
+      <dt>Where</dt><dd><a href="/journal">Private Journal</a>.</dd>
     </dl>
   </article>
 
@@ -248,7 +248,7 @@
     </dl>
   </article>
 
-  <p class="tool-note">These definitions describe the current code, not a promise of future features. Where the app has no verified input, it shows <b>unknown</b> or <b>unavailable</b> instead of inventing one. <a href="/about.html#limits">Read the project limitations →</a></p>
+  <p class="tool-note">These definitions describe the current code, not a promise of future features. Where the app has no verified input, it shows <b>unknown</b> or <b>unavailable</b> instead of inventing one. <a href="/about#limits">Read the project limitations →</a></p>
 </main>
 <div id="site-footer"></div>
 <script src="/site.js"></script>

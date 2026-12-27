@@ -14,14 +14,14 @@
 <meta property="og:title" content="Live Terminal · Bharat Market Lab">
 <meta property="og:description" content="The Bharat Market Lab terminal: live index board, sector pulse, smart-money structure, option chain and paper trading in one view.">
 <meta property="og:url" content="https://bharat-market-lab.pages.dev/terminal">
-<meta property="og:image" content="/og-1200x630.png">
+<meta property="og:image" content="https://bharat-market-lab.pages.dev/og-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Live Terminal · Bharat Market Lab">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Live Terminal · Bharat Market Lab">
 <meta name="twitter:description" content="The Bharat Market Lab terminal: live index board, sector pulse, smart-money structure, option chain and paper trading in one view.">
-<meta name="twitter:image" content="/og-1200x630.png">
+<meta name="twitter:image" content="https://bharat-market-lab.pages.dev/og-1200x630.png">
 
 <meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -154,10 +154,10 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
   <div class="command-bottom" id="cmd-nav-drawer" aria-label="Terminal sections">
     <div class="nav-group"><span class="nav-glabel">Market</span><a class="navbtn" href="#global-host">Global Markets</a><a class="navbtn" href="#news-host">News Pulse</a></div>
     <div class="nav-group"><span class="nav-glabel">Structure</span><a class="navbtn" href="#smart-host">Smart Money</a><a class="navbtn" href="#intraday-host">Intraday Lab</a><a class="navbtn" href="#lab-host">Swing Lab</a></div>
-    <div class="nav-group"><span class="nav-glabel">Options &amp; Map</span><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="/charts.html">Multi-Chart</a><a class="navbtn" href="/scanner.html">Scanner</a><a class="navbtn" href="/fii.html">FII / DII</a></div>
-    <div class="nav-group"><span class="nav-glabel">Tools</span><a class="navbtn" href="#health-host">Source Health</a><a class="navbtn" href="/tools.html">Tools &amp; Calendar</a></div>
+    <div class="nav-group"><span class="nav-glabel">Options &amp; Map</span><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="/charts">Multi-Chart</a><a class="navbtn" href="/scanner">Scanner</a><a class="navbtn" href="/fii">FII / DII</a></div>
+    <div class="nav-group"><span class="nav-glabel">Tools</span><a class="navbtn" href="#health-host">Source Health</a><a class="navbtn" href="/tools">Tools &amp; Calendar</a></div>
     <div class="cmd-actions">
-      <a class="navbtn" id="term-paper-btn" href="/trades.html" title="Open simulated Paper Trading desk (no broker orders)" style="border-color:var(--forest-200);background:var(--forest-100);color:var(--forest-ink);font-weight:700">Paper Trade <span id="term-paper-badge" class="kbd-hint">PAPER</span></a>
+      <a class="navbtn" id="term-paper-btn" href="/trades" title="Open simulated Paper Trading desk (no broker orders)" style="border-color:var(--forest-200);background:var(--forest-100);color:var(--forest-ink);font-weight:700">Paper Trade <span id="term-paper-badge" class="kbd-hint">PAPER</span></a>
       <button class="navbtn" id="alerts-jump-btn" type="button" title="Jump to local price &amp; PCR alerts">Alerts <span id="alerts-count-badge" class="kbd-hint">0</span></button>
       <button class="navbtn" id="snapshot-export-btn" type="button" onclick="window.bmlExportSnapshot && window.bmlExportSnapshot()" title="Download a clean warm-cream PNG snapshot of current terminal readings">📷 Snapshot</button>
       <button class="navbtn" id="layout-open" type="button" title="Reorder or hide dashboard panels">Arrange panels</button>
@@ -197,12 +197,12 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
       <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
         <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">India VIX IV-Rank &amp; Events</div>
         <div id="pmb-vix" style="font:700 13px/1.4 'JetBrains Mono',monospace;color:var(--ink);margin-top:4px">Loading…</div>
-        <div id="pmb-vix-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/calendar.html" style="color:var(--forest)">Open Event Radar →</a></div>
+        <div id="pmb-vix-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/calendar" style="color:var(--forest)">Open Event Radar →</a></div>
       </div>
       <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
         <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Simulated Paper Book</div>
         <div id="pmb-paper" style="font:700 12.5px/1.4 'JetBrains Mono',monospace;color:var(--forest-ink);margin-top:4px">Paper only · no broker order</div>
-        <div id="pmb-paper-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/trades.html" style="color:var(--forest);font-weight:700">Open Paper Trading →</a> · <a href="/option.html" style="color:var(--forest)">Spreads →</a></div>
+        <div id="pmb-paper-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/trades" style="color:var(--forest);font-weight:700">Open Paper Trading →</a> · <a href="/option" style="color:var(--forest)">Spreads →</a></div>
       </div>
     </div>
   </details>
@@ -1183,11 +1183,11 @@ PollGuard.register("signals", 5000, pollSignals);
     if (it.action === "risk") { var b = document.getElementById("risk-open"); if (b) b.click(); return; }
     if (it.action === "snapshot") { if (window.bmlExportSnapshot) window.bmlExportSnapshot(); return; }
     if (it.action === "alerts") { var al = document.getElementById("wl-level"); if (al) { al.scrollIntoView({ behavior: "smooth", block: "center" }); al.focus(); } return; }
-    if (it.action === "charts") { location.href = "/charts.html"; return; }
-    if (it.action === "scanner") { location.href = "/scanner.html"; return; }
-    if (it.action === "fii") { location.href = "/fii.html"; return; }
-    if (it.action === "trades") { location.href = "/trades.html"; return; }
-    if (it.action === "control") { location.href = "/control.html"; return; }
+    if (it.action === "charts") { location.href = "/charts"; return; }
+    if (it.action === "scanner") { location.href = "/scanner"; return; }
+    if (it.action === "fii") { location.href = "/fii"; return; }
+    if (it.action === "trades") { location.href = "/trades"; return; }
+    if (it.action === "control") { location.href = "/control"; return; }
     if (it.action === "sectorHome") { location.hash = "#/"; gotoHost("sector-host"); return; }
     if (it.kind === "sector") { gotoSector(it.sector); return; }
     if (it.kind === "index") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -1456,7 +1456,7 @@ PollGuard.register("signals", 5000, pollSignals);
           var nextEv = (m.events || [])[0];
           if (vxs) vxs.innerHTML = (v.regime === "LOW_VOL" ? "Buyer regime" : v.regime === "HIGH_VOL" ? "Seller regime" : "Balanced") +
             (nextEv ? " · Next: " + nextEv.sym + " (" + nextEv.date + ")" : "") +
-            ' · <a href="/calendar.html" style="color:var(--forest)">Radar →</a>';
+            ' · <a href="/calendar" style="color:var(--forest)">Radar →</a>';
         } else {
           vx.textContent = "VIX unavailable";
         }
@@ -1556,7 +1556,7 @@ PollGuard.register("signals", 5000, pollSignals);
         cta: "Open Paper Trading →",
         target: function () { return document.getElementById("term-paper-btn") || document.getElementById("risk-open"); },
         onEnter: function () { window.scrollTo({ top: 0, behavior: "smooth" }); },
-        finishHref: "/trades.html"
+        finishHref: "/trades"
       }
     ];
   }

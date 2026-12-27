@@ -6,14 +6,14 @@
   "use strict";
 
   var NAV = [
-    ["home", "/landing.html", "Home"],
-    ["features", "/features.html", "Features"],
-    ["tour", "/tour.html", "Tour"],
-    ["automation", "/automation.html", "Automation"],
-    ["tools", "/tools.html", "Tools"],
-    ["trades", "/trades.html", "Paper Trade"],
-    ["about", "/about.html", "About"],
-    ["contact", "/contact.html", "Contact"]
+    ["home", "/", "Home"],
+    ["features", "/features", "Features"],
+    ["tour", "/tour", "Tour"],
+    ["automation", "/automation", "Automation"],
+    ["tools", "/tools", "Tools"],
+    ["trades", "/trades", "Paper Trade"],
+    ["about", "/about", "About"],
+    ["contact", "/contact", "Contact"]
   ];
 
   function el(html) {
@@ -31,14 +31,14 @@
     host.appendChild(el(
       '<header class="site-top">' +
         '<div class="site-wrap">' +
-          '<a class="site-brand" href="/landing.html" aria-label="Bharat Market Lab home">' +
+          '<a class="site-brand" href="/landing" aria-label="Bharat Market Lab home">' +
             '<span class="mark">₹</span>' +
             '<span><b>BHARAT <span>MARKET LAB</span></b><small>NSE · BSE · India-first research</small></span>' +
           "</a>" +
           '<button class="site-burger" type="button" aria-controls="site-nav" aria-label="Menu" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' +
           '<nav class="site-nav" id="site-nav" aria-label="Site">' + nav + "</nav>" +
           '<span class="site-live" id="site-live" title="Live NIFTY 50 from this machine&#39;s feed"><span class="dot"></span><span id="site-live-txt">NIFTY ···</span></span>' +
-          '<a class="btn primary sm" href="/terminal.html">Terminal <span class="arrow">→</span></a>' +
+          '<a class="btn primary sm" href="/terminal">Terminal <span class="arrow">→</span></a>' +
         "</div>" +
       "</header>"
     ));
@@ -71,23 +71,25 @@
               '<p class="disc">Educational market-research software, not investment advice. Paper trading is the default (MANUAL_ONLY); optional broker-API execution is disabled by default (BML_LIVE_TRADING=0) and never triggered automatically. Market data comes from public sources and may be delayed.</p>' +
             "</div>" +
             "<div><h3>Product</h3><ul>" +
-              '<li><a href="/features.html">Features</a></li>' +
-              '<li><a href="/tour.html">Screenshot tour</a></li>' +
-              '<li><a href="/automation.html">Daily automation</a></li>' +
-              '<li><a href="/terminal.html">Open terminal</a></li>' +
-              '<li><a href="/trades.html">Paper trading</a></li>' +
-              '<li><a href="/tools.html">Market tools</a></li>' +
+              '<li><a href="/features">Features</a></li>' +
+              '<li><a href="/tour">Screenshot tour</a></li>' +
+              '<li><a href="/automation">Daily automation</a></li>' +
+              '<li><a href="/terminal">Open terminal</a></li>' +
+              '<li><a href="/trades">Paper trading</a></li>' +
+              '<li><a href="/tools">Market tools</a></li>' +
+              '<li><a href="/pricing">Pricing</a></li>' +
             "</ul></div>" +
             "<div><h3>Project</h3><ul>" +
-              '<li><a href="/about.html">About the work</a></li>' +
-              '<li><a href="/contact.html">Contact</a></li>' +
+              '<li><a href="/about">About the work</a></li>' +
+              '<li><a href="/contact">Contact</a></li>' +
               '<li><a href="https://github.com/likharlakshya456-boop/bharat-market-lab" rel="noopener" target="_blank">GitHub</a></li>' +
-              '<li><a href="/health.html">Source health</a></li>' +
+              '<li><a href="/health">Source health</a></li>' +
             "</ul></div>" +
             "<div><h3>Honesty</h3><ul>" +
-              '<li><a href="/about.html#limits">Limitations</a></li>' +
-              '<li><a href="/automation.html#guardrails">Execution guardrails</a></li>' +
-              '<li><a href="/tour.html#data">Data sources</a></li>' +
+              '<li><a href="/about#limits">Limitations</a></li>' +
+              '<li><a href="/automation#guardrails">Execution guardrails</a></li>' +
+              '<li><a href="/tour#data">Data sources</a></li>' +
+              '<li><a href="/privacy">Privacy</a></li>' +
             "</ul></div>" +
           "</div>" +
           '<div class="base"><span>© <span id="site-year">2026</span> Bharat Market Lab · India-first market research</span><span>Paper-first · MANUAL_ONLY by default · optional broker API off</span><button type="button" class="bml-calm-btn" data-calm-toggle aria-pressed="false" title="Calm mode — reduces motion and decorative transitions">Calm: off</button></div>' +
