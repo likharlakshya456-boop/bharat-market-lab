@@ -58,11 +58,12 @@ export async function onRequest(context) {
     headers.delete(h);
   }
 
+  const isStream = url.pathname.startsWith("/api/stream/");
   const init = {
     method: request.method,
     headers,
     redirect: "manual",
-    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    ...(isStream ? {} : { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) }),
   };
   if (request.method !== "GET" && request.method !== "HEAD") {
     const body = await request.arrayBuffer();
@@ -72,6 +73,7 @@ export async function onRequest(context) {
     init.body = body;
   }
 
+  const startedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
   let res;
   try {
     res = await fetch(origin + url.pathname + url.search, init);
@@ -82,19 +84,42 @@ export async function onRequest(context) {
       detail: timedOut ? "upstream timed out" : "upstream unreachable",
     });
   }
+  const proxyMs = ((typeof performance !== "undefined" ? performance.now() : Date.now()) - startedAt).toFixed(1);
+  const upTiming = res.headers.get("server-timing");
+  const serverTiming = upTiming ? `${upTiming}, cf-proxy;dur=${proxyMs}` : `cf-proxy;dur=${proxyMs}`;
+  const etag = res.headers.get("etag");
 
   const ctype = (res.headers.get("content-type") || "").toLowerCase();
-  const text = await res.text();
-  if (request.method === "HEAD" || res.status === 204) {
-    return new Response(null, {
-      status: res.status,
+
+  // Pass Server-Sent Events (/api/stream/*) straight through without buffering.
+  if (isStream && res.status === 200 && ctype.includes("text/event-stream")) {
+    return new Response(res.body, {
+      status: 200,
       headers: {
-        "content-type": "application/json; charset=utf-8",
+        "content-type": "text/event-stream; charset=utf-8",
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",
+        "x-accel-buffering": "no",
+        "server-timing": serverTiming,
       },
     });
   }
+
+  // Fast 304 Not Modified / 204 / HEAD passthrough without body read.
+  if (request.method === "HEAD" || res.status === 204 || res.status === 304) {
+    const outHeaders = {
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "server-timing": serverTiming,
+    };
+    if (res.status !== 304) {
+      outHeaders["content-type"] = "application/json; charset=utf-8";
+    }
+    if (etag) outHeaders["etag"] = etag;
+    return new Response(null, { status: res.status, headers: outHeaders });
+  }
+
+  const text = await res.text();
   if (!ctype.includes("application/json")) {
     return json(502, {
       error: "api backend returned a non-JSON response",
@@ -110,12 +135,15 @@ export async function onRequest(context) {
       upstream_status: res.status,
     });
   }
+  const outHeaders = {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "server-timing": serverTiming,
+  };
+  if (etag) outHeaders["etag"] = etag;
   return new Response(text, {
     status: res.status,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store",
-      "x-content-type-options": "nosniff",
-    },
+    headers: outHeaders,
   });
 }

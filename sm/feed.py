@@ -110,6 +110,78 @@ GOT, LOCK = {}, threading.Lock()
 _SAVE_LOCK = threading.Lock()
 _DAILY_FAILED = {}
 _UX_CURSOR = {"i": 0}
+_STATE_VERSION = 0
+_UPDATE_COND = threading.Condition()
+_DHAN_ID_TO_INDEX = {v: k for k, v in DHAN_INDEX_IDS.items()}
+
+
+def state_version():
+    """Monotonic counter incremented whenever STATE receives fresher market data."""
+    return _STATE_VERSION
+
+
+def _notify_update():
+    """Wake SSE subscribers and invalidate pre-serialized response caches."""
+    global _STATE_VERSION
+    with _UPDATE_COND:
+        _STATE_VERSION += 1
+        _UPDATE_COND.notify_all()
+
+
+def wait_for_update(since_version, timeout=15.0):
+    """Block until state_version() > since_version or timeout expires."""
+    with _UPDATE_COND:
+        if _STATE_VERSION <= since_version:
+            _UPDATE_COND.wait(timeout=timeout)
+        return _STATE_VERSION
+
+
+def _on_dhan_tick(sec_id, ltp, ts):
+    """Apply a real-time DhanHQ WebSocket tick directly into STATE in <1 ms."""
+    sym = _DHAN_ID_TO_INDEX.get(str(sec_id))
+    if not sym or ltp is None:
+        return
+    try:
+        ltp_f = float(ltp)
+        if ltp_f <= 0:
+            return
+    except (TypeError, ValueError):
+        return
+    session = M.market_status()
+    if session != "open":
+        return
+    vk = "last_trade"
+    with LOCK:
+        cur = dict((STATE.get("indices") or {}).get(sym) or {})
+        if not cur:
+            return
+        prev = cur.get("prev")
+        pct = Q.pct_change(ltp_f, prev) if prev else cur.get("pct")
+        chg = Q.change(ltp_f, prev) if prev else cur.get("change")
+        cls = Q.classify(ts, ts, session, vk, "dhan", now=ts)
+        cur.update({
+            "ltp": Q.round_to(ltp_f, 2),
+            "change": Q.round_to(chg, 4) if chg is not None else cur.get("change"),
+            "pct": Q.round_to(pct, 6) if pct is not None else cur.get("pct"),
+            "pct_bps": Q.round_to(Q.signed_bps(pct), 3) if pct is not None else cur.get("pct_bps"),
+            "source": "dhan",
+            "source_time": Q.iso_utc(ts),
+            "fetch_time": Q.iso_utc(ts),
+            "session": session,
+            "value_kind": vk,
+            "age_sec": cls["age_sec"],
+            "status": cls["status"],
+            "freshness_basis": cls["freshness_basis"],
+            "source_time_quality": "provider_live",
+            "is_live": bool(cls["status"] == "fresh"),
+            "delay": cls["age_sec"],
+        })
+        STATE["indices"][sym] = cur
+        STATE["time"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    _notify_update()
+
+
+DF.on_tick(_on_dhan_tick)
 
 
 def fno_symbols():
@@ -508,6 +580,7 @@ def cycle(stocks_too, structure):
                   "delay": cls["age_sec"]}
     with LOCK:
         STATE.update(stocks=stocks, indices=idx, time=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    _notify_update()
 
 
 def next_expiry(key):
@@ -1128,7 +1201,7 @@ def run(log=print):
                     log(f"NSE list: {e}")
                 last["nse"] = time.time()
             slow = time.time() < STATE["slow_until"]
-            every = 4 if live and not slow else 60 if live else 300
+            every = 4 if live and not slow else 60 if live else 60
             if time.time() - last["stocks"] >= every:
                 st = time.time() - last["struct"] >= 60
                 cycle(True, st)
@@ -1139,7 +1212,7 @@ def run(log=print):
                 cycle(False, False)
         except Exception as e:
             log(f"feed: {e}")
-        time.sleep(1 if M.is_open() else 60)
+        time.sleep(0.5 if M.is_open() else 30)
 
 
 def fast_syms(data_dir=None):
@@ -1157,29 +1230,94 @@ def fast_syms(data_dir=None):
     return syms
 
 
+def _apply_fast_index_quotes(nse_map, ux_map):
+    """Merge fresh official NSE/Upstox index quotes directly into STATE without waiting for Yahoo."""
+    session = M.market_status()
+    vk = "official_close" if session == "closed" else "last_trade"
+    now = time.time()
+    changed = False
+    with LOCK:
+        if not STATE.get("indices"):
+            return False
+        for k in INDEX_NAMES:
+            cur = dict((STATE["indices"].get(k)) or {})
+            if not cur:
+                continue
+            q = nse_map.get(k) if k in NSE.INDEX_SYMBOLS else None
+            src = "nse"
+            if not (q and q.get("last") and not (session == "open" and now - (q.get("fetch_time") or 0) > 30)):
+                q = ux_map.get(k)
+                src = "upstox"
+            if not (q and q.get("last")):
+                continue
+            ltp = float(q["last"])
+            prev = q.get("prev") or cur.get("prev")
+            ft = q.get("fetch_time") or q.get("time") or now
+            st = q.get("source_time")
+            pct = Q.pct_change(ltp, prev) if prev else cur.get("pct")
+            chg = Q.change(ltp, prev) if prev else cur.get("change")
+            cls = Q.classify(st, ft, session, vk, src, now=now)
+            opn = q.get("open")
+            from_open = Q.round_to((ltp / opn - 1) * 100, 2) if opn else cur.get("from_open")
+            cur.update({
+                "ltp": Q.round_to(ltp, 2),
+                "prev": Q.round_to(prev, 4) if prev else None,
+                "change": Q.round_to(chg, 4) if chg is not None else cur.get("change"),
+                "pct": Q.round_to(pct, 6) if pct is not None else cur.get("pct"),
+                "pct_bps": Q.round_to(Q.signed_bps(pct), 3) if pct is not None else cur.get("pct_bps"),
+                "from_open": from_open,
+                "source": src,
+                "source_time": Q.iso_utc(st),
+                "fetch_time": Q.iso_utc(ft),
+                "session": session,
+                "value_kind": vk,
+                "age_sec": cls["age_sec"],
+                "status": cls["status"],
+                "freshness_basis": cls["freshness_basis"],
+                "source_time_quality": q.get("source_time_quality") or "unavailable",
+                "is_live": bool(cls["status"] == "fresh" and session == "open"),
+                "delay": cls["age_sec"],
+            })
+            STATE["indices"][k] = cur
+            changed = True
+        if changed:
+            STATE["time"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    if changed:
+        _notify_update()
+    return changed
+
+
 def fast_lane(log=print):
-    """Re-quote indices + open positions every few seconds.
+    """Re-quote indices + open positions on a sub-second open-market cadence.
 
     The rolling universe window cycles ~2,400 names in ~72 s, so any single stock
-    can be a minute old. This lane keeps the numbers you actually watch at 1-3 s:
-    indices via the official Upstox print, positions via one batched call.
+    can be a minute old. This lane keeps indices + open positions fresh and merges
+    official NSE/Upstox prints directly into STATE so /api/pulse and /api/stream/pulse
+    reflect every fresh print in milliseconds.
     """
     while True:
         try:
             syms = fast_syms()
-            # Warm the official NSE cache on the same 2 s cadence: one
-            # allIndices fetch serves every NSE index the cycle boards.
+            nse_map = {}
+            ux_map = {}
             try:
-                NSE.indices()
+                nse_map = NSE.indices() or {}
             except Exception:
-                pass
+                nse_map = {}
             for s in syms:
                 if s in INDICES or s in ("FINNIFTY", "MIDCPNIFTY"):
-                    UX.quote(s, ttl=0)
+                    try:
+                        q = UX.quote(s, ttl=0)
+                        if q:
+                            ux_map[s] = q
+                    except Exception:
+                        pass
+            if nse_map or ux_map:
+                _apply_fast_index_quotes(nse_map, ux_map)
             eq = [s for s in syms if s not in INDICES and s not in ("FINNIFTY", "MIDCPNIFTY")]
             if eq:
                 UX.quotes(eq)
-            time.sleep(1 if M.is_open() else 30)
+            time.sleep(0.5 if M.is_open() else 20)
         except Exception as e:
             log(f"fast lane: {e}")
-            time.sleep(10)
+            time.sleep(5)

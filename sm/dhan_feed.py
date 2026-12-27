@@ -13,11 +13,18 @@ from . import breakers as B
 ROOT = Path(__file__).resolve().parent.parent
 API = "https://api.dhan.co/v2"
 LIVE_TICKS = {}
+_TICK_CALLBACKS = []
 _STREAM_THREAD = None
 _STREAM_RUNNING = False
 _STREAM_ERROR = None
 _STATUS_CACHE = {"at": 0.0, "data": None}
 _STATUS_TTL = 30
+
+
+def on_tick(cb):
+    """Register a lightweight callback(security_id, ltp, ts) invoked on every WebSocket tick."""
+    if callable(cb) and cb not in _TICK_CALLBACKS:
+        _TICK_CALLBACKS.append(cb)
 
 
 def _load_env():
@@ -108,10 +115,15 @@ def start_stream():
                 while True:
                     data = feed.get_data()
                     if isinstance(data, dict) and data.get("security_id"):
-                        LIVE_TICKS[str(data["security_id"])] = {
-                            "ltp": data.get("LTP"),
-                            "ts": time.time(),
-                        }
+                        sid = str(data["security_id"])
+                        ltp = data.get("LTP")
+                        ts = time.time()
+                        LIVE_TICKS[sid] = {"ltp": ltp, "ts": ts}
+                        for cb in list(_TICK_CALLBACKS):
+                            try:
+                                cb(sid, ltp, ts)
+                            except Exception:
+                                pass
             except Exception as e:
                 _STREAM_RUNNING = False
                 _STREAM_ERROR = str(e)

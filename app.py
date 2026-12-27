@@ -11,6 +11,7 @@ import json
 import os
 import re
 import secrets
+import socket
 import threading
 import time
 from datetime import datetime, timezone, timedelta
@@ -130,16 +131,33 @@ def current_user(handler):
     return row, token
 
 
-def send_json(handler, obj, code=200, cookie=None, cache="no-store"):
-    # compact separators keep large market payloads smaller with identical JSON
-    body = json.dumps(obj, default=str, separators=(",", ":")).encode()
-    accept = (getattr(handler, "headers", {}) or {}).get("Accept-Encoding", "") or ""
-    compressed = len(body) > 1024 and "gzip" in accept.lower()
-    if compressed:
-        body = gzip.compress(body, 6)
+def _server_timing_ms(handler, fallback_t0):
+    t0 = getattr(handler, "_req_t0", None) or fallback_t0
+    return max(0.0, (time.perf_counter() - t0) * 1000.0)
 
-    # Strong ETag from the body hash; honour If-None-Match → 304 (no body).
-    etag = '"' + hashlib.sha256(body).hexdigest() + '"'
+
+def _pack_json_entry(obj):
+    raw = json.dumps(obj, default=str, separators=(",", ":")).encode()
+    gz = gzip.compress(raw, 1) if len(raw) > 1024 else None
+    etag_raw = '"' + hashlib.sha256(raw).hexdigest() + '"'
+    etag_gz = ('"' + hashlib.sha256(gz).hexdigest() + '"') if gz is not None else etag_raw
+    return {
+        "raw": raw,
+        "gz": gz,
+        "etag_raw": etag_raw,
+        "etag_gz": etag_gz,
+        "at": time.monotonic(),
+    }
+
+
+def send_prebuilt(handler, entry, code=200, cookie=None, cache="no-store", timing_label="app"):
+    t0 = time.perf_counter()
+    accept = (getattr(handler, "headers", {}) or {}).get("Accept-Encoding", "") or ""
+    compressed = entry["gz"] is not None and "gzip" in accept.lower()
+    body = entry["gz"] if compressed else entry["raw"]
+    etag = entry["etag_gz"] if compressed else entry["etag_raw"]
+    dur_ms = _server_timing_ms(handler, t0)
+
     inm = (getattr(handler, "headers", {}) or {}).get("If-None-Match", "")
     if inm and inm.strip('"') == etag.strip('"'):
         try:
@@ -148,6 +166,7 @@ def send_json(handler, obj, code=200, cookie=None, cache="no-store"):
             handler.send_header("Cache-Control", cache)
             handler.send_header("ETag", etag)
             handler.send_header("Vary", "Accept-Encoding")
+            handler.send_header("Server-Timing", f"{timing_label};dur={dur_ms:.2f}")
             handler.send_header("Content-Length", "0")
             if cookie:
                 handler.send_header("Set-Cookie", cookie)
@@ -162,6 +181,7 @@ def send_json(handler, obj, code=200, cookie=None, cache="no-store"):
         handler.send_header("Cache-Control", cache)
         handler.send_header("ETag", etag)
         handler.send_header("Vary", "Accept-Encoding")
+        handler.send_header("Server-Timing", f"{timing_label};dur={dur_ms:.2f}")
         if compressed:
             handler.send_header("Content-Encoding", "gzip")
         handler.send_header("Content-Length", str(len(body)))
@@ -171,6 +191,117 @@ def send_json(handler, obj, code=200, cookie=None, cache="no-store"):
         handler.wfile.write(body)
     except (BrokenPipeError, ConnectionResetError, OSError):
         handler.close_connection = True
+
+
+def send_json(handler, obj, code=200, cookie=None, cache="no-store"):
+    t0 = time.perf_counter()
+    # compact separators keep large market payloads smaller with identical JSON
+    body = json.dumps(obj, default=str, separators=(",", ":")).encode()
+    accept = (getattr(handler, "headers", {}) or {}).get("Accept-Encoding", "") or ""
+    compressed = len(body) > 1024 and "gzip" in accept.lower()
+    if compressed:
+        body = gzip.compress(body, 1)
+
+    # Strong ETag from the body hash; honour If-None-Match → 304 (no body).
+    etag = '"' + hashlib.sha256(body).hexdigest() + '"'
+    dur_ms = _server_timing_ms(handler, t0)
+    inm = (getattr(handler, "headers", {}) or {}).get("If-None-Match", "")
+    if inm and inm.strip('"') == etag.strip('"'):
+        try:
+            handler.send_response(304)
+            handler.send_header("Content-Type", "application/json")
+            handler.send_header("Cache-Control", cache)
+            handler.send_header("ETag", etag)
+            handler.send_header("Vary", "Accept-Encoding")
+            handler.send_header("Server-Timing", f"app;dur={dur_ms:.2f}")
+            handler.send_header("Content-Length", "0")
+            if cookie:
+                handler.send_header("Set-Cookie", cookie)
+            handler.end_headers()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            handler.close_connection = True
+        return
+
+    try:
+        handler.send_response(code)
+        handler.send_header("Content-Type", "application/json")
+        handler.send_header("Cache-Control", cache)
+        handler.send_header("ETag", etag)
+        handler.send_header("Vary", "Accept-Encoding")
+        handler.send_header("Server-Timing", f"app;dur={dur_ms:.2f}")
+        if compressed:
+            handler.send_header("Content-Encoding", "gzip")
+        handler.send_header("Content-Length", str(len(body)))
+        if cookie:
+            handler.send_header("Set-Cookie", cookie)
+        handler.end_headers()
+        handler.wfile.write(body)
+    except (BrokenPipeError, ConnectionResetError, OSError):
+        handler.close_connection = True
+
+
+# Pre-serialized + pre-gzipped RAM response cache with stale-while-revalidate.
+# Eliminates repeated JSON serialization, gzip compression, SHA-256 hashing,
+# and blocking upstream fetches on hot read-only endpoints.
+_HOT_LOCK = threading.Lock()
+_HOT_ENTRIES = {}
+_HOT_INFLIGHT = set()
+_PAPER_VERSION = 0
+
+
+def bump_paper_version():
+    global _PAPER_VERSION
+    _PAPER_VERSION += 1
+    with _HOT_LOCK:
+        for k in list(_HOT_ENTRIES):
+            if isinstance(k, tuple) and k and k[0] == "paper_portfolio":
+                _HOT_ENTRIES.pop(k, None)
+
+
+def _refresh_hot_key(key, builder):
+    try:
+        entry = _pack_json_entry(builder())
+        with _HOT_LOCK:
+            _HOT_ENTRIES[key] = entry
+    except Exception:
+        pass
+    finally:
+        with _HOT_LOCK:
+            _HOT_INFLIGHT.discard(key)
+
+
+def prewarm_hot(key, builder):
+    """Build and store a pre-serialized response entry in RAM."""
+    entry = _pack_json_entry(builder())
+    with _HOT_LOCK:
+        _HOT_ENTRIES[key] = entry
+    return entry
+
+
+def serve_hot(handler, key, ttl, builder, stale_max=None, cache="no-store", force=False):
+    """Serve pre-serialized bytes from RAM in <1 ms; stale-while-revalidate when older than ttl."""
+    now = time.monotonic()
+    if not force:
+        with _HOT_LOCK:
+            entry = _HOT_ENTRIES.get(key)
+        if entry is not None:
+            age = now - entry["at"]
+            if age < ttl:
+                return send_prebuilt(handler, entry, cache=cache, timing_label="app-ram")
+            if stale_max is not None and age < stale_max:
+                with _HOT_LOCK:
+                    if key not in _HOT_INFLIGHT:
+                        _HOT_INFLIGHT.add(key)
+                        threading.Thread(
+                            target=_refresh_hot_key,
+                            args=(key, builder),
+                            daemon=True,
+                        ).start()
+                return send_prebuilt(handler, entry, cache=cache, timing_label="app-swr")
+    entry = _pack_json_entry(builder())
+    with _HOT_LOCK:
+        _HOT_ENTRIES[key] = entry
+    return send_prebuilt(handler, entry, cache=cache, timing_label="app-cold")
 
 
 def session_cookie(token, max_age=30*86400, clear=False):
@@ -807,16 +938,7 @@ def tick(syms):
 BACKTEST_FILE = ROOT / "data" / "backtest_choch.json"
 
 
-def sweep_choch_payload():
-    """The intraday strategy's current setups (shared by the JSON route and email alerts).
-
-    Uses the same causal rules as lab.strategies.choch_sweep on real 5m OHLC, so
-    the table and the email never claim a setup the backtest did not measure.
-    """
-    now = time.time()
-    with _SWEEP_LOCK:
-        if _SWEEP_CACHE["v"] is not None and now - _SWEEP_CACHE["t"] < 20:
-            return _SWEEP_CACHE["v"]
+def _compute_sweep_choch():
     intel = E1.scan()
     regime = intel.get("regime", "NEUTRAL")
     allrows = intel.get("bullish", []) + intel.get("bearish", [])
@@ -838,11 +960,41 @@ def sweep_choch_payload():
     payload = {"regime": regime, "execution_mode": "MANUAL_ONLY",
                "evaluated": len(pool), "setups": setups, "errors": errors}
     with _SWEEP_LOCK:
-        _SWEEP_CACHE.update(t=time.time(), v=payload)
+        _SWEEP_CACHE.update(t=time.time(), v=payload, inflight=False)
     return payload
 
 
-_SWEEP_CACHE = {"t": 0.0, "v": None}
+def _refresh_sweep_choch_bg():
+    try:
+        _compute_sweep_choch()
+    except Exception:
+        with _SWEEP_LOCK:
+            _SWEEP_CACHE["inflight"] = False
+
+
+def sweep_choch_payload(allow_stale=True):
+    """The intraday strategy's current setups (shared by the JSON route and email alerts).
+
+    Uses the same causal rules as lab.strategies.choch_sweep on real 5m OHLC, so
+    the table and the email never claim a setup the backtest did not measure.
+    When a cached snapshot already exists, serves it immediately (<1 ms) and
+    refreshes asynchronously in the background so HTTP requests never stall.
+    """
+    now = time.time()
+    with _SWEEP_LOCK:
+        cached_val = _SWEEP_CACHE["v"]
+        age = now - _SWEEP_CACHE["t"]
+        if cached_val is not None and age < 20:
+            return cached_val
+        if allow_stale and cached_val is not None and age < 300:
+            if not _SWEEP_CACHE.get("inflight"):
+                _SWEEP_CACHE["inflight"] = True
+                threading.Thread(target=_refresh_sweep_choch_bg, daemon=True).start()
+            return cached_val
+    return _compute_sweep_choch()
+
+
+_SWEEP_CACHE = {"t": 0.0, "v": None, "inflight": False}
 _SWEEP_LOCK = threading.Lock()
 
 
@@ -969,6 +1121,8 @@ def api_get_not_found(path):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(ROOT / "web"), **k)
 
@@ -1002,10 +1156,41 @@ class Handler(SimpleHTTPRequestHandler):
     def send_json(self, obj, code=200, cookie=None, cache="no-store"):
         return send_json(self, obj, code=code, cookie=cookie, cache=cache)
 
+    def _stream_pulse(self):
+        """Real-time Server-Sent Events stream pushing /api/pulse frames on every tick."""
+        self.close_connection = True
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self.send_header("X-Accel-Buffering", "no")
+            self.end_headers()
+            ver = F.state_version()
+            frame = json.dumps(F.pulse(), default=str, separators=(",", ":"))
+            self.wfile.write(f"retry: 1500\nevent: pulse\ndata: {frame}\n\n".encode())
+            self.wfile.flush()
+            deadline = time.monotonic() + 300.0
+            while time.monotonic() < deadline:
+                new_ver = F.wait_for_update(ver, timeout=15.0)
+                if new_ver != ver:
+                    ver = new_ver
+                    frame = json.dumps(F.pulse(), default=str, separators=(",", ":"))
+                    self.wfile.write(f"event: pulse\ndata: {frame}\n\n".encode())
+                else:
+                    self.wfile.write(b": ping\n\n")
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
     def do_GET(self):
+        self._req_t0 = time.perf_counter()
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
+            # Real-time Server-Sent Events stream for /api/pulse
+            if u.path == "/api/stream/pulse":
+                return self._stream_pulse()
             # Public API discovery & live feed alias
             if u.path in ("/api", "/api/", "/api/endpoints"):
                 return self.send_json({
@@ -1016,6 +1201,7 @@ class Handler(SimpleHTTPRequestHandler):
                         "ready": "/api/ready",
                         "feed": "/api/feed",
                         "pulse": "/api/pulse",
+                        "stream_pulse": "/api/stream/pulse",
                         "live": "/api/sm/live",
                         "quote": "/api/sm/quote?sym=NIFTY",
                         "chart": "/api/sm/chart?sym=NIFTY&tf=5m",
@@ -1033,29 +1219,50 @@ class Handler(SimpleHTTPRequestHandler):
                     },
                 }, cache="public, max-age=60")
             if u.path == "/api/feed":
-                return self.send_json(F.snapshot(paths=q.get("paths", "0") == "1",
-                                                 brief=q.get("brief", "1") == "1",
-                                                 smart=q.get("smart", "0") == "1"),
-                                      cache="no-store")
+                p_flag = q.get("paths", "0") == "1"
+                b_flag = q.get("brief", "1") == "1"
+                s_flag = q.get("smart", "0") == "1"
+                return serve_hot(
+                    self, ("sm_live", p_flag, b_flag, s_flag, F.state_version()), 1.5,
+                    lambda: F.snapshot(paths=p_flag, brief=b_flag, smart=s_flag),
+                    cache="no-store",
+                )
             # Smart Money
             if u.path == "/api/sm/live":
-                # public market data only -> short shared cache is safe
-                return self.send_json(F.snapshot(paths=q.get("paths", "1") == "1",
-                                                 brief=q.get("brief", "0") == "1",
-                                                 smart=q.get("smart", "0") == "1"),
-                                      cache="no-store")
+                p_flag = q.get("paths", "1") == "1"
+                b_flag = q.get("brief", "0") == "1"
+                s_flag = q.get("smart", "0") == "1"
+                return serve_hot(
+                    self, ("sm_live", p_flag, b_flag, s_flag, F.state_version()), 1.5,
+                    lambda: F.snapshot(paths=p_flag, brief=b_flag, smart=s_flag),
+                    cache="no-store",
+                )
             if u.path == "/api/pulse":
-                return self.send_json(F.pulse(), cache="no-store")
+                return serve_hot(
+                    self, ("pulse", F.state_version()), 1.0,
+                    lambda: F.pulse(),
+                    cache="no-store",
+                )
             if u.path == "/api/sm/chart":
                 return self.send_json(F.chart(q.get("sym", "NIFTY").upper(), q.get("tf", "5m")))
             if u.path == "/api/sm/quote":
                 return self.send_json(F.quote(q.get("sym", "NIFTY").upper(), fast=(q.get("live") == "1")))
             # Global markets that move India
             if u.path == "/api/global":
-                return self.send_json(GM.board_and_impact(force=q.get("refresh") == "1"))
+                force = q.get("refresh") == "1"
+                return serve_hot(
+                    self, ("global",), 20.0,
+                    lambda: GM.board_and_impact(force=force),
+                    stale_max=300.0, force=force,
+                )
             # Health of every feed
             if u.path == "/api/health":
-                return self.send_json(HM.snapshot(force=q.get("refresh") == "1"))
+                force = q.get("refresh") == "1"
+                return serve_hot(
+                    self, ("health",), 10.0,
+                    lambda: HM.snapshot(force=force),
+                    stale_max=180.0, force=force,
+                )
             # Readiness probe for deployment monitors: 200 = serving fresh data,
             # 503 = degraded, with the honest reason in the body.
             if u.path == "/api/ready":
@@ -1094,15 +1301,17 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(LV.journal())
             # Sector Map
             if u.path == "/api/status":
-                p = F.pulse()
-                age = p.get("age")
-                age_state = p.get("age_state", "unknown")
-                if age is None:
-                    age_state = "unknown"
-                return self.send_json({"ready": bool(L.S["indices"]) and bool(U.U["cls"]), "progress": U.U["progress"],
-                                       "time": L.S["time"], "snapshot_time": L.S["time"],
-                                       "age_seconds": age, "age_state": age_state,
-                                       "classified": len(U.U["cls"]), "history": len(U.U["hist"])})
+                def _status_payload():
+                    p = F.pulse()
+                    age = p.get("age")
+                    age_state = p.get("age_state", "unknown")
+                    if age is None:
+                        age_state = "unknown"
+                    return {"ready": bool(L.S["indices"]) and bool(U.U["cls"]), "progress": U.U["progress"],
+                            "time": L.S["time"], "snapshot_time": L.S["time"],
+                            "age_seconds": age, "age_state": age_state,
+                            "classified": len(U.U["cls"]), "history": len(U.U["hist"])}
+                return serve_hot(self, ("status", F.state_version()), 1.0, _status_payload, cache="no-store")
             # Venue calendar / session clock. Reads the cached NSE holiday list only;
             # no provider call and no guessed holiday.
             if u.path == "/api/calendar":
@@ -1110,7 +1319,12 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/oi/intraday":
                 return self.send_json(OIT.series(q.get("sym", "NIFTY"), date=q.get("date") or None))
             if u.path == "/api/fii-dii":
-                return self.send_json(FIIDII.payload(force=q.get("refresh") == "1"))
+                force = q.get("refresh") == "1"
+                return serve_hot(
+                    self, ("fii_dii",), 60.0,
+                    lambda: FIIDII.payload(force=force),
+                    stale_max=600.0, force=force,
+                )
             if u.path == "/api/scanner":
                 return self.send_json(SCAN.scan(
                     filter_name=q.get("filter", "all"),
@@ -1119,7 +1333,12 @@ class Handler(SimpleHTTPRequestHandler):
                     limit=q.get("limit", 80),
                 ))
             if u.path == "/api/macro-radar":
-                return self.send_json(MACRO.payload(force=q.get("refresh") == "1"))
+                force = q.get("refresh") == "1"
+                return serve_hot(
+                    self, ("macro_radar",), 30.0,
+                    lambda: MACRO.payload(force=force),
+                    stale_max=600.0, force=force,
+                )
             # Supported local-watchlist symbols: index names + the F&O universe the
             # rest of the app can quote. A catalogue, not a poll.
             if u.path == "/api/symbols":
@@ -1162,7 +1381,12 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/providers/compare":
                 return self.send_json(PCMP.sample())
             if u.path == "/api/horizon":
-                return self.send_json(horizon(q.get("range", "today")))
+                rng = q.get("range", "today")
+                return serve_hot(
+                    self, ("horizon", rng), 3.0,
+                    lambda: horizon(rng),
+                    stale_max=120.0,
+                )
             if u.path == "/api/sector":
                 return self.send_json(sector_view(q.get("name", "Energy"), q.get("range", "today")))
             if u.path == "/api/stock":
@@ -1175,7 +1399,11 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(tick([s for s in q.get("syms", "").split(",") if s][:150]))
             # Paper Trading & Autonomous Agent
             if u.path == "/api/paper/portfolio":
-                return self.send_json(P.get_portfolio())
+                return serve_hot(
+                    self, ("paper_portfolio", _PAPER_VERSION, F.state_version()), 2.0,
+                    lambda: P.get_portfolio(),
+                    stale_max=30.0,
+                )
             if u.path == "/api/paper/index-setups":
                 cap_q = q.get("capital")
                 cap_v = float(cap_q) if cap_q else None
@@ -1229,8 +1457,14 @@ class Handler(SimpleHTTPRequestHandler):
                 except BR.BrokerError as e:
                     return self.send_json({"ok": False, "error": str(e)}, 502)
             if u.path == "/api/optionchain":
-                sym = q.get("sym") or q.get("symbol") or q.get("index") or "NIFTY"
-                return self.send_json(OC.fetch(sym, expiry=q.get("expiry") or None))
+                sym = (q.get("sym") or q.get("symbol") or q.get("index") or "NIFTY").upper()
+                exp = q.get("expiry") or None
+                force = q.get("refresh") == "1"
+                return serve_hot(
+                    self, ("optionchain", sym, exp or ""), 8.0,
+                    lambda: OC.fetch(sym, expiry=exp),
+                    stale_max=180.0, force=force,
+                )
             if u.path == "/api/optionchain/expiries":
                 return self.send_json(OC.expiries(q.get("sym") or q.get("symbol") or "NIFTY"))
             if u.path == "/api/options/signal":
@@ -1243,7 +1477,11 @@ class Handler(SimpleHTTPRequestHandler):
                     risk_pct=float(q.get("risk", 1.0)),
                 ))
             if u.path == "/api/strategy/sweep-choch":
-                return self.send_json(sweep_choch_payload())
+                return serve_hot(
+                    self, ("sweep_choch",), 15.0,
+                    lambda: sweep_choch_payload(),
+                    stale_max=300.0,
+                )
             if u.path == "/api/strategy/best":
                 cap = float(q.get("capital", 100000))
                 risk = float(q.get("risk", 1.0))
@@ -1392,6 +1630,7 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        self._req_t0 = time.perf_counter()
         u = urlparse(self.path)
         length = int(self.headers.get("Content-Length", 0))
         body = {}
@@ -1492,6 +1731,7 @@ class Handler(SimpleHTTPRequestHandler):
                     row, _ = current_user(self)
                     if not alert_access(self, row):
                         return self.send_json({"ok": False, "error": "Authentication required for paper mutations."}, 401)
+                bump_paper_version()
                 if u.path == "/api/paper/order":
                     return self.send_json(P.place_order(
                         body.get("sym", ""), body.get("side", "BUY"), body.get("qty", 1),
@@ -1697,9 +1937,46 @@ def boot():
             time.sleep(600)
     threading.Thread(target=warm, daemon=True).start()
 
+    def prewarm_hot_endpoints():
+        """Keep heavy and hot read-only API responses pre-serialized in RAM."""
+        time.sleep(2.0)
+        while True:
+            tasks = (
+                (("pulse", F.state_version()), lambda: F.pulse()),
+                (("sm_live", False, True, False, F.state_version()), lambda: F.snapshot(paths=False, brief=True, smart=False)),
+                (("global",), lambda: GM.board_and_impact(force=False)),
+                (("health",), lambda: HM.snapshot(force=False)),
+                (("macro_radar",), lambda: MACRO.payload(force=False)),
+                (("optionchain", "NIFTY", ""), lambda: OC.fetch("NIFTY", expiry=None)),
+                (("fii_dii",), lambda: FIIDII.payload(force=False)),
+                (("sweep_choch",), lambda: sweep_choch_payload(allow_stale=False)),
+                (("paper_portfolio", _PAPER_VERSION, F.state_version()), lambda: P.get_portfolio()),
+            )
+            for key, fn in tasks:
+                try:
+                    prewarm_hot(key, fn)
+                except Exception as e:
+                    log(f"prewarm {key[0]}: {e}")
+            time.sleep(12 if M.is_open() else 45)
+    threading.Thread(target=prewarm_hot_endpoints, daemon=True, name="hot-prewarm").start()
+
+
+class FastHTTPServer(ThreadingHTTPServer):
+    """Low-latency HTTP/1.1 server: TCP_NODELAY, large backlog, daemon threads."""
+    allow_reuse_address = True
+    daemon_threads = True
+    request_queue_size = 128
+
+    def process_request(self, request, client_address):
+        try:
+            request.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        except OSError:
+            pass
+        return super().process_request(request, client_address)
+
 
 if __name__ == "__main__":
     boot()
     HOST = os.environ.get("HOST", "127.0.0.1")
     print(f"Market LAB: http://{HOST}:{PORT}", flush=True)
-    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+    FastHTTPServer((HOST, PORT), Handler).serve_forever()

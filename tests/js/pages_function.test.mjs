@@ -124,3 +124,42 @@ test('POST body is forwarded', async () => {
   })));
   assert.deepEqual(JSON.parse(got), { sym: 'NIFTY', side: 'BUY' });
 });
+
+test('304 Not Modified forwards ETag and Server-Timing with empty body', async () => {
+  const site = 'https' + '://site.example/api/pulse';
+  const res = await withFetch(async () => new Response(null, {
+    status: 304,
+    headers: { etag: 'W/"abc123"', 'server-timing': 'app-ram;dur=0.4' },
+  }), async () => onRequest(ctx(site, { headers: { 'if-none-match': 'W/"abc123"' } })));
+  assert.equal(res.status, 304);
+  assert.equal(res.headers.get('etag'), 'W/"abc123"');
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.match(res.headers.get('server-timing') || '', /app-ram;dur=0\.4.*cf-proxy;dur=/);
+  assert.equal(await res.text(), '');
+});
+
+test('200 JSON forwards ETag and combines Server-Timing', async () => {
+  const site = 'https' + '://site.example/api/pulse';
+  const res = await withFetch(async () => new Response(JSON.stringify({ ok: 1 }), {
+    status: 200,
+    headers: { 'content-type': 'application/json', etag: 'W/"def456"', 'server-timing': 'app-ram;dur=0.2' },
+  }), async () => onRequest(ctx(site)));
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('etag'), 'W/"def456"');
+  assert.match(res.headers.get('server-timing') || '', /app-ram;dur=0\.2.*cf-proxy;dur=/);
+  assert.deepEqual(await res.json(), { ok: 1 });
+});
+
+test('/api/stream/* SSE passes through unbuffered with text/event-stream', async () => {
+  const site = 'https' + '://site.example/api/stream/pulse';
+  const payload = 'event: pulse\ndata: {"ok":true}\n\n';
+  const res = await withFetch(async () => new Response(payload, {
+    status: 200,
+    headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+  }), async () => onRequest(ctx(site)));
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type') || '', /text\/event-stream/);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.equal(res.headers.get('x-accel-buffering'), 'no');
+  assert.equal(await res.text(), payload);
+});
