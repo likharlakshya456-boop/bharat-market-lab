@@ -158,6 +158,23 @@ class TestLowLatencyEngine(unittest.TestCase):
                 A._SWEEP_CACHE.clear()
                 A._SWEEP_CACHE.update(orig)
 
+    def test_news_swr_serves_under_40ms_without_blocking(self):
+        from sx import news as N
+
+        key = ("swr_news_test", 30)
+        sample = [{"time": "2026-12-27T10:00:00+00:00", "title": "Nifty hits high", "source": "Test", "link": "", "tag": "NEWS"}]
+        with N._LOCK:
+            N._CACHE[key] = (time.time() - (N.TTL_SEC + 10.0), sample)
+            N._INFLIGHT.discard(key)
+        gate = threading.Event()
+        with mock.patch.object(N.M, "get", side_effect=lambda *a, **k: (gate.wait(2.0), b"<rss/>")[1]):
+            t0 = time.perf_counter()
+            items = N.search("swr_news_test", days=30, limit=10)
+            ms = (time.perf_counter() - t0) * 1000.0
+            gate.set()
+        self.assertEqual(items, sample)
+        self.assertLess(ms, 40.0, f"News SWR blocked for {ms:.2f}ms")
+
 
 if __name__ == "__main__":
     unittest.main()

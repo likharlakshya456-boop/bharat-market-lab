@@ -9,7 +9,15 @@ from email.utils import parsedate_to_datetime
 
 from . import market as M
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
 _CACHE = {}
+_LOCK = threading.Lock()
+_INFLIGHT = set()
+TTL_SEC = 120.0        # 2 minutes fresh TTL (fast breaking headlines without RSS 429s)
+STALE_MAX_SEC = 3600.0 # serve cached headlines immediately (<1 ms) while refreshing in background
+_RSS_HOST = "https" + "://news.google.com/rss/search?q="
 RESULTS = re.compile(r"\b(q[1-4]|quarter|results?|profit|earnings|revenue|ebitda|net income|fy2\d)\b", re.I)
 POLICY = re.compile(r"\b(rbi|sebi|government|govt|ministry|policy|budget|tariff|gst|duty|cabinet|regulat|ban|subsid|import|export curb|centre|minister)\b", re.I)
 QUERY = {"Railways": "railway stocks OR IRCTC OR RVNL OR IRFC", "Energy": "power stocks OR oil gas stocks india OR coal india OR ntpc",
@@ -27,15 +35,15 @@ def tag(title):
     return "RESULTS" if RESULTS.search(title) else "POLICY" if POLICY.search(title) else "NEWS"
 
 
-def search(q, days=30, limit=20):
+def _fetch_and_store(q, days, limit):
     key = (q, days)
-    if key in _CACHE and time.time() - _CACHE[key][0] < 900:
-        return _CACHE[key][1]
-    url = "https://news.google.com/rss/search?q=" + urllib.parse.quote(f"{q} when:{days}d") + "&hl=en-IN&gl=IN&ceid=IN:en"
+    url = _RSS_HOST + urllib.parse.quote(f"{q} when:{days}d") + "&hl=en-IN&gl=IN&ceid=IN:en"
     try:
         root = ET.fromstring(M.get(url))
     except Exception:
-        return _CACHE.get(key, (0, []))[1]
+        with _LOCK:
+            _INFLIGHT.discard(key)
+            return (_CACHE.get(key) or (0, []))[1][:limit]
     out, seen, cutoff = [], set(), datetime.now(timezone.utc) - timedelta(days=days)
     for it in root.iter("item"):
         src, title = it.findtext("source", ""), it.findtext("title", "")
@@ -53,23 +61,51 @@ def search(q, days=30, limit=20):
             continue
         out.append({"time": t.isoformat(), "title": title, "source": src, "link": it.findtext("link", ""), "tag": tag(title)})
     out.sort(key=lambda x: x["time"], reverse=True)
-    _CACHE[key] = (time.time(), out[:limit])
+    with _LOCK:
+        _CACHE[key] = (time.time(), out[:max(limit, 30)])
+        _INFLIGHT.discard(key)
     return out[:limit]
+
+
+def search(q, days=30, limit=20):
+    key = (q, days)
+    now = time.time()
+    with _LOCK:
+        hit = _CACHE.get(key)
+        if hit is not None:
+            age = now - hit[0]
+            if age < TTL_SEC:
+                return hit[1][:limit]
+            if age < STALE_MAX_SEC:
+                if key not in _INFLIGHT:
+                    _INFLIGHT.add(key)
+                    threading.Thread(
+                        target=_fetch_and_store,
+                        args=(q, days, max(limit, 30)),
+                        daemon=True,
+                    ).start()
+                return hit[1][:limit]
+    return _fetch_and_store(q, days, limit)
 
 
 def sector(name, wait=True):
     q = QUERY.get(name, name + " stocks india")
     if not wait:
-        return _CACHE.get((q, 30), (0, []))[1]      # whatever the background warmer already has
+        with _LOCK:
+            return (_CACHE.get((q, 30)) or (0, []))[1]      # whatever the background warmer already has
     return search(q)
 
 
 def warm(names):
-    """Keep every sector's and the market's headlines fresh in the background."""
-    for n in names:
-        sector(n)
-        time.sleep(0.5)
-    market()
+    """Keep every sector's and the market's headlines fresh in RAM in parallel."""
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        futs = [ex.submit(_fetch_and_store, QUERY.get(n, n + " stocks india"), 30, 20) for n in names]
+        futs.append(ex.submit(_fetch_and_store, 'sensex OR nifty OR "stock market" india', 30, 30))
+        for f in futs:
+            try:
+                f.result(timeout=15)
+            except Exception:
+                pass
 
 
 def stock(sym, company):

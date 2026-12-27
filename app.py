@@ -1549,21 +1549,45 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({"user": AC.public_user(row) if row else None})
             if u.path == "/api/plans":
                 return self.send_json({"plans": list(AC.PLANS.values()), "payment": PAY.public_config()})
-            # Live News
+            # Live News (pre-serialized RAM SWR cache -> <1 ms hits, 2-min background refresh)
             if u.path == "/api/news/market":
-                return self.send_json({"items": N.market()})
+                return serve_hot(
+                    self, ("news_market",), 30.0,
+                    lambda: {"items": N.market()},
+                    stale_max=900.0,
+                )
             if u.path == "/api/news/sector":
-                return self.send_json({"items": N.sector(q.get("name", "Market"))})
+                sec_name = q.get("name", "Market")
+                return serve_hot(
+                    self, ("news_sector", sec_name), 30.0,
+                    lambda: {"items": N.sector(sec_name)},
+                    stale_max=900.0,
+                )
             if u.path == "/api/news/stock":
                 sym = q.get("sym", "NIFTY").upper()
-                return self.send_json({"items": N.stock(sym, q.get("company", sym))})
+                comp = q.get("company", sym)
+                return serve_hot(
+                    self, ("news_stock", sym, comp), 30.0,
+                    lambda: {"items": N.stock(sym, comp)},
+                    stale_max=900.0,
+                )
             if u.path == "/api/news/search":
-                return self.send_json({"items": N.search(q.get("q", "NSE India"), days=int(q.get("days", 7)), limit=int(q.get("limit", 20)))})
+                nq = q.get("q", "NSE India")
+                nd = int(q.get("days", 7))
+                nl = int(q.get("limit", 20))
+                return serve_hot(
+                    self, ("news_search", nq, nd, nl), 30.0,
+                    lambda: {"items": N.search(nq, days=nd, limit=nl)},
+                    stale_max=900.0,
+                )
             if u.path == "/api/news/analysis":
                 qq = (q.get("q") or "").strip()
-                items = (N.search(qq, days=7, limit=int(q.get("limit", 30)))
-                         if qq else N.market())
-                return self.send_json(NS.analyse(items))
+                nl = int(q.get("limit", 30))
+                return serve_hot(
+                    self, ("news_analysis", qq, nl), 30.0,
+                    lambda: NS.analyse(N.search(qq, days=7, limit=nl) if qq else N.market()),
+                    stale_max=900.0,
+                )
             if u.path == "/api/alerts/confirm":
                 token = (q.get("token") or "").strip()
                 if not token:
@@ -1931,10 +1955,13 @@ def boot():
         while True:
             try:
                 N.warm([s["name"] for s in U.SECTORS])
-                _C["mk"] = (time.time(), N.market())
+                mk = N.market()
+                _C["mk"] = (time.time(), mk)
+                prewarm_hot(("news_market",), lambda: {"items": mk})
+                prewarm_hot(("news_analysis", "", 30), lambda: NS.analyse(mk))
             except Exception as e:
                 log(f"news: {e}")
-            time.sleep(600)
+            time.sleep(120 if M.is_open() else 180)
     threading.Thread(target=warm, daemon=True).start()
 
     def prewarm_hot_endpoints():
@@ -1951,6 +1978,8 @@ def boot():
                 (("fii_dii",), lambda: FIIDII.payload(force=False)),
                 (("sweep_choch",), lambda: sweep_choch_payload(allow_stale=False)),
                 (("paper_portfolio", _PAPER_VERSION, F.state_version()), lambda: P.get_portfolio()),
+                (("news_market",), lambda: {"items": N.market()}),
+                (("news_analysis", "", 30), lambda: NS.analyse(N.market())),
             )
             for key, fn in tasks:
                 try:
