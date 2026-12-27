@@ -161,11 +161,11 @@
         <div class="rv">
           <div class="eyebrow" style="color:var(--green)">03 / Guardrail</div>
           <h2 class="sect-t" style="margin-top:8px">Paper trading by default. <em>Live broker API off.</em></h2>
-          <p>The paper engine and daily paper automation run in <b>MANUAL_ONLY</b> mode and write only to a local paper book. Optional server-side broker adapters (Dhan, Zerodha Kite, Upstox, Angel One) exist in <code>sm/brokers.py</code>, but live order placement is disabled by default (<code>BML_LIVE_TRADING=0</code>) and requires explicit server configuration, UI acknowledgement, and audit logging.</p>
+          <p>The paper engine and daily paper automation run in <b>MANUAL_ONLY</b> mode and write only to a local paper book. Optional server-side broker adapters (Dhan, Zerodha Kite, Upstox, Angel One) exist in the optional broker adapter, but live order placement is disabled by default (<code>BML_LIVE_TRADING=0</code>) and requires explicit server configuration, UI acknowledgement, and audit logging.</p>
           <div class="hero-actions"><a class="btn ghost" href="/automation#guardrails">Read the guardrails</a></div>
         </div>
         <div class="checks rv">
-          <div class="check"><div class="dot">1</div><div><b>Paper-only default (BML_LIVE_TRADING=0)</b><span>Paper automation runs strictly in MANUAL_ONLY mode on your local book; optional broker adapters in sm/brokers.py stay disabled by default.</span></div></div>
+          <div class="check"><div class="dot">1</div><div><b>Paper-only default (BML_LIVE_TRADING=0)</b><span>Paper automation runs strictly in MANUAL_ONLY mode on your local book; optional broker adapters in the optional broker adapter stay disabled by default.</span></div></div>
           <div class="check"><div class="dot">2</div><div><b>Paper results stay paper</b><span>Every P&amp;L is labelled paper and nothing claims a live edge.</span></div></div>
           <div class="check"><div class="dot">3</div><div><b>Caveats travel with the numbers</b><span>Survivorship bias, delays and stale feeds are printed next to the data.</span></div></div>
         </div>

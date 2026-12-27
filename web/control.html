@@ -34,6 +34,8 @@
 </head><body>
   <a href="#main-content" class="skip-link">Skip to content</a>
   <main id="main-content" tabindex="-1">
+<div role="note" style="margin:0 0 12px;padding:9px 12px;border-radius:8px;background:var(--amber-100);border:1px solid var(--amber-200);color:var(--amber-ink);font:500 11.5px/1.45 Inter,system-ui,sans-serif;"><b>Educational paper workspace:</b> All signals, levels, and sizing here are illustrative educational studies — not investment advice. Reference budgets differ by module: ₹1L for intraday equity screening, ₹1L for the automated intraday paper engine, and ₹10L for the manual paper trading ledger.</div>
+
 <div id="main-content" style="padding:16px;font-family:system-ui,-apple-system,sans-serif;color:var(--muted);background:var(--bg);">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px;">
     <div>
@@ -149,7 +151,7 @@
     <div id="bk-typed-wrap" style="display:none;margin-bottom:8px;max-width:340px;"><label for="bk-confirm" style="font-size:11px;color:var(--soft);display:block;">Type PLACE LIVE ORDER to confirm</label><input id="bk-confirm" autocomplete="off" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <button id="bk-place" onclick="bkPlace()" style="background:var(--crimson);color:var(--on-brand);border:none;padding:8px 14px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">Place live order</button>
-      <span id="bk-hint" style="font-size:11px;color:var(--soft);">Disabled until BML_LIVE_TRADING is set in .env (server restart).</span>
+      <span id="bk-hint" style="font-size:11px;color:var(--soft);">Disabled until BML_LIVE_TRADING is set in server configuration (server restart).</span>
     </div>
     <div id="bk-result" style="font-size:12px;color:var(--ink);margin-top:8px;"></div>
   </div>
@@ -547,12 +549,12 @@ async function bkLoadBrokers() {
     const r = await fetch('/api/brokers'); const d = await r.json();
     BK_MODE = d.live_mode; BK_LIST = d.brokers || []; BK_PHRASE = d.confirm_phrase || "";
     sel.innerHTML = BK_LIST.map(b => `<option value="${b.id}">${b.name}${b.configured ? "" : " (not configured)"}</option>`).join('');
-    if (BK_MODE === 0) modeEl.textContent = "Live orders OFF — set BML_LIVE_TRADING=1 (confirm) or 2 (typed confirm) in .env, then restart the server.";
+    if (BK_MODE === 0) modeEl.textContent = "Live orders OFF — set BML_LIVE_TRADING=1 (confirm) or 2 (typed confirm) in server configuration, then restart the server.";
     else if (BK_MODE === 1) modeEl.textContent = "Live mode 1 (confirm): acknowledgement checkbox required. Every order is audit-logged on the server.";
     else modeEl.textContent = "Live mode 2 (typed confirm): type PLACE LIVE ORDER. Every order is audit-logged on the server.";
     document.getElementById('bk-typed-wrap').style.display = BK_MODE === 2 ? 'block' : 'none';
     document.getElementById('bk-place').disabled = BK_MODE === 0;
-    document.getElementById('bk-hint').textContent = BK_MODE === 0 ? "Disabled until BML_LIVE_TRADING is set in .env (server restart)." : "Real money. Double-check symbol, side and quantity before placing.";
+    document.getElementById('bk-hint').textContent = BK_MODE === 0 ? "Disabled until BML_LIVE_TRADING is set in server configuration (server restart)." : "Real money. Double-check symbol, side and quantity before placing.";
     bkBrokerChanged();
   } catch (e) { modeEl.textContent = "Broker status unavailable — is the server running?"; }
 }
@@ -626,10 +628,10 @@ async function ctrlLoadDhan(force) {
     const d = await r.json();
     if (!d.connected) {
       status.textContent = d.auth_error
-        ? 'Dhan needs re-authentication (401) · refresh DHAN_ACCESS_TOKEN in .env'
+        ? 'Dhan needs re-authentication (401) · refresh DHAN_ACCESS_TOKEN in server configuration'
         : 'Dhan not connected · ' + (d.error || (d.errors && Object.values(d.errors)[0]) || 'token missing');
       ['dhan-cash', 'dhan-real', 'dhan-unreal', 'dhan-open'].forEach(id => document.getElementById(id).textContent = '–');
-      document.getElementById('dhan-positions').innerHTML = '<tr><td colspan="7" style="padding:10px;color:var(--amber-ink);">Dhan account unavailable. Refresh the access token in .env.</td></tr>';
+      document.getElementById('dhan-positions').innerHTML = '<tr><td colspan="7" style="padding:10px;color:var(--amber-ink);">Dhan account unavailable. Refresh the access token in server configuration.</td></tr>';
       document.getElementById('dhan-orders').innerHTML = '<tr><td colspan="6" style="padding:10px;color:var(--soft);">No order data.</td></tr>';
       return;
     }

@@ -119,7 +119,7 @@
           <div class="check"><div class="dot">!</div><div><b>It cannot predict the market</b><span>Signals are rule outputs on past bars. They are not forecasts and have no guaranteed edge.</span></div></div>
           <div class="check"><div class="dot">!</div><div><b>It cannot beat delay</b><span>Public feeds can lag seconds to minutes; free Yahoo intraday data is often ~15 min delayed.</span></div></div>
           <div class="check"><div class="dot">!</div><div><b>It cannot remove survivorship bias</b><span>Backtests use today's universe, so dead or delisted names are missing from history.</span></div></div>
-          <div class="check"><div class="dot">!</div><div><b>Paper trading by default; broker API off</b><span>Paper research and automation run in MANUAL_ONLY mode. Optional broker-API execution in <code>sm/brokers.py</code> stays disabled by default (<code>BML_LIVE_TRADING=0</code>) and requires explicit server config and confirmation.</span></div></div>
+          <div class="check"><div class="dot">!</div><div><b>Paper trading by default; broker API off</b><span>Paper research and automation run in MANUAL_ONLY mode. Optional broker-API execution in the optional broker adapter stays disabled by default (<code>BML_LIVE_TRADING=0</code>) and requires explicit server config and confirmation.</span></div></div>
           <div class="check"><div class="dot">!</div><div><b>It cannot promise fills</b><span>Paper fills are simulated at the quote; real markets can slip, gap or not trade at all.</span></div></div>
         </div>
       </div>

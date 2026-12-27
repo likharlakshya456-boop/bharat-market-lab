@@ -146,10 +146,10 @@
         <div class="rv">
           <div class="eyebrow" style="color:var(--green)">04 / Guardrails</div>
           <h2 class="sect-t" style="margin-top:8px">Paper automation is <em>MANUAL_ONLY.</em></h2>
-          <p>Paper automation runs strictly in <b>MANUAL_ONLY</b> mode and writes only to your local paper book. Optional broker-API adapters exist separately in <code>sm/brokers.py</code>, stay disabled by default (<code>BML_LIVE_TRADING=0</code>), and are never invoked by the daily paper loop.</p>
+          <p>Paper automation runs strictly in <b>MANUAL_ONLY</b> mode and writes only to your local paper book. Optional broker-API adapters exist separately in the optional broker adapter, stay disabled by default (<code>BML_LIVE_TRADING=0</code>), and are never invoked by the daily paper loop.</p>
         </div>
         <div class="checks rv">
-          <div class="check"><div class="dot">✓</div><div><b>No automatic live orders</b><span>Paper automation always runs in MANUAL_ONLY mode. Optional broker-API adapters in <code>sm/brokers.py</code> are separate and disabled by default (<code>BML_LIVE_TRADING=0</code>).</span></div></div>
+          <div class="check"><div class="dot">✓</div><div><b>No automatic live orders</b><span>Paper automation always runs in MANUAL_ONLY mode. Optional broker-API adapters in the optional broker adapter are separate and disabled by default (<code>BML_LIVE_TRADING=0</code>).</span></div></div>
           <div class="check"><div class="dot">✓</div><div><b>Paper is labelled paper</b><span>Every fill, P&amp;L and win rate carries the paper label.</span></div></div>
           <div class="check"><div class="dot">✓</div><div><b>No overnight exposure</b><span>The 15:15 flatten is unconditional on trading days.</span></div></div>
           <div class="check"><div class="dot">✓</div><div><b>Failures stop the day</b><span>If the server or a feed is down, the cycle skips and logs it — it never fills a guess.</span></div></div>
