@@ -90,7 +90,7 @@
               '<li><a href="/tour.html#data">Data sources</a></li>' +
             "</ul></div>" +
           "</div>" +
-          '<div class="base"><span>© <span id="site-year">2026</span> Bharat Market Lab · India-first market research</span><span>Paper-first · MANUAL_ONLY by default · optional broker API off</span></div>' +
+          '<div class="base"><span>© <span id="site-year">2026</span> Bharat Market Lab · India-first market research</span><span>Paper-first · MANUAL_ONLY by default · optional broker API off</span><button type="button" class="bml-calm-btn" data-calm-toggle aria-pressed="false" title="Calm mode — reduces motion and decorative transitions">Calm: off</button></div>' +
         "</div>" +
       "</footer>"
     ));
@@ -115,9 +115,8 @@
               (pct >= 0 ? "▲" : "▼") + " " + Math.abs(pct).toFixed(2) + "%</span>");
           var isFreshLive = d.market === "open" && (d.age == null || d.age < 180);
           pill.classList.toggle("live", isFreshLive);
-          pill.title = "NIFTY 50 · " + (d.market || "unknown") +
-            (d.age == null ? "" : " · feed " + d.age + "s old") +
-            " · the same number as the terminal";
+          var ageNote = d.age == null ? "" : (d.market === "open" ? " · quote " + d.age + "s old" : " · market " + (d.market || "closed") + " · fetched " + d.age + "s ago");
+          pill.title = "NIFTY 50 · " + (d.market || "unknown") + ageNote + " · the same number as the terminal";
         })
         .catch(function () {
           txt.textContent = "NIFTY · feed offline";

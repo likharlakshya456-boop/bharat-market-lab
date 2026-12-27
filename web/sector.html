@@ -227,7 +227,7 @@ option{background:var(--panel);color:var(--ink)}
   <div class="sp"></div>
   <span class="pill" id="livep"><span class="dot"></span>Connecting…</span>
   <div class="seg" id="ranges"><button data-r="today" class="on">Today</button><button data-r="w1">1 week</button><button data-r="m1">1 month</button><button data-r="m3">3 months</button></div>
-  <div class="search"><input id="q" placeholder="Find a sector or stock" autocomplete="off"><div id="results"></div></div>
+  <div class="search"><input id="q" aria-label="Find a sector or stock" placeholder="Find a sector or stock" autocomplete="off"><div id="results"></div></div>
   <a class="pill" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false">Smart money ↑</a>
 </header>
 <div class="crumbs" id="crumbs"></div>
@@ -239,7 +239,7 @@ option{background:var(--panel);color:var(--ink)}
 <div class="tipc" id="tip"></div>
 <div id="modal"><div class="box">
   <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:22px;font-weight:800" id="mname"></div><div class="muted" id="msub"></div><div style="font-size:15px;font-weight:700;margin-top:3px" id="mprice"></div></div><button class="close" style="position:static" id="mx">✕</button></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span id="mtfs"></span><span style="width:10px"></span><span id="mlay"></span><span class="tctl"><select id="tstrat" title="Whose trades are drawn"></select><select id="texit" title="Exit rule"><option value="">Default exit</option><option value="rr15">Target 1.5R</option><option value="rr2">Target 2R</option><option value="rr3">Target 3R</option><option value="trail">Trailing stop</option><option value="eod">Hold to 15:15</option></select></span></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span id="mtfs"></span><span style="width:10px"></span><span id="mlay"></span><span class="tctl"><select id="tstrat" aria-label="Strategy overlay" title="Whose trades are drawn"></select><select id="texit" aria-label="Exit rule" title="Exit rule"><option value="">Default exit</option><option value="rr15">Target 1.5R</option><option value="rr2">Target 2R</option><option value="rr3">Target 3R</option><option value="trail">Trailing stop</option><option value="eod">Hold to 15:15</option></select></span></div>
   <div class="mg"><div><div id="mcw"><div id="mc"></div><canvas id="mo"></canvas></div><div class="evs" id="mev"></div><div id="rpt"></div></div><div class="lv"><div id="tpanel"></div><div id="mlv"></div></div></div>
   <div class="muted" style="font-size:11px;margin-top:8px">Scroll or pinch to zoom · drag to move · switch each layer above · the last candle polls live every 1 second while open (provider quote age is labelled separately)</div>
 </div></div>

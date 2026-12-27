@@ -93,9 +93,9 @@ def _blocks(css):
     css = _strip_media(css)
     root = re.search(r":root\s*\{(.*?)\}", css, re.S)
     dark = re.search(r'\[data-theme="dark"\]\s*\{(.*?)\}', css, re.S)
-    if not root or not dark:
-        raise SystemExit("palette.css: :root and [data-theme=dark] blocks required")
-    return root.group(1), dark.group(1)
+    if not root:
+        raise SystemExit("palette.css: :root block required")
+    return root.group(1), (dark.group(1) if dark else None)
 
 
 def _tokens(block):
@@ -191,9 +191,11 @@ def main():
     css = PALETTE.read_text()
     light_block, dark_block = _blocks(css)
     light = _tokens(light_block)
-    dark = dict(light)
-    dark.update(_tokens(dark_block))
-    fails = audit(light, "light") + audit(dark, "dark")
+    fails = audit(light, "light")
+    if dark_block:
+        dark = dict(light)
+        dark.update(_tokens(dark_block))
+        fails += audit(dark, "dark")
     for theme, fg, bg, r, minimum, where, err in fails:
         print(f"FAIL [{theme}] --{fg} on --{bg}: {r:.2f}:1 < {minimum}:1 "
               f"({where}){(' ' + err) if err else ''}")
@@ -201,7 +203,8 @@ def main():
     if fails or issues:
         print(f"{len(fails)} contrast pair(s) and {len(issues)} hygiene issue(s)")
         return 1
-    print(f"OK: {len(PAIRS)} text pairs pass in light and dark; no visibility traps")
+    scope = "light and dark" if dark_block else "light"
+    print(f"OK: {len(PAIRS)} text pairs pass in {scope}; no visibility traps")
     return 0
 
 

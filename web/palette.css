@@ -1,16 +1,17 @@
 /* Bharat Market Lab — one palette for the whole website.
-   Warm cream research-lab aesthetic:
+   Warm cream research-lab aesthetic (light theme only):
 
      warm ivory & soft cream  = calm reading canvas (#F8F6F0 / #F1EEE5)
      warm white               = elevated data cards (#FFFEFA)
      deep forest green        = product identity, primary actions, active states (#0B4D38)
      soft sage                = gentle selection & subtle highlights (#DCE9DF)
-     deep charcoal & slate    = crisp typography (#17251F / #43524A / #53635A)
-     muted antique gold       = restrained editorial accent (#B58A4A / #805C24)
+     deep charcoal & slate    = crisp typography (#17251F / #3B4A42 / #4B5B52)
+     muted antique gold       = restrained editorial accent (#B58A4A / #7A5620)
      green / red / amber      = market data & status ONLY (never decoration)
 
    Data colour is used for data. If a number has no value, it stays neutral grey. */
 :root {
+  color-scheme: light;
   --bg: #F8F6F0;
   --bg-2: #F1EEE5;
   --panel: #FFFEFA;
@@ -18,12 +19,12 @@
   --surface-hover: #F1EEE5;
   --chip-bg: #EFECE3;
   --ink: #17251F;
-  --muted: #43524A;
-  --soft: #53635A;
-  --soft-2: #5B6B62;
+  --muted: #3B4A42;
+  --soft: #4B5B52;
+  --soft-2: #526259;
   --line: #DFE5DA;
   --line2: #EAECE4;
-  --input-border: #CFD7CA;
+  --input-border: #C5CFC0;
 
   /* brand — deep forest green */
   --forest: #0B4D38;
@@ -37,14 +38,14 @@
 
   /* restrained premium accent — muted antique gold (borders, small labels, editorial details) */
   --gold: #B58A4A;
-  --gold-ink: #805C24;
+  --gold-ink: #7A5620;
   --gold-100: #FAF4E8;
   --gold-200: #E5D4B3;
 
-  /* legacy crimson token remapped cleanly to deep forest / muted gold for brand chrome
+  /* legacy crimson token remapped cleanly to muted antique gold for brand chrome
      while keeping accessible dark red strictly for negative market data */
-  --crimson: #805C24;
-  --crimson-ink: #66481A;
+  --crimson: #7A5620;
+  --crimson-ink: #614317;
   --crimson-100: #FAF4E8;
   --crimson-200: #E5D4B3;
 
@@ -75,12 +76,12 @@
   /* darker inks for small text on tints (WCAG AA/AAA contrast) */
   --green-ink: #0E5835;
   --red-ink: #991B22;
-  --amber-ink: #854D0E;
-  --caution-text: #854D0E;
+  --amber-ink: #7D470B;
+  --caution-text: #7D470B;
 
   /* semantic text colours for data hues used as body text */
   --red-text: #A51D26;
-  --amber-text: #854D0E;
+  --amber-text: #7D470B;
 
   /* tints */
   --green-100: #EDF7F1;
@@ -96,16 +97,15 @@
   --warn: var(--amber);
   --flat: var(--soft);
 
-  /* Labels on fills. --on-dark is constant (always-dark panels like the
-     final CTA); --on-brand flips with the theme because solid fills brighten
-     in dark mode. */
+  /* Labels on solid fills */
   --on-dark: #FFFEFA;
   --on-brand: #FFFEFA;
   --on-brand-accent: #E5C992;
 
+  /* Unified type system: Inter Tight (display) + Inter (UI) + JetBrains Mono (numbers) */
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --sans: "Inter", "Inter Tight", system-ui, -apple-system, sans-serif;
-  --display: "Inter", "Inter Tight", system-ui, sans-serif;
+  --sans: "Inter", system-ui, -apple-system, sans-serif;
+  --display: "Inter Tight", "Inter", system-ui, -apple-system, sans-serif;
 
   /* spacing, widths, radii, elevation & focus */
   --space-1: 4px;
@@ -135,15 +135,13 @@
 ::-webkit-scrollbar-thumb:hover { background: var(--soft); background-clip: content-box; }
 ::-webkit-scrollbar-track { background: transparent; }
 
-/* keyboard focus stays visible on every surface and theme */
+/* keyboard focus stays visible on every surface */
 :focus-visible { outline: 2.5px solid var(--forest); outline-offset: 2px; }
 ::selection { background: var(--forest-200); color: var(--ink); }
 
-/* When the reader asks the OS for more contrast, give them more: darker
-   secondary text and clearer rules instead of the same greys. */
+/* When the reader asks the OS for more contrast, give them more */
 @media (prefers-contrast: more) {
-  :root { --muted: #2B3831; --soft: #38463F; --line: #B8C4B6; --line2: #CBD5C8; }
-  [data-theme="dark"] { --muted: #D8E0DA; --soft: #C4CFC7; --line: #3C4C42; --line2: #48584E; }
+  :root { --muted: #24312A; --soft: #314038; --soft-2: #3A4A42; --line: #B8C4B6; --line2: #CBD5C8; }
 }
 
 /* value helpers — apply to a number, never to a heading */
@@ -151,135 +149,9 @@
 .down { color: var(--down); }
 .flat { color: var(--flat); }
 
-/* ---------- dark theme ----------
-   Same meanings, remapped for a dark ground: brand forest and antique gold
-   lighten for contrast, while data green/red/amber stay clearly readable.
-   Set with <html data-theme="dark"> by /theme.js. */
-[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0E1411;
-  --bg-2: #121A16;
-  --panel: #151E19;
-  --panel-2: #111814;
-  --surface-hover: #1A241E;
-  --chip-bg: #1B251F;
-  --ink: #EDEFE9;
-  --muted: #B6C2BA;
-  --soft: #96A59C;
-  --soft-2: #84948B;
-  --line: #29362E;
-  --line2: #202B24;
-  --input-border: #334239;
-
-  --forest: #2E9770;
-  --forest-hover: #38AB80;
-  --forest-ink: #A5E3C0;
-  --forest-2: #37A87D;
-  --forest-3: #1E5C44;
-  --forest-dark: #07160F;
-  --forest-100: #132A20;
-  --forest-200: #1F4632;
-
-  --gold: #D1A96A;
-  --gold-ink: #E5C992;
-  --gold-100: #251F14;
-  --gold-200: #453820;
-
-  --crimson: #D1A96A;
-  --crimson-ink: #E5C992;
-  --crimson-100: #251F14;
-  --crimson-200: #453820;
-
-  --green: #38B06F;
-  --red: #E57373;
-  --amber: #E9A23F;
-  --green-ink: #84DDA9;
-  --red-ink: #F59AA6;
-  --amber-ink: #F0C080;
-  --caution-text: #F0C080;
-  --red-text: #E57373;
-  --amber-text: #E9A23F;
-  --green-100: #12261B;
-  --green-200: #1E4230;
-  --red-100: #2A1519;
-  --red-200: #4A2229;
-  --amber-100: #2A2011;
-  --amber-200: #4A3A1C;
-
-  /* solid fills are brighter here, so their labels go dark */
-  --on-brand: #07160F;
-
-  --shadow-sm: 0 2px 8px -4px rgba(0, 0, 0, .42);
-  --shadow: 0 18px 44px -22px rgba(0, 0, 0, .58);
-  --shadow-lg: 0 28px 64px -28px rgba(0, 0, 0, .68);
-  --focus-ring: 0 0 0 3px rgba(46, 151, 112, .26);
-}
-
-/* Components that hard-code light surfaces in the landing and site
-   pages are remapped here so the dark theme stays one coherent system. */
-[data-theme="dark"] .top,
-[data-theme="dark"] .site-top { background: rgba(14, 20, 17, .92); }
-[data-theme="dark"] .top nav a.txt:hover,
-[data-theme="dark"] .top nav a.txt[aria-current],
-[data-theme="dark"] .pill,
-[data-theme="dark"] .btn.ghost,
-[data-theme="dark"] .menu-btn,
-[data-theme="dark"] .mobile-nav a,
-[data-theme="dark"] .kicker,
-[data-theme="dark"] .strip,
-[data-theme="dark"] .stat,
-[data-theme="dark"] .tile,
-[data-theme="dark"] .sector-drawer,
-[data-theme="dark"] .sd-close,
-[data-theme="dark"] .walk,
-[data-theme="dark"] .walk-tab.is-on,
-[data-theme="dark"] .fit-card,
-[data-theme="dark"] .shot,
-[data-theme="dark"] .check,
-[data-theme="dark"] .bookcard,
-[data-theme="dark"] .fresh span,
-[data-theme="dark"] dialog,
-[data-theme="dark"] .site-live,
-[data-theme="dark"] .site-burger,
-[data-theme="dark"] .ticker,
-[data-theme="dark"] .table-wrap,
-[data-theme="dark"] .shot-card,
-[data-theme="dark"] dialog.lb,
-[data-theme="dark"] .form,
-[data-theme="dark"] .field input,
-[data-theme="dark"] .field textarea,
-[data-theme="dark"] .order a,
-[data-theme="dark"] .toolkit a { background: var(--panel); color: var(--ink); }
-[data-theme="dark"] .band { background: linear-gradient(180deg, #111914, var(--bg)); }
-[data-theme="dark"] footer,
-[data-theme="dark"] .site-foot { background: #101712; }
-[data-theme="dark"] .gcard { background: linear-gradient(180deg, #121A15, #141C17); }
-[data-theme="dark"] .gcard img { background: #0B110D; }
-[data-theme="dark"] .walk-tab { background: var(--panel-2); }
-[data-theme="dark"] .btn.primary { background: var(--forest); color: var(--on-brand); }
-[data-theme="dark"] .btn.primary:hover { background: var(--forest-hover); }
-[data-theme="dark"] #tpanel .ton { background: linear-gradient(90deg, var(--forest-2), var(--green)); }
-[data-theme="dark"] .hero .wrap>div:first-child { background: rgba(20, 28, 23, .85); border-color: rgba(41, 53, 45, .9); }
-[data-theme="dark"] .top .mobile-nav { background: rgba(14, 20, 17, .98); }
-[data-theme="dark"] .icard .lab,
-[data-theme="dark"] .tile .lab { background: rgba(20, 28, 23, .92); color: var(--ink); }
-[data-theme="dark"] .loading { background: rgba(14, 20, 17, .6); color: var(--muted); }
-[data-theme="dark"] dialog::backdrop { background: rgba(0, 0, 0, .62); }
-[data-theme="dark"] .hero { background:
-  radial-gradient(820px 380px at 88% -10%, rgba(46, 151, 112, .12), transparent 62%),
-  radial-gradient(640px 360px at -8% 110%, rgba(209, 169, 106, .08), transparent 62%); }
-
-[data-theme="dark"] html,
-[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
-[data-theme="dark"] .command { background: var(--bg); color: var(--ink); }
-[data-theme="dark"] .app-foot { background: #101712; color: var(--soft); }
-
-/* ---------- theme toggle (injected by /theme.js) ---------- */
-.theme-toggle{position:fixed;right:14px;bottom:14px;z-index:140;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:grid;place-items:center;box-shadow:var(--shadow);padding:0;line-height:0;transition:border-color .18s ease,transform .18s ease}
-.theme-toggle:hover{border-color:var(--forest);transform:translateY(-1px)}
-.theme-toggle:focus-visible{outline:2.5px solid var(--forest);outline-offset:2px}
-@media(max-width:640px){.theme-toggle{right:10px;bottom:10px;width:36px;height:36px}}
-@media(prefers-reduced-motion:reduce){.theme-toggle{transition:none}}
+/* Tabular numbers for financial tables and KPI figures */
+.num, .tabular { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Skip to content — first focusable element on every page. */
 .skip-link {
@@ -321,19 +193,85 @@
   white-space: nowrap;
 }
 
-/* ---------- shared editorial status badges & accents ---------- */
-.bml-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:var(--radius-pill);font:700 10.5px/1.2 var(--mono);letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);white-space:nowrap}
-.bml-badge-paper{border-color:var(--forest-200);background:var(--forest-100);color:var(--forest-ink)}
-.bml-badge-gold{border-color:var(--gold-200);background:var(--gold-100);color:var(--gold-ink)}
-.bml-badge-delayed{border-color:var(--amber-200);background:var(--amber-100);color:var(--amber-ink)}
-.bml-badge-closed{border-color:var(--line);background:var(--chip-bg);color:var(--muted)}
-.bml-badge-offline{border-color:var(--red-200);background:var(--red-100);color:var(--red-ink)}
-.bml-gold-rule{height:2px;width:44px;border-radius:2px;background:linear-gradient(90deg,var(--forest),var(--gold));display:inline-block}
+/* ---------- shared editorial status badges & accents (11px mono floor) ---------- */
+.bml-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font: 700 11px/1.2 var(--mono);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.bml-badge-live { border-color: var(--green-200); background: var(--green-100); color: var(--green-ink); }
+.bml-badge-paper { border-color: var(--forest-200); background: var(--forest-100); color: var(--forest-ink); }
+.bml-badge-gold { border-color: var(--gold-200); background: var(--gold-100); color: var(--gold-ink); }
+.bml-badge-delayed, .bml-badge-stale { border-color: var(--amber-200); background: var(--amber-100); color: var(--amber-ink); }
+.bml-badge-closed { border-color: var(--line); background: var(--chip-bg); color: var(--muted); }
+.bml-badge-offline { border-color: var(--red-200); background: var(--red-100); color: var(--red-ink); }
+.bml-gold-rule { height: 2px; width: 44px; border-radius: 2px; background: linear-gradient(90deg, var(--forest), var(--gold)); display: inline-block; }
+
+/* ---------- honest neutral skeleton states (never fake numbers or red/green) ---------- */
+@keyframes bml-shimmer {
+  0% { opacity: .55; }
+  50% { opacity: .9; }
+  100% { opacity: .55; }
+}
+.bml-skel {
+  background: var(--panel-2);
+  border-radius: 6px;
+  animation: bml-shimmer 1.6s ease-in-out infinite;
+}
+.bml-skel-line { height: 12px; width: 100%; border-radius: 4px; background: var(--panel-2); animation: bml-shimmer 1.6s ease-in-out infinite; }
+.bml-skel-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bml-skel, .bml-skel-line { animation: none; opacity: .75; }
+}
+
+/* ---------- designed empty & error states ---------- */
+.bml-empty {
+  background: var(--panel);
+  border: 1px dashed var(--input-border);
+  border-radius: var(--radius-md);
+  padding: 24px 20px;
+  text-align: center;
+  color: var(--muted);
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.bml-empty b { color: var(--ink); font-size: 14px; }
+.bml-empty p { margin: 0; font-size: 13px; max-width: 46ch; line-height: 1.55; }
 
 /* ---------- mobile shared (all pages) ---------- */
 @media(max-width:700px){
-  /* Wide tables scroll horizontally without breaking sticky headers */
   .table-wrap, .olab-card { -webkit-overflow-scrolling: touch; }
-  /* Clip horizontal page overflow while preserving position:sticky */
   html, body { overflow-x: clip; }
+}
+
+/* ---------- clean print / PDF snapshot stylesheet ---------- */
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; color: #111 !important; }
+  .site-top, .top, .site-foot, footer, .ticker, .strip, .skip-link,
+  .site-burger, .menu-btn, .mobile-nav, .hero-actions, .final,
+  button.no-print, .no-print, #cmdk, dialog { display: none !important; }
+  .card, .stat, .table-wrap, .panel, .tile {
+    box-shadow: none !important;
+    border-color: #ccc !important;
+    break-inside: avoid;
+  }
+  a[href]:after { content: none !important; }
 }

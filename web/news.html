@@ -30,7 +30,7 @@
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">News Pulse</h1>
 </head><body>
   <a href="#main-content" class="skip-link">Skip to content</a>
-  <div id="news-pulse" id="main-content">
+  <main id="main-content" tabindex="-1"><div id="news-pulse" id="main-content">
   <header class="np-head">
     <div>
       <h2>NEWS <span>PULSE</span></h2>
@@ -43,7 +43,7 @@
   </header>
 
   <div class="np-search">
-    <input id="np-q" type="search" placeholder="Score news for any stock or sector (e.g. RELIANCE, banks, crude)…" autocomplete="off">
+    <input id="np-q" type="search" aria-label="Search news for any stock or sector" placeholder="Score news for any stock or sector (e.g. RELIANCE, banks, crude)…" autocomplete="off">
     <button id="np-go" class="np-btn np-go" type="button">Analyse</button>
     <button id="np-clear" class="np-btn np-ghost" type="button">Market</button>
   </div>
@@ -69,6 +69,7 @@
   </p>
 </div>
 
+</main>
 <link rel="stylesheet" href="/palette.css?v=1">
 <script src="/theme.js?v=1"></script>
 <style>
