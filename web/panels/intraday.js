@@ -76,8 +76,10 @@ async function loadBacktestLab() {
   const el = document.getElementById('ilab-backtest');
   if (!el) return;
   try {
-    const d = await (await fetch('/api/backtest/sweep-choch')).json();
-    if (d.error) { el.textContent = 'Backtest: ' + d.error; return; }
+    const r = await fetch('/api/backtest/sweep-choch');
+    if (!r.ok) { el.textContent = 'Backtest available after the next full data build.'; return; }
+    const d = await r.json();
+    if (d.available === false || d.error) { el.textContent = d.message || 'Backtest available after the next full data build.'; return; }
     const f = (d.variants && d.variants.dashboard_filter) || null;
     const neg = (d.avg_r || 0) < 0;
     const cur = (d.equity_curve || []).slice(-40);

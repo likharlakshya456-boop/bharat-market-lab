@@ -745,8 +745,10 @@ async function loadBacktest() {
   const el = document.getElementById('sc-backtest');
   if (!el) return;
   try {
-    const d = await (await fetch('/api/backtest/sweep-choch')).json();
-    if (d.error) { el.textContent = `Backtest: ${d.error}`; return; }
+    const r = await fetch('/api/backtest/sweep-choch');
+    if (!r.ok) { el.textContent = 'Backtest available after the next full data build.'; return; }
+    const d = await r.json();
+    if (d.available === false || d.error) { el.textContent = d.message || 'Backtest available after the next full data build.'; return; }
     const f = d.variants && d.variants.dashboard_filter;
     const neg = (d.avg_r || 0) < 0;
     el.innerHTML = `<b style="color:var(--ink);">Backtest</b> · ${d.trades} trades · ${d.win_pct}% win · avg `
@@ -757,7 +759,7 @@ async function loadBacktest() {
       + `<div style="color:${neg ? 'var(--amber-ink)' : 'var(--soft)'};margin-top:2px;">${neg
         ? 'After Indian costs the raw edge is negative — treat these setups as discretionary, not a system.'
         : 'Positive expectancy in this sample, but past data is not a guarantee.'}</div>`;
-  } catch (e) { el.textContent = 'Backtest unavailable.'; }
+  } catch (e) { el.textContent = 'Backtest available after the next full data build.'; }
 }
 loadBacktest();
 
@@ -775,14 +777,15 @@ async function loadAlertStatus() {
   try {
     const d = await (await fetch('/api/alerts/status', {headers: _alertHeaders()})).json();
     _alertsAuthorized = !!d.authorized;
-    btn.textContent = !d.authorized ? 'Auto: locked' : (d.enabled ? 'Auto: ON' : 'Auto: OFF');
+    btn.textContent = !d.authorized ? 'Auto: preview' : (d.enabled ? 'Auto: ON' : 'Auto: OFF');
     btn.style.background = !d.authorized ? 'var(--soft)' : (d.enabled ? 'var(--forest-dark)' : 'var(--input-border)');
     // label must contrast with whichever fill was chosen (never muted-on-soft)
     btn.style.color = !d.authorized ? 'var(--on-brand)' : (d.enabled ? 'var(--on-brand)' : 'var(--ink)');
-    btn.title = `market ${d.market} · delivery ${d.delivery} · sent today: ${d.sent_today}`
-      + (d.last_sent ? ` · last: ${d.last_sent}` : '')
-      + (d.last_error ? ' · last delivery failed' : '')
-      + (d.authorized ? '' : ' · admin access required');
+    btn.title = !d.authorized
+      ? 'Automatic email alerts are enabled only for self-hosted owners.'
+      : (`market ${d.market} · delivery ${d.delivery} · sent today: ${d.sent_today}`
+        + (d.last_sent ? ` · last: ${d.last_sent}` : '')
+        + (d.last_error ? ' · last delivery failed' : ''));
     let line = el ? el.querySelector('.sc-auto-line') : null;
     if (el && !line) {
       line = document.createElement('div'); line.className = 'sc-auto-line';
@@ -790,7 +793,7 @@ async function loadAlertStatus() {
       el.appendChild(line);
     }
     if (line) line.textContent = !d.authorized
-      ? `Auto-email locked · market ${d.market} · admin access required`
+      ? `Email alerts are locked in public preview · market ${d.market}`
       : `Auto-email ${d.enabled ? 'on' : 'off'} · market ${d.market} · sent today: ${d.sent_today}`
         + (d.last_error ? ' · last delivery failed' : '');
   } catch (e) {}
@@ -798,13 +801,13 @@ async function loadAlertStatus() {
 
 async function toggleAutoAlerts() {
   if (!_alertsAuthorized) {
-    const tok = prompt('Admin token for alerts (ALERTS_ADMIN_TOKEN):');
+    const tok = prompt('Enter owner alert token to toggle automatic emails:');
     if (!tok) return;
     sessionStorage.setItem('bml_alert_token', tok.trim());
   }
   try {
     const d = await (await fetch('/api/alerts/toggle', {method: 'POST', headers: _alertHeaders({'Content-Type': 'application/json'}), body: '{}'})).json();
-    if (!d.ok) { sessionStorage.removeItem('bml_alert_token'); alert(d.error || 'Admin access required.'); }
+    if (!d.ok) { sessionStorage.removeItem('bml_alert_token'); alert(d.error || 'Owner access required.'); }
     await loadAlertStatus();
   } catch (e) {}
 }

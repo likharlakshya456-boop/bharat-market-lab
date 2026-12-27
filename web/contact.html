@@ -111,31 +111,76 @@
   var form = document.getElementById('contact-form');
   var status = document.getElementById('cf-status');
   var btn = document.getElementById('cf-send');
+  var EMAIL_RE = /^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/;
+  var OWNER_EMAIL = 'likharlakshya456@gmail.com';
+  try {
+    var params = new URLSearchParams(location.search);
+    var subj = (params.get('subject') || '').trim();
+    if (subj && form && form.message && !form.message.value) {
+      form.message.value = '[' + subj + '] ';
+    }
+  } catch (e) {}
   function show(kind, msg){ status.className = 'status ' + kind; status.textContent = msg; }
+  function showMailtoFallback(data, note){
+    var subj = 'Bharat Market Lab — message from ' + (data.name || 'visitor');
+    var body = 'Name: ' + data.name + '\nReply-to: ' + data.email + '\n\n' + data.message;
+    var href = 'mailto:' + OWNER_EMAIL + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body);
+    status.className = 'status info';
+    status.textContent = '';
+    var p = document.createElement('span');
+    p.textContent = note + ' ';
+    var a = document.createElement('a');
+    a.href = href;
+    a.style.fontWeight = '700';
+    a.style.textDecoration = 'underline';
+    a.textContent = 'Send via your email app (' + OWNER_EMAIL + ') →';
+    status.appendChild(p);
+    status.appendChild(a);
+  }
   form.addEventListener('submit', function(e){
     e.preventDefault();
     var data = {
-      name: form.name.value, email: form.email.value, message: form.message.value
+      name: (form.name.value || '').trim(),
+      email: (form.email.value || '').trim(),
+      message: (form.message.value || '').trim()
     };
-    if(!data.name.trim() || !data.email.trim() || !data.message.trim()){
+    if(!data.name || !data.email || !data.message){
       show('err', 'Name, email and message are all needed.');
+      return;
+    }
+    if(!EMAIL_RE.test(data.email)){
+      show('err', 'Please enter a valid email address so we can reply.');
+      return;
+    }
+    if(data.message.length < 5){
+      show('err', 'Please write a slightly longer message (at least 5 characters).');
       return;
     }
     btn.disabled = true;
     show('info', 'Saving your message on the server…');
     fetch('/api/contact', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)})
-      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(r){
+        return r.text().then(function(txt){
+          var j = null;
+          try { j = JSON.parse(txt); } catch (_) {}
+          return {ok: r.ok, status: r.status, j: j};
+        });
+      })
       .then(function(res){
-        if(res.j.ok){
+        if(res.ok && res.j && res.j.ok){
           var d = res.j.delivery || 'saved on the server';
           if(/not configured/i.test(d)) d = 'saved on the server';
           show('ok', 'Message received — ' + d + '. Thank you; corrections go to the top of the queue.');
           form.reset();
+        } else if (res.j && res.j.errors && res.j.errors.length) {
+          show('err', res.j.errors.join(' '));
         } else {
-          show('err', (res.j.errors || [res.j.error || 'Could not send the message.']).join(' '));
+          showMailtoFallback(data, 'The contact server is unavailable right now — your message is ready to send directly:');
         }
       })
-      .catch(function(){ show('err', 'Could not reach the server. Is the lab running?'); })
+      .catch(function(){
+        showMailtoFallback(data, 'Could not reach the contact server right now — your message is ready to send directly:');
+      })
       .then(function(){ btn.disabled = false; });
   });
 })();

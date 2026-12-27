@@ -48,16 +48,16 @@
   <section class="sect tight">
     <div class="site-wrap">
       <h2>Sign-in with Google</h2>
-      <p>When you choose “Sign in with Google”, Google shows you a consent screen asking only for your basic profile: name, email address and profile picture. This server verifies the resulting ID token with Google before creating an account. We store that name, email and picture in a local database on this server, together with sign-in timestamps and your plan (free unless you buy one). We never receive or store your Google password.</p>
+      <p>Sign-in is optional and not yet enabled on the public deployment — the terminal and paper trading work without an account. When sign-in is enabled, choosing “Sign in with Google” asks only for your basic profile (name, email address, and profile picture). The server verifies the resulting ID token with Google before creating an account and stores only that profile, sign-in timestamps, and your plan status. We never receive or store your Google password.</p>
 
       <h2>Cookies</h2>
-      <p>The site sets one cookie, <b>bml_session</b>, only after you sign in. It holds a random session identifier; deleting it (or signing out) ends the session. There are no advertising or tracking cookies.</p>
+      <p>The site sets one cookie, <b>bml_session</b>, only if you sign in. It holds a random session identifier; deleting it (or signing out) ends the session. There are no advertising or tracking cookies.</p>
 
       <h2>Market-data and paper-trading data</h2>
-      <p>Paper-trading positions, watchlists, journal entries and layout preferences are stored on this server (and, for watchlists/layout/journal, in your own browser’s local storage). Market data comes from public sources and broker APIs where configured. If you enable optional broker-API live trading, your broker keys stay in the server’s private <b>.env</b> file and are never sent to the browser; every live order attempt is written to a server-side audit log.</p>
+      <p>Paper-trading positions, watchlists, journal entries and layout preferences are stored on this server (and, for watchlists/layout/journal, in your own browser’s local storage). Market data comes from public sources and broker APIs where configured. If you enable optional broker-API live trading on a self-hosted server, your broker keys stay on the server and are never sent to the browser; every live order attempt is written to a server-side audit log.</p>
 
       <h2>Payments</h2>
-      <p>Plan purchases are processed by Razorpay. Card or UPI details go directly to Razorpay and never touch this server; we only store the order reference and your resulting plan status.</p>
+      <p>When plan purchases are enabled, payments are processed by Razorpay. Card or UPI details go directly to Razorpay and never touch this server; we only store the order reference and your resulting plan status.</p>
 
       <h2>What we do not do</h2>
       <p>No sale of personal data. No advertising trackers. No fingerprinting. No third-party analytics on the terminal pages. Google Identity Services is loaded only to render the sign-in button and complete sign-in.</p>

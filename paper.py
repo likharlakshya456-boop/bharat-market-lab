@@ -1012,11 +1012,10 @@ def daily_trade_status(state=None):
     from datetime import timedelta
     cur = today if traded_today else (today - timedelta(days=1))
     for _ in range(365):
-        if cur.weekday() >= 5:
-            cur -= timedelta(days=1)
-            continue
         if cur.isoformat() in dates:
             streak += 1
+            cur -= timedelta(days=1)
+        elif cur.weekday() >= 5:
             cur -= timedelta(days=1)
         else:
             break

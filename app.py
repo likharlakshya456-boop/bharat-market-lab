@@ -1273,9 +1273,14 @@ class Handler(SimpleHTTPRequestHandler):
                 try:
                     data = json.loads(BACKTEST_FILE.read_text())
                     data.update(file_freshness(BACKTEST_FILE))
+                    data["available"] = True
                     return self.send_json(data)
                 except Exception:
-                    return self.send_json({"error": "backtest not built yet"}, 404)
+                    return self.send_json({
+                        "available": False,
+                        "status": "pending",
+                        "message": "Backtest available after the next full data build.",
+                    })
             if u.path == "/api/engines/pipeline":
                 intel = E1.scan()
                 return self.send_json({

@@ -30,6 +30,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/palette.css?v=1">
 <script src="/theme.js?v=1"></script>
+<script src="/poll-guard.js"></script>
 <link rel="stylesheet" href="/motion.css?v=1">
 <noscript><style>.rv{opacity:1!important;transform:none!important}.wm{opacity:1!important;transform:none!important}</style></noscript>
 <style>
@@ -1187,7 +1188,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
     el.textContent = "Data sources: Upstox · NSE · Yahoo · Last sync " + txt + " IST";
   }
   function loadPulse(){
-    fetch("/api/pulse", { cache: "no-store" })
+    return fetch("/api/pulse", { cache: "no-store" })
       .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
       .then(function(d){ renderBoard(d); renderHeat(d); updateSync(d); })
       .catch(function(){
@@ -1196,8 +1197,12 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       });
   }
   loadPulse();
-  setInterval(function(){ if(!document.hidden) loadPulse(); }, 1000);
-  document.addEventListener("visibilitychange", function(){ if(!document.hidden) loadPulse(); });
+  if(window.PollGuard){
+    PollGuard.register("pulse", 1000, loadPulse);
+  } else {
+    setInterval(function(){ if(!document.hidden) loadPulse(); }, 1000);
+    document.addEventListener("visibilitychange", function(){ if(!document.hidden) loadPulse(); });
+  }
 
   /* paper book — shown live in hero widget and section 04 card, drawdown included */
   function renderBook(p){
@@ -1233,7 +1238,7 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
       '<p>Simulated ledger shown as-is, drawdown included. Automated daily paper practice (09:25–15:10 IST, SL/Target exits) with Indian costs applied — no real broker orders. <a href="/trades.html" style="color:var(--forest-ink);font-weight:700;text-decoration:none">Open Paper Trading →</a></p>';
   }
   function loadBook(){
-    fetch("/api/paper/portfolio", { cache: "no-store" })
+    return fetch("/api/paper/portfolio", { cache: "no-store" })
       .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
       .then(renderBook)
       .catch(function(){
@@ -1244,7 +1249,13 @@ dialog .x{position:absolute;top:12px;right:12px;border:0;border-radius:8px;backg
           '<p>The paper book is unreachable right now. No number is shown rather than a guessed one.</p>';
       });
   }
-  loadBook(); setInterval(function(){ if(!document.hidden) loadBook(); }, 5000);
+  loadBook();
+  if(window.PollGuard){
+    PollGuard.register("book", 5000, loadBook);
+    PollGuard.start();
+  } else {
+    setInterval(function(){ if(!document.hidden) loadBook(); }, 5000);
+  }
 
   /* three-step walkthrough tabs */
   var walkTabs = Array.prototype.slice.call(document.querySelectorAll(".walk-tab"));

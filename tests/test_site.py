@@ -300,9 +300,10 @@ class SitePageTests(unittest.TestCase):
 
     def test_pricing_ctas_disabled_until_payments_configured(self):
         text = (self.WEB / "pricing.html").read_text()
-        self.assertIn('id="buyPro" type="button" disabled aria-disabled="true"', text)
-        self.assertIn('id="buyYear" type="button" disabled aria-disabled="true"', text)
-        self.assertIn("setBuyEnabled(paymentConfigured);", text)
+        self.assertIn('href="/contact?subject=Pro%20Waitlist"', text)
+        self.assertIn('href="/contact?subject=Pro%20Yearly%20Waitlist"', text)
+        self.assertNotIn("checkout.razorpay.com", text)
+        self.assertNotIn("accounts.google.com/gsi/client", text)
 
     def test_landing_gcards_are_keyboard_accessible(self):
         text = (self.WEB / "landing.html").read_text()
