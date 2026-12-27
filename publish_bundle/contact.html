@@ -17,14 +17,14 @@
 <meta property="og:title" content="Contact · Bharat Market Lab">
 <meta property="og:description" content="Write to the builder of Bharat Market Lab — questions, data corrections, feature requests or a bug report.">
 <meta property="og:url" content="https://bharat-market-lab.pages.dev/contact">
-<meta property="og:image" content="/og-1200x630.png">
+<meta property="og:image" content="https://bharat-market-lab.pages.dev/og-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Contact · Bharat Market Lab">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Contact · Bharat Market Lab">
 <meta name="twitter:description" content="Write to the builder of Bharat Market Lab — questions, data corrections, feature requests or a bug report.">
-<meta name="twitter:image" content="/og-1200x630.png">
+<meta name="twitter:image" content="https://bharat-market-lab.pages.dev/og-1200x630.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -42,16 +42,12 @@
     <canvas id="hero-canvas" aria-hidden="true"></canvas>
     <div class="site-wrap">
       <div class="eyebrow"><span class="n">01 /</span> Contact</div>
-      <h1 class="page" data-stagger>Corrections are <em>the most welcome</em> message. <span class="thin">Then questions, then requests.</span></h1>
+      <h1 class="page" data-stagger>Corrections are <em>most welcome.</em><br><span class="thin">Then questions, then requests.</span></h1>
       <p class="lede">If a number on the terminal is wrong, a feed is mislabelled, or a caveat is missing, that is the message I most want to read. Feature requests and general questions are welcome too.</p>
     </div>
   
-    <div class="ticker">
-      <div class="marquee">
-        <div class="mq-track">
-          <span><i>●</i> corrections welcome</span><span>replies in IST hours</span><span>no spam, ever</span><span class="warn"><i>●</i> no investment advice</span><span><i>●</i> corrections welcome</span><span>replies in IST hours</span><span>no spam, ever</span><span class="warn"><i>●</i> no investment advice</span>
-        </div>
-      </div>
+    <div class="ticker" role="note" aria-label="Highlights">
+      <span><i>●</i> Corrections welcome</span><span class="sep" aria-hidden="true">·</span><span>Replies in IST hours</span><span class="sep" aria-hidden="true">·</span><span>No spam, ever</span><span class="sep" aria-hidden="true">·</span><span>Not investment advice</span>
     </div>
   </section>
 
@@ -80,7 +76,7 @@
           <div class="card rv lift">
             <h3>Fastest route for a data bug</h3>
             <p>Include the page name, the symbol or index, the number you saw and the time in IST. With that, a stale or wrong feed can usually be traced in minutes on Source Health.</p>
-            <a class="go" href="/health.html">Check Source Health first →</a>
+            <a class="go" href="/health">Check Source Health first →</a>
           </div>
           <div class="card rv lift">
             <h3>Where this runs</h3>
@@ -111,31 +107,76 @@
   var form = document.getElementById('contact-form');
   var status = document.getElementById('cf-status');
   var btn = document.getElementById('cf-send');
+  var EMAIL_RE = /^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/;
+  var OWNER_EMAIL = 'likharlakshya456@gmail.com';
+  try {
+    var params = new URLSearchParams(location.search);
+    var subj = (params.get('subject') || '').trim();
+    if (subj && form && form.message && !form.message.value) {
+      form.message.value = '[' + subj + '] ';
+    }
+  } catch (e) {}
   function show(kind, msg){ status.className = 'status ' + kind; status.textContent = msg; }
+  function showMailtoFallback(data, note){
+    var subj = 'Bharat Market Lab — message from ' + (data.name || 'visitor');
+    var body = 'Name: ' + data.name + '\nReply-to: ' + data.email + '\n\n' + data.message;
+    var href = 'mailto:' + OWNER_EMAIL + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body);
+    status.className = 'status info';
+    status.textContent = '';
+    var p = document.createElement('span');
+    p.textContent = note + ' ';
+    var a = document.createElement('a');
+    a.href = href;
+    a.style.fontWeight = '700';
+    a.style.textDecoration = 'underline';
+    a.textContent = 'Send via your email app (' + OWNER_EMAIL + ') →';
+    status.appendChild(p);
+    status.appendChild(a);
+  }
   form.addEventListener('submit', function(e){
     e.preventDefault();
     var data = {
-      name: form.name.value, email: form.email.value, message: form.message.value
+      name: (form.name.value || '').trim(),
+      email: (form.email.value || '').trim(),
+      message: (form.message.value || '').trim()
     };
-    if(!data.name.trim() || !data.email.trim() || !data.message.trim()){
+    if(!data.name || !data.email || !data.message){
       show('err', 'Name, email and message are all needed.');
+      return;
+    }
+    if(!EMAIL_RE.test(data.email)){
+      show('err', 'Please enter a valid email address so we can reply.');
+      return;
+    }
+    if(data.message.length < 5){
+      show('err', 'Please write a slightly longer message (at least 5 characters).');
       return;
     }
     btn.disabled = true;
     show('info', 'Saving your message on the server…');
     fetch('/api/contact', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)})
-      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(r){
+        return r.text().then(function(txt){
+          var j = null;
+          try { j = JSON.parse(txt); } catch (_) {}
+          return {ok: r.ok, status: r.status, j: j};
+        });
+      })
       .then(function(res){
-        if(res.j.ok){
+        if(res.ok && res.j && res.j.ok){
           var d = res.j.delivery || 'saved on the server';
           if(/not configured/i.test(d)) d = 'saved on the server';
           show('ok', 'Message received — ' + d + '. Thank you; corrections go to the top of the queue.');
           form.reset();
+        } else if (res.j && res.j.errors && res.j.errors.length) {
+          show('err', res.j.errors.join(' '));
         } else {
-          show('err', (res.j.errors || [res.j.error || 'Could not send the message.']).join(' '));
+          showMailtoFallback(data, 'The contact server is unavailable right now — your message is ready to send directly:');
         }
       })
-      .catch(function(){ show('err', 'Could not reach the server. Is the lab running?'); })
+      .catch(function(){
+        showMailtoFallback(data, 'Could not reach the contact server right now — your message is ready to send directly:');
+      })
       .then(function(){ btn.disabled = false; });
   });
 })();

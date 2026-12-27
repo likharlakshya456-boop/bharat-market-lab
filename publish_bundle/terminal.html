@@ -14,20 +14,20 @@
 <meta property="og:title" content="Live Terminal · Bharat Market Lab">
 <meta property="og:description" content="The Bharat Market Lab terminal: live index board, sector pulse, smart-money structure, option chain and paper trading in one view.">
 <meta property="og:url" content="https://bharat-market-lab.pages.dev/terminal">
-<meta property="og:image" content="/og-1200x630.png">
+<meta property="og:image" content="https://bharat-market-lab.pages.dev/og-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Live Terminal · Bharat Market Lab">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Live Terminal · Bharat Market Lab">
 <meta name="twitter:description" content="The Bharat Market Lab terminal: live index board, sector pulse, smart-money structure, option chain and paper trading in one view.">
-<meta name="twitter:image" content="/og-1200x630.png">
+<meta name="twitter:image" content="https://bharat-market-lab.pages.dev/og-1200x630.png">
 
 <meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Live Terminal · Bharat Market Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="/vendor/lightweight-charts.standalone.production.js" integrity="sha384-OK7vELvjHdhUFi31JYioPIcRHTROLdcDa6ZsNWgvgLaKj+9JqhU0Ad8g4wz3CXjA" crossorigin="anonymous"></script>
 <script src="/indicators.js?v=1"></script>
 <link rel="stylesheet" href="/palette.css?v=1">
@@ -79,7 +79,7 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
 @media(max-width:1120px){.command-top{flex-wrap:wrap;gap:12px 18px}.pulse{order:3;min-width:100%;max-width:none}.session{margin-left:auto}.source-note{display:none}}
 @media(max-width:768px){.cmd-mob-bar{display:flex}.command-bottom{display:none;flex-direction:column;align-items:stretch;gap:8px;padding-top:10px}.command-bottom.is-open{display:flex}.nav-group{flex-wrap:wrap;border-right:0;padding-right:0;padding-bottom:6px;border-bottom:1px solid var(--line2)}.cmd-actions{margin-left:0}}
 @media(max-width:580px){.command{padding:12px 12px}.command-top{gap:10px}.brand{min-width:0;gap:9px}.brand-mark{width:34px;height:34px;font-size:15px}.brand h1{font-size:16px}.brand small{display:none}.pulse{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pulse-card{min-height:auto;padding:7px 8px}.pulse-card .k{font-size:10px;letter-spacing:.4px}.pulse-card .v{font-size:12.5px}.pulse-card .v .pct-num{display:block;margin-left:0;font-size:10.5px}.pulse-card .v .card-note{font-size:10px}.navbtn{white-space:nowrap}.risk-open{white-space:nowrap}.risk-grid{grid-template-columns:1fr 1fr}.risk-result{grid-template-columns:1fr}.session .clock{font-size:12px}.session small{display:none}}
-.cmdk-panel{display:none;position:fixed;inset:0;background:rgba(5,20,14,.55);z-index:120;align-items:flex-start;justify-content:center;padding:64px 16px 16px}.cmdk-panel.on{display:flex}
+.cmdk-panel{display:none;position:fixed;inset:0;background:rgba(5,20,14,.55);z-index:120;align-items:flex-start;justify-content:center;padding:min(16vh,120px) 16px 16px}.cmdk-panel.on{display:flex}
 .cmdk-box{width:min(560px,100%);background:var(--panel);border:1px solid var(--input-border);border-radius:12px;box-shadow:0 30px 80px rgba(8,37,26,.35);overflow:hidden}
 .cmdk-box input{width:100%;border:0;border-bottom:1px solid var(--line);padding:14px 16px;font:600 15px Inter,system-ui,sans-serif;outline:none;color:var(--ink);background:var(--panel)}
 .cmdk-results{max-height:340px;overflow-y:auto;padding:6px}
@@ -110,6 +110,25 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
 .layout-note{font-size:11px;color:var(--soft);margin:6px 0 0}
 @media (max-width:640px){.layout-row .nm{font-size:12px}.layout-row button{padding:4px 7px}}
 @media (prefers-reduced-motion:reduce){.layout-panel *{scroll-behavior:auto!important}}
+
+/* Compact first-visit 3-step terminal intro (non-blocking, <=320px) */
+.bml-intro-ring{position:fixed;pointer-events:none;z-index:135;border:2px solid var(--forest);border-radius:12px;box-shadow:0 0 0 4px rgba(11,77,56,.14);transition:top var(--dur-med,280ms) var(--ease-bml,ease),left var(--dur-med,280ms) var(--ease-bml,ease),width var(--dur-med,280ms) var(--ease-bml,ease),height var(--dur-med,280ms) var(--ease-bml,ease),opacity var(--dur-fast,180ms) ease;opacity:0}
+.bml-intro-ring.on{opacity:1}
+.bml-intro-card{position:fixed;left:18px;bottom:18px;z-index:140;width:min(320px,calc(100vw - 36px));background:var(--panel);border:1px solid var(--forest-200);border-top:3px solid var(--forest);border-radius:12px;padding:14px 16px;box-shadow:0 18px 46px -14px rgba(8,37,26,.28);color:var(--ink);font-family:Inter,system-ui,sans-serif;display:none}
+.bml-intro-card.on{display:block;animation:bml-reveal var(--dur-med,260ms) var(--ease-bml,ease) both}
+.bml-intro-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.bml-intro-step{font:700 10.5px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--forest)}
+.bml-intro-dots{display:inline-flex;gap:5px}
+.bml-intro-dots i{width:6px;height:6px;border-radius:50%;background:var(--line);display:block}
+.bml-intro-dots i.on{background:var(--forest)}
+.bml-intro-card h3{margin:0 0 5px;font:700 15px/1.25 "Inter Tight",Inter,sans-serif;color:var(--ink)}
+.bml-intro-card p{margin:0 0 12px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.bml-intro-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bml-intro-skip{background:none;border:0;color:var(--soft);font:600 12px Inter,sans-serif;cursor:pointer;padding:4px 2px}
+.bml-intro-skip:hover{color:var(--ink)}
+.bml-intro-next{background:var(--forest);color:var(--on-brand);border:1px solid var(--forest);border-radius:8px;padding:7px 12px;font:700 12px Inter,sans-serif;cursor:pointer}
+.bml-intro-next:hover{background:var(--forest-hover)}
+@media (max-width:580px){.bml-intro-card{left:12px;bottom:12px;width:calc(100vw - 24px)}}
 </style>
 <link rel="stylesheet" href="/motion.css?v=1">
 </head>
@@ -135,21 +154,23 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
   <div class="command-bottom" id="cmd-nav-drawer" aria-label="Terminal sections">
     <div class="nav-group"><span class="nav-glabel">Market</span><a class="navbtn" href="#global-host">Global Markets</a><a class="navbtn" href="#news-host">News Pulse</a></div>
     <div class="nav-group"><span class="nav-glabel">Structure</span><a class="navbtn" href="#smart-host">Smart Money</a><a class="navbtn" href="#intraday-host">Intraday Lab</a><a class="navbtn" href="#lab-host">Swing Lab</a></div>
-    <div class="nav-group"><span class="nav-glabel">Options &amp; Map</span><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="/charts.html">Multi-Chart</a><a class="navbtn" href="/scanner.html">Scanner</a><a class="navbtn" href="/fii.html">FII / DII</a></div>
-    <div class="nav-group"><span class="nav-glabel">Tools</span><a class="navbtn" href="#health-host">Source Health</a><a class="navbtn" href="/tools.html">Tools &amp; Calendar</a></div>
+    <div class="nav-group"><span class="nav-glabel">Options &amp; Map</span><a class="navbtn" href="#option-host">Option Lab</a><a class="navbtn" href="#sector-host">Sector Map</a><a class="navbtn" href="/charts">Multi-Chart</a><a class="navbtn" href="/scanner">Scanner</a><a class="navbtn" href="/fii">FII / DII</a></div>
+    <div class="nav-group"><span class="nav-glabel">Tools</span><a class="navbtn" href="#health-host">Source Health</a><a class="navbtn" href="/tools">Tools &amp; Calendar</a></div>
     <div class="cmd-actions">
-      <a class="navbtn" id="term-paper-btn" href="/trades.html" title="Open simulated Paper Trading desk (no broker orders)" style="border-color:var(--forest-200);background:var(--forest-100);color:var(--forest-ink);font-weight:700">Paper Trade <span id="term-paper-badge" class="kbd-hint">PAPER</span></a>
+      <a class="navbtn" id="term-paper-btn" href="/trades" title="Open simulated Paper Trading desk (no broker orders)" style="border-color:var(--forest-200);background:var(--forest-100);color:var(--forest-ink);font-weight:700">Paper Trade <span id="term-paper-badge" class="kbd-hint">PAPER</span></a>
       <button class="navbtn" id="alerts-jump-btn" type="button" title="Jump to local price &amp; PCR alerts">Alerts <span id="alerts-count-badge" class="kbd-hint">0</span></button>
       <button class="navbtn" id="snapshot-export-btn" type="button" onclick="window.bmlExportSnapshot && window.bmlExportSnapshot()" title="Download a clean warm-cream PNG snapshot of current terminal readings">📷 Snapshot</button>
       <button class="navbtn" id="layout-open" type="button" title="Reorder or hide dashboard panels">Arrange panels</button>
       <button class="risk-open" id="risk-open">₹ Position Size Calculator</button>
       <button class="navbtn" id="cmdk-open" type="button" title="Command palette — Ctrl/⌘+K or press /">Search <span class="kbd-hint">⌘K</span></button>
       <button id="bml-lite-toggle" type="button" title="Lite mode — tape + pulse only">Lite: off</button>
+      <button type="button" class="bml-calm-btn navbtn" data-calm-toggle aria-pressed="false" title="Calm mode — reduces motion and decorative transitions">Calm: off</button>
+      <button type="button" class="navbtn" id="bml-intro-replay" title="Replay 3-step terminal guide">? Guide</button>
       <span data-auth-slot></span>
     </div>
   </div>
 </header>
-<main id="main-content">
+<main id="main-content" tabindex="-1">
 <div id="sector-param-note" role="status"></div>
 <section class="section" id="premarket-host" aria-label="09:00 IST Pre-Market Readiness Brief" style="padding:14px 24px 0;background:var(--bg)">
   <details id="premarket-brief" class="bml-card" open style="margin-bottom:4px;border-left:3px solid var(--forest)">
@@ -176,12 +197,12 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
       <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
         <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">India VIX IV-Rank &amp; Events</div>
         <div id="pmb-vix" style="font:700 13px/1.4 'JetBrains Mono',monospace;color:var(--ink);margin-top:4px">Loading…</div>
-        <div id="pmb-vix-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/calendar.html" style="color:var(--forest)">Open Event Radar →</a></div>
+        <div id="pmb-vix-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/calendar" style="color:var(--forest)">Open Event Radar →</a></div>
       </div>
       <div style="background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:9px 11px">
         <div style="font:700 10px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--soft)">Simulated Paper Book</div>
         <div id="pmb-paper" style="font:700 12.5px/1.4 'JetBrains Mono',monospace;color:var(--forest-ink);margin-top:4px">Paper only · no broker order</div>
-        <div id="pmb-paper-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/trades.html" style="color:var(--forest);font-weight:700">Open Paper Trading →</a> · <a href="/option.html" style="color:var(--forest)">Spreads →</a></div>
+        <div id="pmb-paper-sub" style="font-size:10.5px;color:var(--soft);margin-top:2px"><a href="/trades" style="color:var(--forest);font-weight:700">Open Paper Trading →</a> · <a href="/option" style="color:var(--forest)">Spreads →</a></div>
       </div>
     </div>
   </details>
@@ -195,7 +216,7 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
     <div style="font-size:14px;font-weight:700;color:var(--ink);">Intraday Stock BUY / SELL Signals (Session Feed · 1% Risk · ₹1L Reference)</div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-      <input id="sig-filter" placeholder="Search any stock (e.g. SULA, INFY)..." oninput="renderTopSignals()" onkeydown="if(event.key==='Enter')searchAnyStock()" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:200px;">
+      <input id="sig-filter" aria-label="Search any stock" placeholder="Search any stock (e.g. SULA, INFY)..." oninput="renderTopSignals()" onkeydown="if(event.key==='Enter')searchAnyStock()" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:200px;">
       <button onclick="searchAnyStock()" style="background:var(--forest);color:var(--on-brand);border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Search</button>
       <label class="sr-only" for="sig-side">Signal side</label>
 <select id="sig-side" onchange="renderTopSignals(true)" style="background:var(--panel);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;"><option value="ALL">ALL</option><option value="BUY">BUY</option><option value="SHORT">SELL</option></select>
@@ -215,7 +236,7 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
       </div>
     </div>
     <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view all setup columns</span><span>→</span></div>
-    <div style="max-height:180px;overflow:auto;">
+    <div style="max-height:180px;overflow:auto;" tabindex="0" aria-label="Liquidity sweep setups table">
       <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left;color:var(--muted);">
         <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
           <th style="padding:4px;">Symbol</th><th style="padding:4px;">Dir</th><th style="padding:4px;">State</th>
@@ -242,7 +263,7 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
     </div>
     <div style="font-size:10px;color:var(--soft);margin-bottom:6px;">Ranked by turnover (₹ crore traded). The live feed reports traded value, not share count — this is the same "most active" measure used by exchanges.</div>
     <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view all volume columns</span><span>→</span></div>
-    <div style="max-height:240px;overflow:auto;">
+    <div style="max-height:240px;overflow:auto;" tabindex="0" aria-label="Highest volume stocks table">
       <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left;color:var(--muted);">
         <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
           <th style="padding:4px;">#</th><th style="padding:4px;">Symbol</th><th style="padding:4px;">Turnover</th>
@@ -267,9 +288,10 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
         <button class="oc-sym-btn" data-oc-sym="SENSEX" aria-pressed="false" onclick="loadOptionChain('SENSEX')">SENSEX</button>
       </div>
     </div>
-    <div id="oc-meta" style="font-size:11px;color:var(--soft);margin-bottom:6px;">Loading Option Chain...</div>
+    <div id="oc-meta" style="font-size:11px;color:var(--soft);margin-bottom:4px;">Loading Option Chain...</div>
+    <div id="oc-quality-note" style="font-size:10.5px;color:var(--soft);margin-bottom:6px;">Provider OI &amp; LTP snapshot — rows with zero/missing IV or below-intrinsic prints are flagged, never interpolated.</div>
     <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view all option chain columns</span><span>→</span></div>
-    <div style="max-height:220px;overflow:auto;">
+    <div style="max-height:220px;overflow:auto;" tabindex="0" aria-label="Index option chain table">
       <table class="bml-table" style="text-align:right;">
         <thead><tr>
           <th>Call OI</th><th>Chg OI</th><th>Call LTP</th>
@@ -303,7 +325,7 @@ tr.oc-atm .oc-strike{background:var(--forest-100);color:var(--forest-ink)}
     <div style="font-size:10px;color:var(--soft);margin-top:6px;line-height:1.5;">Price rules check the same quote feed as the pulse cards; PCR rules use the Option Chain panel above and only evaluate when the snapshot is fresh/delayed/closed and PCR is defined (never on a stale or zero-call-OI snapshot). A rule fires once when crossed, then re-arms after the value moves back across the level. Rules and fired history stay in this browser's localStorage — nothing is sent anywhere.</div>
   </div>
   <div class="bml-scroll-cue" aria-hidden="true"><span>Swipe to view full signal table</span><span>→</span></div>
-  <div style="max-height:320px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;">
+  <div style="max-height:320px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;" tabindex="0" aria-label="Intraday signals table">
     <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;color:var(--muted);">
       <thead><tr style="border-bottom:1px solid var(--line);color:var(--soft);">
         <th style="padding:6px 8px;">Symbol</th><th style="padding:6px 8px;">Signal</th><th style="padding:6px 8px;">Chg%</th>
@@ -446,6 +468,7 @@ function paintMarket(data) {
   });
   _liveStocks = data.stocks || _liveStocks;
   renderVolumeLeaders();
+  if (window._bmlIntroNotify) window._bmlIntroNotify(market);
 }
 
 let _pulseBusy = false;
@@ -493,6 +516,7 @@ async function updatePulse() {
     });
     _liveStocks = [];
     renderVolumeLeaders();
+    if (window._bmlIntroNotify) window._bmlIntroNotify("offline");
   }
   finally {
     _pulseBusy = false;
@@ -745,8 +769,10 @@ async function loadBacktest() {
   const el = document.getElementById('sc-backtest');
   if (!el) return;
   try {
-    const d = await (await fetch('/api/backtest/sweep-choch')).json();
-    if (d.error) { el.textContent = `Backtest: ${d.error}`; return; }
+    const r = await fetch('/api/backtest/sweep-choch');
+    if (!r.ok) { el.textContent = 'Backtest available after the next full data build.'; return; }
+    const d = await r.json();
+    if (d.available === false || d.error) { el.textContent = d.message || 'Backtest available after the next full data build.'; return; }
     const f = d.variants && d.variants.dashboard_filter;
     const neg = (d.avg_r || 0) < 0;
     el.innerHTML = `<b style="color:var(--ink);">Backtest</b> · ${d.trades} trades · ${d.win_pct}% win · avg `
@@ -757,7 +783,7 @@ async function loadBacktest() {
       + `<div style="color:${neg ? 'var(--amber-ink)' : 'var(--soft)'};margin-top:2px;">${neg
         ? 'After Indian costs the raw edge is negative — treat these setups as discretionary, not a system.'
         : 'Positive expectancy in this sample, but past data is not a guarantee.'}</div>`;
-  } catch (e) { el.textContent = 'Backtest unavailable.'; }
+  } catch (e) { el.textContent = 'Backtest available after the next full data build.'; }
 }
 loadBacktest();
 
@@ -775,14 +801,15 @@ async function loadAlertStatus() {
   try {
     const d = await (await fetch('/api/alerts/status', {headers: _alertHeaders()})).json();
     _alertsAuthorized = !!d.authorized;
-    btn.textContent = !d.authorized ? 'Auto: locked' : (d.enabled ? 'Auto: ON' : 'Auto: OFF');
+    btn.textContent = !d.authorized ? 'Auto: preview' : (d.enabled ? 'Auto: ON' : 'Auto: OFF');
     btn.style.background = !d.authorized ? 'var(--soft)' : (d.enabled ? 'var(--forest-dark)' : 'var(--input-border)');
     // label must contrast with whichever fill was chosen (never muted-on-soft)
     btn.style.color = !d.authorized ? 'var(--on-brand)' : (d.enabled ? 'var(--on-brand)' : 'var(--ink)');
-    btn.title = `market ${d.market} · delivery ${d.delivery} · sent today: ${d.sent_today}`
-      + (d.last_sent ? ` · last: ${d.last_sent}` : '')
-      + (d.last_error ? ' · last delivery failed' : '')
-      + (d.authorized ? '' : ' · admin access required');
+    btn.title = !d.authorized
+      ? 'Automatic email alerts are enabled only for self-hosted owners.'
+      : (`market ${d.market} · delivery ${d.delivery} · sent today: ${d.sent_today}`
+        + (d.last_sent ? ` · last: ${d.last_sent}` : '')
+        + (d.last_error ? ' · last delivery failed' : ''));
     let line = el ? el.querySelector('.sc-auto-line') : null;
     if (el && !line) {
       line = document.createElement('div'); line.className = 'sc-auto-line';
@@ -790,7 +817,7 @@ async function loadAlertStatus() {
       el.appendChild(line);
     }
     if (line) line.textContent = !d.authorized
-      ? `Auto-email locked · market ${d.market} · admin access required`
+      ? `Email alerts are locked in public preview · market ${d.market}`
       : `Auto-email ${d.enabled ? 'on' : 'off'} · market ${d.market} · sent today: ${d.sent_today}`
         + (d.last_error ? ' · last delivery failed' : '');
   } catch (e) {}
@@ -798,13 +825,13 @@ async function loadAlertStatus() {
 
 async function toggleAutoAlerts() {
   if (!_alertsAuthorized) {
-    const tok = prompt('Admin token for alerts (ALERTS_ADMIN_TOKEN):');
+    const tok = prompt('Enter owner alert token to toggle automatic emails:');
     if (!tok) return;
     sessionStorage.setItem('bml_alert_token', tok.trim());
   }
   try {
     const d = await (await fetch('/api/alerts/toggle', {method: 'POST', headers: _alertHeaders({'Content-Type': 'application/json'}), body: '{}'})).json();
-    if (!d.ok) { sessionStorage.removeItem('bml_alert_token'); alert(d.error || 'Admin access required.'); }
+    if (!d.ok) { sessionStorage.removeItem('bml_alert_token'); alert(d.error || 'Owner access required.'); }
     await loadAlertStatus();
   } catch (e) {}
 }
@@ -1023,7 +1050,12 @@ PollGuard.register("signals", 5000, pollSignals);
   }
   function gotoHost(id) {
     var el = document.getElementById(id);
-    if (el) { el.scrollIntoView({ block: "start" }); setTimeout(function () { el.scrollIntoView({ block: "start" }); }, 600); }
+    if (!el) return;
+    var go = function () { el.scrollIntoView({ block: "start" }); setTimeout(function () { el.scrollIntoView({ block: "start" }); }, 600); };
+    if (document.startViewTransition && window.bmlMotion && window.bmlMotion.shouldMove()) {
+      try { document.startViewTransition(go); return; } catch (_) {}
+    }
+    go();
   }
   function gotoSector(name) {
     location.hash = "#/sector/" + encodeURIComponent(name);
@@ -1152,11 +1184,11 @@ PollGuard.register("signals", 5000, pollSignals);
     if (it.action === "risk") { var b = document.getElementById("risk-open"); if (b) b.click(); return; }
     if (it.action === "snapshot") { if (window.bmlExportSnapshot) window.bmlExportSnapshot(); return; }
     if (it.action === "alerts") { var al = document.getElementById("wl-level"); if (al) { al.scrollIntoView({ behavior: "smooth", block: "center" }); al.focus(); } return; }
-    if (it.action === "charts") { location.href = "/charts.html"; return; }
-    if (it.action === "scanner") { location.href = "/scanner.html"; return; }
-    if (it.action === "fii") { location.href = "/fii.html"; return; }
-    if (it.action === "trades") { location.href = "/trades.html"; return; }
-    if (it.action === "control") { location.href = "/control.html"; return; }
+    if (it.action === "charts") { location.href = "/charts"; return; }
+    if (it.action === "scanner") { location.href = "/scanner"; return; }
+    if (it.action === "fii") { location.href = "/fii"; return; }
+    if (it.action === "trades") { location.href = "/trades"; return; }
+    if (it.action === "control") { location.href = "/control"; return; }
     if (it.action === "sectorHome") { location.hash = "#/"; gotoHost("sector-host"); return; }
     if (it.kind === "sector") { gotoSector(it.sector); return; }
     if (it.kind === "index") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -1425,7 +1457,7 @@ PollGuard.register("signals", 5000, pollSignals);
           var nextEv = (m.events || [])[0];
           if (vxs) vxs.innerHTML = (v.regime === "LOW_VOL" ? "Buyer regime" : v.regime === "HIGH_VOL" ? "Seller regime" : "Balanced") +
             (nextEv ? " · Next: " + nextEv.sym + " (" + nextEv.date + ")" : "") +
-            ' · <a href="/calendar.html" style="color:var(--forest)">Radar →</a>';
+            ' · <a href="/calendar" style="color:var(--forest)">Radar →</a>';
         } else {
           vx.textContent = "VIX unavailable";
         }
@@ -1467,5 +1499,144 @@ PollGuard.register("signals", 5000, pollSignals);
 <script src="/terminal_layout.js"></script>
 <script src="/motion.js?v=1"></script>
 <script src="/auth.js" defer></script>
+
+<div class="bml-intro-ring" id="bml-intro-ring" aria-hidden="true"></div>
+<aside class="bml-intro-card" id="bml-intro-card" role="dialog" aria-modal="false" aria-labelledby="bml-intro-title">
+  <div class="bml-intro-top">
+    <span class="bml-intro-step" id="bml-intro-step">Step 1 of 3</span>
+    <span class="bml-intro-dots" id="bml-intro-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+  </div>
+  <h3 id="bml-intro-title">Start with breadth</h3>
+  <p id="bml-intro-body">See which sectors are broadly up before looking at any chart.</p>
+  <div class="bml-intro-foot">
+    <button type="button" class="bml-intro-skip" id="bml-intro-skip">Skip</button>
+    <button type="button" class="bml-intro-next" id="bml-intro-next">Show me →</button>
+  </div>
+</aside>
+<script>
+(function () {
+  "use strict";
+  var KEY = "bml-intro-v1";
+  var card = document.getElementById("bml-intro-card");
+  var ring = document.getElementById("bml-intro-ring");
+  var stepEl = document.getElementById("bml-intro-step");
+  var dotsEl = document.getElementById("bml-intro-dots");
+  var titleEl = document.getElementById("bml-intro-title");
+  var bodyEl = document.getElementById("bml-intro-body");
+  var skipBtn = document.getElementById("bml-intro-skip");
+  var nextBtn = document.getElementById("bml-intro-next");
+  var replayBtn = document.getElementById("bml-intro-replay");
+  if (!card || !ring) return;
+
+  var idx = 0, open = false, marketState = "open", autoTriggered = false;
+  function getSteps() {
+    var closedNote = marketState === "closed"
+      ? " Market is closed right now — you are looking at the last session close."
+      : (marketState === "offline" ? " Feed is offline right now — nothing is invented while it reconnects." : "");
+    return [
+      {
+        title: "Start with breadth",
+        body: "See which sectors are broadly up before looking at any chart." + closedNote,
+        cta: "Show me →",
+        target: function () { return document.getElementById("pulse") || document.getElementById("market-state"); },
+        onEnter: function () { window.scrollTo({ top: 0, behavior: "smooth" }); }
+      },
+      {
+        title: "Check positioning, not predictions",
+        body: "Option writers' positioning is a heuristic — not a buy/sell signal.",
+        cta: "Next →",
+        target: function () { return document.getElementById("option-host") || document.getElementById("signals-host"); },
+        onEnter: function () {
+          var t = document.getElementById("option-host") || document.getElementById("signals-host");
+          if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      },
+      {
+        title: "Write the risk down on paper",
+        body: "Set your stop from structure, size on paper, review costs.",
+        cta: "Open Paper Trading →",
+        target: function () { return document.getElementById("term-paper-btn") || document.getElementById("risk-open"); },
+        onEnter: function () { window.scrollTo({ top: 0, behavior: "smooth" }); },
+        finishHref: "/trades"
+      }
+    ];
+  }
+
+  function placeRing() {
+    if (!open) { ring.classList.remove("on"); return; }
+    var steps = getSteps();
+    var target = steps[idx] && steps[idx].target();
+    if (!target) { ring.classList.remove("on"); return; }
+    var r = target.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10 || r.bottom < 0 || r.top > window.innerHeight) {
+      ring.classList.remove("on");
+      return;
+    }
+    ring.style.top = Math.max(4, r.top - 4) + "px";
+    ring.style.left = Math.max(4, r.left - 4) + "px";
+    ring.style.width = Math.min(window.innerWidth - 8, r.width + 8) + "px";
+    ring.style.height = Math.min(window.innerHeight - 8, r.height + 8) + "px";
+    ring.classList.add("on");
+  }
+
+  function renderStep() {
+    var steps = getSteps();
+    var s = steps[idx];
+    if (!s) return closeIntro(true);
+    stepEl.textContent = "Step " + (idx + 1) + " of " + steps.length;
+    titleEl.textContent = s.title;
+    bodyEl.textContent = s.body;
+    nextBtn.textContent = s.cta;
+    Array.prototype.forEach.call(dotsEl.querySelectorAll("i"), function (d, i) {
+      d.classList.toggle("on", i === idx);
+    });
+    if (s.onEnter) s.onEnter();
+    try { localStorage.setItem(KEY, String(idx)); } catch (_) {}
+    setTimeout(placeRing, 240);
+  }
+
+  function openIntro(startAt) {
+    idx = typeof startAt === "number" ? startAt : 0;
+    open = true;
+    card.classList.add("on");
+    renderStep();
+  }
+
+  function closeIntro(done) {
+    open = false;
+    card.classList.remove("on");
+    ring.classList.remove("on");
+    if (done) { try { localStorage.setItem(KEY, "done"); } catch (_) {} }
+  }
+
+  skipBtn.addEventListener("click", function () { closeIntro(true); });
+  nextBtn.addEventListener("click", function () {
+    var steps = getSteps();
+    var cur = steps[idx];
+    if (idx + 1 < steps.length) {
+      idx++;
+      renderStep();
+    } else {
+      closeIntro(true);
+      if (cur && cur.finishHref) location.href = cur.finishHref;
+    }
+  });
+  if (replayBtn) replayBtn.addEventListener("click", function () { openIntro(0); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && open) closeIntro(true); });
+  window.addEventListener("resize", placeRing, { passive: true });
+  window.addEventListener("scroll", placeRing, { passive: true });
+
+  window._bmlIntroNotify = function (st) {
+    marketState = st || "open";
+    if (autoTriggered) return;
+    autoTriggered = true;
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (_) {}
+    if (saved === "done") return;
+    var start = (saved === "1" || saved === "2") ? Number(saved) : 0;
+    setTimeout(function () { openIntro(start); }, 450);
+  };
+})();
+</script>
 </body>
 </html>

@@ -16,23 +16,27 @@
 <meta property="og:title" content="Control Centre · Bharat Market Lab">
 <meta property="og:description" content="Paper trading control centre: live positions, realised P&L, risk parameters and Dhan panel. Paper book plus optional broker-API live orders (off by default).">
 <meta property="og:url" content="https://bharat-market-lab.pages.dev/control">
-<meta property="og:image" content="/og-1200x630.png">
+<meta property="og:image" content="https://bharat-market-lab.pages.dev/og-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Control Centre · Bharat Market Lab">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Control Centre · Bharat Market Lab">
 <meta name="twitter:description" content="Paper trading control centre: live positions, realised P&L, risk parameters and Dhan panel. Paper book plus optional broker-API live orders (off by default).">
-<meta name="twitter:image" content="/og-1200x630.png">
+<meta name="twitter:image" content="https://bharat-market-lab.pages.dev/og-1200x630.png">
 
 <meta name="color-scheme" content="light">
 <title>Control Centre · Bharat Market Lab</title>
 <link rel="stylesheet" href="/palette.css?v=1">
+</main>
 <script src="/theme.js?v=1"></script>
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Control Centre</h1>
 </head><body>
   <a href="#main-content" class="skip-link">Skip to content</a>
-  <div id="main-content" style="padding:16px;font-family:system-ui,-apple-system,sans-serif;color:var(--muted);background:var(--bg);">
+  <main id="main-content" tabindex="-1">
+<div role="note" style="margin:0 0 12px;padding:9px 12px;border-radius:8px;background:var(--amber-100);border:1px solid var(--amber-200);color:var(--amber-ink);font:500 11.5px/1.45 Inter,system-ui,sans-serif;"><b>Educational paper workspace:</b> All signals, levels, and sizing here are illustrative educational studies — not investment advice. Reference budgets differ by module: ₹1L for intraday equity screening, ₹1L for the automated intraday paper engine, and ₹10L for the manual paper trading ledger.</div>
+
+<div id="main-content" style="padding:16px;font-family:system-ui,-apple-system,sans-serif;color:var(--muted);background:var(--bg);">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px;">
     <div>
       <h2 style="margin:0;font-size:18px;font-weight:700;color:var(--ink);">Control Centre · Paper Portfolio &amp; AI Order Block Agent</h2>
@@ -143,11 +147,11 @@
       <div id="bk-opt-wrap" style="display:none;"><label for="bk-opttype" style="font-size:11px;color:var(--soft);display:block;">Call/Put</label><select id="bk-opttype" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="CE">CE (Call)</option><option value="PE">PE (Put)</option></select></div>
     </div>
     <div id="bk-status" style="font-size:11px;color:var(--soft);margin-bottom:8px;"></div>
-    <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink);margin-bottom:8px;"><input id="bk-ack" type="checkbox"> I understand this places a <b>real order</b> with real money on the selected broker.</label>
+    <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink);margin-bottom:8px;"><input id="bk-ack" aria-label="Acknowledge live broker risk" type="checkbox"> I understand this places a <b>real order</b> with real money on the selected broker.</label>
     <div id="bk-typed-wrap" style="display:none;margin-bottom:8px;max-width:340px;"><label for="bk-confirm" style="font-size:11px;color:var(--soft);display:block;">Type PLACE LIVE ORDER to confirm</label><input id="bk-confirm" autocomplete="off" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <button id="bk-place" onclick="bkPlace()" style="background:var(--crimson);color:var(--on-brand);border:none;padding:8px 14px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">Place live order</button>
-      <span id="bk-hint" style="font-size:11px;color:var(--soft);">Disabled until BML_LIVE_TRADING is set in .env (server restart).</span>
+      <span id="bk-hint" style="font-size:11px;color:var(--soft);">Disabled until BML_LIVE_TRADING is set in server configuration (server restart).</span>
     </div>
     <div id="bk-result" style="font-size:12px;color:var(--ink);margin-top:8px;"></div>
   </div>
@@ -160,7 +164,7 @@
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
       <div style="font-size:13px;font-weight:600;color:var(--ink);">All Intraday Stock BUY / SELL Signals (1% Risk · ₹1L Capital)</div>
       <div style="display:flex;gap:6px;align-items:center;">
-        <input id="sig-filter" placeholder="Filter symbol..." oninput="ctrlRenderSuggestions()" style="background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:130px;">
+        <input id="sig-filter" aria-label="Filter suggestions by symbol" placeholder="Filter symbol..." oninput="ctrlRenderSuggestions()" style="background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;width:130px;">
         <label class="sr-only" for="sig-side">Signal side</label>
 <select id="sig-side" onchange="ctrlRenderSuggestions()" style="background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:4px 8px;border-radius:4px;font-size:11px;"><option value="ALL">ALL</option><option value="BUY">BUY</option><option value="SHORT">SELL</option></select>
         <button onclick="ctrlLoadSuggestions()" style="background:var(--input-border);color:var(--muted);border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px;">Refresh</button>
@@ -182,23 +186,23 @@
   <div style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px;">
     <div style="font-size:13px;font-weight:600;margin-bottom:10px;color:var(--ink);">Place Index-Only Paper Option Order (Auto 1% Risk Sizer · No Stocks)</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;align-items:end;">
-      <div><label style="font-size:11px;color:var(--soft);display:block;">Index</label><select id="ord-sym" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="NIFTY">NIFTY</option><option value="BANKNIFTY">BANKNIFTY</option><option value="FINNIFTY">FINNIFTY</option><option value="MIDCPNIFTY">MIDCPNIFTY</option><option value="SENSEX">SENSEX</option><option value="BANKEX">BANKEX</option></select></div>
-      <div><label style="font-size:11px;color:var(--soft);display:block;">Type</label><select id="ord-opttype" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="CE">CE</option><option value="PE">PE</option></select></div>
-      <div><label style="font-size:11px;color:var(--soft);display:block;">Strike</label><input id="ord-strike" type="number" step="50" placeholder="e.g. 25000" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
-      <div><label style="font-size:11px;color:var(--soft);display:block;">Side</label><select id="ord-side" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="BUY">BUY</option><option value="SHORT">SHORT</option></select></div>
-      <div><label style="font-size:11px;color:var(--soft);display:block;">Entry ₹</label><input id="ord-entry" type="number" step="0.05" placeholder="Live" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
-      <div><label style="font-size:11px;color:var(--soft);display:block;">Stop-Loss ₹</label><input id="ord-sl" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
-      <div><label style="font-size:11px;color:var(--soft);display:block;">Target ₹</label><input id="ord-tgt" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
-      <div><label style="font-size:11px;color:var(--soft);display:block;">Lots</label><input id="ord-qty" type="number" value="1" min="1" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Index</label><select id="ord-sym" aria-label="Option index symbol" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="NIFTY">NIFTY</option><option value="BANKNIFTY">BANKNIFTY</option><option value="FINNIFTY">FINNIFTY</option><option value="MIDCPNIFTY">MIDCPNIFTY</option><option value="SENSEX">SENSEX</option><option value="BANKEX">BANKEX</option></select></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Type</label><select id="ord-opttype" aria-label="Option type" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="CE">CE</option><option value="PE">PE</option></select></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Strike</label><input id="ord-strike" aria-label="Option strike price" type="number" step="50" placeholder="e.g. 25000" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Side</label><select id="ord-side" aria-label="Order side" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"><option value="BUY">BUY</option><option value="SHORT">SHORT</option></select></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Entry ₹</label><input id="ord-entry" aria-label="Entry price" type="number" step="0.05" placeholder="Live" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Stop-Loss ₹</label><input id="ord-sl" aria-label="Stop-loss price" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Target ₹</label><input id="ord-tgt" aria-label="Target price" type="number" step="0.05" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
+      <div><label style="font-size:11px;color:var(--soft);display:block;">Lots</label><input id="ord-qty" aria-label="Order lots or quantity" type="number" value="1" min="1" style="width:100%;background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:6px 8px;border-radius:4px;font-size:12px;"></div>
       <button id="ord-place-btn" onclick="ctrlPlaceOrder()" disabled style="background:var(--forest);color:var(--on-brand);border:none;padding:7px 12px;border-radius:4px;cursor:pointer;font-weight:600;font-size:12px;opacity:.55;">Tick checklist to place order</button>
     </div>
     <div style="border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:12px;background:var(--bg);">
       <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:6px;">Pre-trade checklist — risk before reward</div>
       <div id="chk-risk" style="font-size:11px;color:var(--soft);margin-bottom:8px;line-height:1.5;">Enter entry, stop-loss and qty to size the risk.</div>
-      <label style="display:flex;gap:8px;font-size:12px;color:var(--muted);padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item"> Sector flow / trend checked — the trade side matches the current read.</label>
-      <label style="display:flex;gap:8px;font-size:12px;color:var(--muted);padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item"> <span>Max risk ≤ 1% of equity confirmed <span id="chk-riskpct" style="color:var(--soft);"></span> — planned loss if the stop hits first.</span></label>
-      <label style="display:flex;gap:8px;font-size:12px;color:var(--muted);padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item"> Event &amp; expiry check — results, policy news and expiry-day swings considered.</label>
-      <label style="display:flex;gap:8px;font-size:12px;color:var(--muted);padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item"> Exit plan set — stop-loss and target reviewed; I know where I exit if this is wrong.</label>
+      <label style="display:flex;gap:8px;font-size:12px;color:var(--muted);padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item" aria-label="Pre-trade discipline check 1"> Sector flow / trend checked — the trade side matches the current read.</label>
+      <label style="display:flex;gap:8px;font-size:12px;color:var(--muted);padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item" aria-label="Pre-trade discipline check 2"> <span>Max risk ≤ 1% of equity confirmed <span id="chk-riskpct" style="color:var(--soft);"></span> — planned loss if the stop hits first.</span></label>
+      <label style="display:flex;gap:8px;font-size:12px;color:var(--muted);padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item" aria-label="Pre-trade discipline check 3"> Event &amp; expiry check — results, policy news and expiry-day swings considered.</label>
+      <label style="display:flex;gap:8px;font-size:12px;color:var(--muted);padding:3px 0;cursor:pointer;"><input type="checkbox" class="chk-item" aria-label="Pre-trade discipline check 4"> Exit plan set — stop-loss and target reviewed; I know where I exit if this is wrong.</label>
       <div id="chk-status" style="font-size:11px;color:var(--soft);margin-top:6px;">0 of 4 checked — place order unlocks at 4 of 4.</div>
     </div>
   </div>
@@ -252,7 +256,7 @@
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
       <div style="font-size:13px;font-weight:600;color:var(--ink);">Live Market, Sector &amp; Stock News</div>
       <div style="display:flex;gap:6px;">
-        <input id="news-q" placeholder="Search stock/topic (e.g. RELIANCE, RBI)" style="background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:5px 8px;border-radius:4px;font-size:12px;width:220px;">
+        <input id="news-q" aria-label="Search news by stock or topic" placeholder="Search stock/topic (e.g. RELIANCE, RBI)" style="background:var(--bg);border:1px solid var(--input-border);color:var(--ink);padding:5px 8px;border-radius:4px;font-size:12px;width:220px;">
         <button onclick="ctrlLoadNews(true)" style="background:var(--forest);color:var(--on-brand);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:12px;">Search</button>
         <button onclick="ctrlLoadNews(false)" style="background:var(--input-border);color:var(--muted);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:12px;">Market</button>
       </div>
@@ -261,6 +265,7 @@
   </div>
 </div>
 
+</main>
 <script>
 let _ctrlPortfolio = null, _ctrlEquity = 100000;
 function ctrlEsc(s) {
@@ -544,12 +549,12 @@ async function bkLoadBrokers() {
     const r = await fetch('/api/brokers'); const d = await r.json();
     BK_MODE = d.live_mode; BK_LIST = d.brokers || []; BK_PHRASE = d.confirm_phrase || "";
     sel.innerHTML = BK_LIST.map(b => `<option value="${b.id}">${b.name}${b.configured ? "" : " (not configured)"}</option>`).join('');
-    if (BK_MODE === 0) modeEl.textContent = "Live orders OFF — set BML_LIVE_TRADING=1 (confirm) or 2 (typed confirm) in .env, then restart the server.";
+    if (BK_MODE === 0) modeEl.textContent = "Live orders OFF — set BML_LIVE_TRADING=1 (confirm) or 2 (typed confirm) in server configuration, then restart the server.";
     else if (BK_MODE === 1) modeEl.textContent = "Live mode 1 (confirm): acknowledgement checkbox required. Every order is audit-logged on the server.";
     else modeEl.textContent = "Live mode 2 (typed confirm): type PLACE LIVE ORDER. Every order is audit-logged on the server.";
     document.getElementById('bk-typed-wrap').style.display = BK_MODE === 2 ? 'block' : 'none';
     document.getElementById('bk-place').disabled = BK_MODE === 0;
-    document.getElementById('bk-hint').textContent = BK_MODE === 0 ? "Disabled until BML_LIVE_TRADING is set in .env (server restart)." : "Real money. Double-check symbol, side and quantity before placing.";
+    document.getElementById('bk-hint').textContent = BK_MODE === 0 ? "Disabled until BML_LIVE_TRADING is set in server configuration (server restart)." : "Real money. Double-check symbol, side and quantity before placing.";
     bkBrokerChanged();
   } catch (e) { modeEl.textContent = "Broker status unavailable — is the server running?"; }
 }
@@ -623,10 +628,10 @@ async function ctrlLoadDhan(force) {
     const d = await r.json();
     if (!d.connected) {
       status.textContent = d.auth_error
-        ? 'Dhan needs re-authentication (401) · refresh DHAN_ACCESS_TOKEN in .env'
+        ? 'Dhan needs re-authentication (401) · refresh DHAN_ACCESS_TOKEN in server configuration'
         : 'Dhan not connected · ' + (d.error || (d.errors && Object.values(d.errors)[0]) || 'token missing');
       ['dhan-cash', 'dhan-real', 'dhan-unreal', 'dhan-open'].forEach(id => document.getElementById(id).textContent = '–');
-      document.getElementById('dhan-positions').innerHTML = '<tr><td colspan="7" style="padding:10px;color:var(--amber-ink);">Dhan account unavailable. Refresh the access token in .env.</td></tr>';
+      document.getElementById('dhan-positions').innerHTML = '<tr><td colspan="7" style="padding:10px;color:var(--amber-ink);">Dhan account unavailable. Refresh the access token in server configuration.</td></tr>';
       document.getElementById('dhan-orders').innerHTML = '<tr><td colspan="6" style="padding:10px;color:var(--soft);">No order data.</td></tr>';
       return;
     }

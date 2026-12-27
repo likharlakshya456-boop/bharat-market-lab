@@ -6,27 +6,27 @@
   if (document.getElementById("cmdk")) return;
 
   var ITEMS = [
-    { label: "Live Terminal — full command centre", url: "/terminal.html", tag: "Core", keys: "terminal dashboard live home" },
-    { label: "Multi-Chart Cockpit — 1/2/4-up live charts, EMA, CPR, Supertrend & notes", url: "/charts.html", tag: "Charts", keys: "charts multi split ema cpr supertrend rsi drawings notes" },
-    { label: "Live F&O Scanner — ORB, PDH/PDL, volume surge, gaps & RS leaders", url: "/scanner.html", tag: "Scanner", keys: "scanner screener orb breakout gap volume surge rs 52w" },
-    { label: "FII / DII Institutional Flow Desk — cash flows & F&O OI", url: "/fii.html", tag: "Flows", keys: "fii dii institutional cash flow participant oi futures" },
-    { label: "Option Lab — PCR, Max Pain, Intraday OI & Spreads", url: "/option.html", tag: "Options", keys: "option chain pcr max pain payoff spread straddle intraday oi" },
-    { label: "Sector Map — breadth & rotation", url: "/sector.html", tag: "Market", keys: "sector map breadth heatmap rotation" },
-    { label: "Smart Money — structure & order blocks", url: "/smart.html", tag: "Structure", keys: "smart money smc fvg order blocks" },
-    { label: "Global Markets — US, crude, yields & FX", url: "/global.html", tag: "Macro", keys: "global cues us nasdaq crude brent usd inr" },
-    { label: "Paper Trades — virtual ledger & spreads", url: "/trades.html", tag: "Paper", keys: "paper trades portfolio ledger pnl" },
-    { label: "Trade Journal — notes & review", url: "/journal.html", tag: "Paper", keys: "journal notes review" },
-    { label: "Watchlists — custom symbol lists", url: "/watchlists.html", tag: "Tools", keys: "watchlist symbols alerts" },
-    { label: "Market Calendar & Tools", url: "/tools.html", tag: "Tools", keys: "tools calendar calculator holidays" },
-    { label: "Intraday Lab — 5m structure setups", url: "/intraday.html", tag: "Structure", keys: "intraday 5m setups" },
-    { label: "Swing Lab — multi-day scans", url: "/lab.html", tag: "Structure", keys: "swing lab backtest" },
-    { label: "News Pulse — market headlines & tone", url: "/news.html", tag: "Market", keys: "news pulse headlines tone" },
-    { label: "Source Health — live feed diagnostics", url: "/health.html", tag: "System", keys: "health status sources latency" },
-    { label: "Features & Capabilities", url: "/features.html", tag: "Docs", keys: "features capabilities" },
-    { label: "Screenshot Tour", url: "/tour.html", tag: "Docs", keys: "tour screenshots walkthrough" },
-    { label: "Daily Automation & Safeguards", url: "/automation.html", tag: "Docs", keys: "automation safeguards manual only" },
-    { label: "Glossary — Indian market & F&O terms", url: "/glossary.html", tag: "Docs", keys: "glossary terms pcr max pain iv" },
-    { label: "About Bharat Market Lab", url: "/about.html", tag: "Docs", keys: "about limits methodology" }
+    { label: "Live Terminal — full command centre", url: "/terminal", tag: "Core", keys: "terminal dashboard live home" },
+    { label: "Multi-Chart Cockpit — 1/2/4-up live charts, EMA, CPR, Supertrend & notes", url: "/charts", tag: "Charts", keys: "charts multi split ema cpr supertrend rsi drawings notes" },
+    { label: "Live F&O Scanner — ORB, PDH/PDL, volume surge, gaps & RS leaders", url: "/scanner", tag: "Scanner", keys: "scanner screener orb breakout gap volume surge rs 52w" },
+    { label: "FII / DII Institutional Flow Desk — cash flows & F&O OI", url: "/fii", tag: "Flows", keys: "fii dii institutional cash flow participant oi futures" },
+    { label: "Option Lab — PCR, Max Pain, Intraday OI & Spreads", url: "/option", tag: "Options", keys: "option chain pcr max pain payoff spread straddle intraday oi" },
+    { label: "Sector Map — breadth & rotation", url: "/sector", tag: "Market", keys: "sector map breadth heatmap rotation" },
+    { label: "Smart Money — structure & order blocks", url: "/smart", tag: "Structure", keys: "smart money smc fvg order blocks" },
+    { label: "Global Markets — US, crude, yields & FX", url: "/global", tag: "Macro", keys: "global cues us nasdaq crude brent usd inr" },
+    { label: "Paper Trades — virtual ledger & spreads", url: "/trades", tag: "Paper", keys: "paper trades portfolio ledger pnl" },
+    { label: "Trade Journal — notes & review", url: "/journal", tag: "Paper", keys: "journal notes review" },
+    { label: "Watchlists — custom symbol lists", url: "/watchlists", tag: "Tools", keys: "watchlist symbols alerts" },
+    { label: "Market Calendar & Tools", url: "/tools", tag: "Tools", keys: "tools calendar calculator holidays" },
+    { label: "Intraday Lab — 5m structure setups", url: "/intraday", tag: "Structure", keys: "intraday 5m setups" },
+    { label: "Swing Lab — multi-day scans", url: "/lab", tag: "Structure", keys: "swing lab backtest" },
+    { label: "News Pulse — market headlines & tone", url: "/news", tag: "Market", keys: "news pulse headlines tone" },
+    { label: "Source Health — live feed diagnostics", url: "/health", tag: "System", keys: "health status sources latency" },
+    { label: "Features & Capabilities", url: "/features", tag: "Docs", keys: "features capabilities" },
+    { label: "Screenshot Tour", url: "/tour", tag: "Docs", keys: "tour screenshots walkthrough" },
+    { label: "Daily Automation & Safeguards", url: "/automation", tag: "Docs", keys: "automation safeguards manual only" },
+    { label: "Glossary — Indian market & F&O terms", url: "/glossary", tag: "Docs", keys: "glossary terms pcr max pain iv" },
+    { label: "About Bharat Market Lab", url: "/about", tag: "Docs", keys: "about limits methodology" }
   ];
 
   var style = document.createElement("style");

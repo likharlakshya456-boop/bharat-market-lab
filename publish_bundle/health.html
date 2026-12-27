@@ -16,14 +16,14 @@
 <meta property="og:title" content="Source Health · Bharat Market Lab">
 <meta property="og:description" content="Feed freshness and provider health for every dataset: last success time, age, provider used and failure count. Honest stale/delayed/unavailable states.">
 <meta property="og:url" content="https://bharat-market-lab.pages.dev/health">
-<meta property="og:image" content="/og-1200x630.png">
+<meta property="og:image" content="https://bharat-market-lab.pages.dev/og-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Source Health · Bharat Market Lab">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Source Health · Bharat Market Lab">
 <meta name="twitter:description" content="Feed freshness and provider health for every dataset: last success time, age, provider used and failure count. Honest stale/delayed/unavailable states.">
-<meta name="twitter:image" content="/og-1200x630.png">
+<meta name="twitter:image" content="https://bharat-market-lab.pages.dev/og-1200x630.png">
 
 <meta name="color-scheme" content="light">
 <title>Source Health · Bharat Market Lab</title>
@@ -42,23 +42,26 @@
     </div>
   </header>
 
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
   <h3 class="sh-sec-t">Source reachability <small>live probes · one cheap request or file stat each</small></h3>
   <div class="sh-summary" id="sh-summary"></div>
 
   <div id="sh-groups" class="sh-groups">
     <div class="sh-empty">Probing every source…</div>
+    <div class="sh-grid" aria-hidden="true"><div class="bml-skel-card"><div class="bml-skel bml-skel-line" style="width:55%"></div><div class="bml-skel bml-skel-line" style="width:85%"></div></div><div class="bml-skel-card"><div class="bml-skel bml-skel-line" style="width:48%"></div><div class="bml-skel bml-skel-line" style="width:78%"></div></div></div>
   </div>
 
   <h3 class="sh-sec-t">Data freshness <small>status of the values actually served · no provider calls</small></h3>
   <div class="sh-fnote" id="sh-fnote"></div>
   <div class="sh-grid" id="sh-freshness">
     <div class="sh-empty">Waiting for the first snapshot…</div>
+    <div class="bml-skel-card" aria-hidden="true"><div class="bml-skel bml-skel-line" style="width:60%"></div><div class="bml-skel bml-skel-line" style="width:80%"></div></div>
   </div>
 
   <h3 class="sh-sec-t">Provider circuit breakers <small>cooldown after failures · separate from data age</small></h3>
   <div class="sh-grid" id="sh-providers">
     <div class="sh-empty">Waiting for the first snapshot…</div>
+    <div class="bml-skel-card" aria-hidden="true"><div class="bml-skel bml-skel-line" style="width:60%"></div><div class="bml-skel bml-skel-line" style="width:80%"></div></div>
   </div>
   </main>
 
@@ -86,7 +89,7 @@
 .sh-verdict.degraded{color:var(--amber-ink);border-color:var(--amber-100);background:rgba(217,119,6,.08)}
 .sh-verdict.outage{color:var(--red-text);border-color:var(--red-100);background:rgba(220,38,69,.08)}
 .sh-asof{font:600 11px "JetBrains Mono",monospace;color:var(--soft)}
-.sh-btn{background:var(--forest);color:var(--bg);border:none;border-radius:7px;padding:7px 14px;font:700 11px "Inter Tight",sans-serif;cursor:pointer;transition:.15s}
+.sh-btn{background:var(--forest);color:var(--on-brand);border:none;border-radius:7px;padding:7px 14px;font:700 11px "Inter Tight",sans-serif;cursor:pointer;transition:.15s}
 .sh-btn:hover{background:var(--forest-2)}
 .sh-btn.busy{opacity:.55;cursor:wait}
 

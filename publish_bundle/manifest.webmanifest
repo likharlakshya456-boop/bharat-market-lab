@@ -1,21 +1,67 @@
 {
   "name": "Bharat Market Lab",
   "short_name": "BML Terminal",
-  "description": "India-first market research terminal — paper-first; optional broker-API live orders off by default; not investment advice.",
-  "start_url": "/landing.html",
+  "description": "India-first market research terminal \u2014 paper-first; optional broker-API live orders off by default; not investment advice.",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#F8F6F0",
   "theme_color": "#0B4D38",
   "orientation": "any",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "Live Terminal", "url": "/terminal.html", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Option Lab", "url": "/option.html", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Sector Map", "url": "/sector.html", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Trade Journal", "url": "/journal.html", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    {
+      "name": "Live Terminal",
+      "url": "/terminal",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Option Lab",
+      "url": "/option",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Sector Map",
+      "url": "/sector",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Trade Journal",
+      "url": "/journal",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }
