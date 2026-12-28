@@ -14,7 +14,7 @@
 //   * Bodies are capped, responses are never publicly cached, and upstream
 //     error details are reduced to safe fields.
 const MAX_BODY_BYTES = 1024 * 1024;
-const UPSTREAM_TIMEOUT_MS = 30000;
+const UPSTREAM_TIMEOUT_MS = 45000;
 
 export async function onRequest(context) {
   const { request, env } = context;
