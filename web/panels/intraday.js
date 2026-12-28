@@ -24,11 +24,14 @@ async function refreshIntradayLab() {
     document.getElementById('ilab-s3').textContent = '₹' + Number(port.equity || 100000).toLocaleString('en-IN');
     const dhan = s3.dhan || {};
     const dhanNote = String(dhan.note || dhan.error || '').replace(/"/g, '');
+    const dhanMissing = /missing|not set|not configured/i.test(dhanNote);
     document.getElementById('ilab-s4').innerHTML = dhan.live_data
       ? '<span style="color:var(--green);" title="' + dhanNote + '">Connected · Live</span>'
       : dhan.authenticated
         ? '<span style="color:var(--amber-ink);" title="' + dhanNote + '">Connected · Data API inactive</span>'
-        : '<span style="color:var(--red-text);" title="' + dhanNote + '">Offline</span>';
+        : dhanMissing
+          ? '<span style="color:var(--amber-ink);" title="' + dhanNote + '">Not configured · NSE/Upstox active</span>'
+          : '<span style="color:var(--red-text);" title="' + dhanNote + '">Offline</span>';
 
     const qBody = document.getElementById('ilab-quant-body');
     const ranked = s2.top_ranked || [];
