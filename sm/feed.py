@@ -1295,28 +1295,41 @@ def fast_lane(log=print):
     official NSE/Upstox prints directly into STATE so /api/pulse and /api/stream/pulse
     reflect every fresh print in milliseconds.
     """
+    pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="fast-lane")
     while True:
         try:
             syms = fast_syms()
-            nse_map = {}
+            idx_syms = [s for s in syms if s in INDICES or s in ("FINNIFTY", "MIDCPNIFTY")]
+            eq = [s for s in syms if s not in INDICES and s not in ("FINNIFTY", "MIDCPNIFTY")]
+
+            def _fetch_nse():
+                try:
+                    return NSE.indices() or {}
+                except Exception:
+                    return {}
+
+            def _fetch_ux(sym):
+                try:
+                    return sym, UX.quote(sym, ttl=0)
+                except Exception:
+                    return sym, None
+
+            f_nse = pool.submit(_fetch_nse)
+            f_ux = [pool.submit(_fetch_ux, s) for s in idx_syms]
+            f_eq = pool.submit(UX.quotes, eq) if eq else None
+            nse_map = f_nse.result()
             ux_map = {}
-            try:
-                nse_map = NSE.indices() or {}
-            except Exception:
-                nse_map = {}
-            for s in syms:
-                if s in INDICES or s in ("FINNIFTY", "MIDCPNIFTY"):
-                    try:
-                        q = UX.quote(s, ttl=0)
-                        if q:
-                            ux_map[s] = q
-                    except Exception:
-                        pass
+            for fut in f_ux:
+                s, q = fut.result()
+                if q:
+                    ux_map[s] = q
+            if f_eq is not None:
+                try:
+                    f_eq.result()
+                except Exception:
+                    pass
             if nse_map or ux_map:
                 _apply_fast_index_quotes(nse_map, ux_map)
-            eq = [s for s in syms if s not in INDICES and s not in ("FINNIFTY", "MIDCPNIFTY")]
-            if eq:
-                UX.quotes(eq)
             time.sleep(0.5 if M.is_open() else 20)
         except Exception as e:
             log(f"fast lane: {e}")

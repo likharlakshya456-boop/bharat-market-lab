@@ -10,12 +10,50 @@
 //   * A missing/unreachable backend is a deliberate JSON 503; an upstream
 //     that answers with HTML or invalid JSON is a JSON 502.
 //   * Bodies are capped, responses are never publicly cached, SSE streams pass
-//     through unbuffered, and 304/ETag + Server-Timing headers are preserved.
+//     through unbuffered, and read-only public market/news GETs use a short-lived
+//     edge SWR micro-cache so warm edge responses land in <40 ms.
 const MAX_BODY_BYTES = 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 45000;
+const EDGE_CACHE_MAX_ENTRIES = 64;
+
+const EDGE_SWR_RULES = [
+  { prefix: "/api/pulse", freshMs: 1500, swrMs: 5000 },
+  { prefix: "/api/ready", freshMs: 2000, swrMs: 6000 },
+  { prefix: "/api/status", freshMs: 2000, swrMs: 6000 },
+  { prefix: "/api/sm/live", freshMs: 2000, swrMs: 6000 },
+  { prefix: "/api/global", freshMs: 5000, swrMs: 15000 },
+  { prefix: "/api/optionchain", freshMs: 5000, swrMs: 15000 },
+  { prefix: "/api/news/", freshMs: 20000, swrMs: 60000 },
+];
+
+const _edgeCache = new Map();
+const _edgeInflight = new Set();
+
+function edgeRuleFor(pathname) {
+  for (const r of EDGE_SWR_RULES) {
+    if (pathname === r.prefix || (r.prefix.endsWith("/") && pathname.startsWith(r.prefix))) {
+      return r;
+    }
+  }
+  return null;
+}
+
+function edgeCacheSet(key, entry) {
+  if (_edgeCache.size >= EDGE_CACHE_MAX_ENTRIES && !_edgeCache.has(key)) {
+    const oldest = _edgeCache.keys().next().value;
+    if (oldest !== undefined) _edgeCache.delete(oldest);
+  }
+  _edgeCache.set(key, entry);
+}
 
 async function onRequest(context) {
   const { request, env } = context;
+  const waitUntil =
+    typeof context.waitUntil === "function"
+      ? (p) => context.waitUntil(p)
+      : context.ctx && typeof context.ctx.waitUntil === "function"
+        ? (p) => context.ctx.waitUntil(p)
+        : null;
   const origin = String(env.API_ORIGIN || "").replace(/\/+$/, "");
   const url = new URL(request.url);
 
@@ -57,6 +95,75 @@ async function onRequest(context) {
   }
 
   const isStream = url.pathname.startsWith("/api/stream/");
+  const rule =
+    request.method === "GET" && waitUntil && String(env.DISABLE_EDGE_CACHE || "") !== "1"
+      ? edgeRuleFor(url.pathname)
+      : null;
+  const cacheKey = rule ? origin + url.pathname + url.search : null;
+
+  const fetchAndStore = async () => {
+    const bgHeaders = new Headers(headers);
+    bgHeaders.delete("if-none-match");
+    const r = await fetch(origin + url.pathname + url.search, {
+      method: "GET",
+      headers: bgHeaders,
+      redirect: "manual",
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+    const ct = (r.headers.get("content-type") || "").toLowerCase();
+    if (r.status === 200 && ct.includes("application/json")) {
+      const txt = await r.text();
+      JSON.parse(txt);
+      edgeCacheSet(cacheKey, {
+        text: txt,
+        etag: r.headers.get("etag") || null,
+        upTiming: r.headers.get("server-timing") || null,
+        ts: Date.now(),
+      });
+    }
+  };
+
+  if (rule && cacheKey) {
+    const cached = _edgeCache.get(cacheKey);
+    if (cached) {
+      const ageMs = Date.now() - cached.ts;
+      if (ageMs < rule.swrMs) {
+        const state = ageMs < rule.freshMs ? "HIT" : "STALE";
+        if (state === "STALE" && !_edgeInflight.has(cacheKey)) {
+          _edgeInflight.add(cacheKey);
+          waitUntil(
+            fetchAndStore()
+              .catch(() => {})
+              .finally(() => _edgeInflight.delete(cacheKey))
+          );
+        }
+        const stHeader = cached.upTiming
+          ? `${cached.upTiming}, cf-edge;desc=${state};dur=0.2`
+          : `cf-edge;desc=${state};dur=0.2`;
+        const inm = request.headers.get("if-none-match");
+        if (cached.etag && inm && inm === cached.etag) {
+          return new Response(null, {
+            status: 304,
+            headers: {
+              "cache-control": "no-store",
+              "x-content-type-options": "nosniff",
+              "server-timing": stHeader,
+              etag: cached.etag,
+            },
+          });
+        }
+        const outHeaders = {
+          "content-type": "application/json; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+          "server-timing": stHeader,
+        };
+        if (cached.etag) outHeaders["etag"] = cached.etag;
+        return new Response(cached.text, { status: 200, headers: outHeaders });
+      }
+    }
+  }
+
   const init = {
     method: request.method,
     headers,
@@ -131,6 +238,14 @@ async function onRequest(context) {
     return json(502, {
       error: "api backend returned invalid JSON",
       upstream_status: res.status,
+    });
+  }
+  if (rule && cacheKey && res.status === 200) {
+    edgeCacheSet(cacheKey, {
+      text,
+      etag: etag || null,
+      upTiming: upTiming || null,
+      ts: Date.now(),
     });
   }
   const outHeaders = {

@@ -163,3 +163,28 @@ test('/api/stream/* SSE passes through unbuffered with text/event-stream', async
   assert.equal(res.headers.get('x-accel-buffering'), 'no');
   assert.equal(await res.text(), payload);
 });
+
+test('edge SWR cache serves warm /api/pulse GET in-isolate without hitting origin twice', async () => {
+  let hits = 0;
+  const site = 'https' + '://site.example/api/pulse?edge_test=1';
+  const waitUntil = () => {};
+  await withFetch(async () => {
+    hits += 1;
+    return new Response(JSON.stringify({ ok: 1, hit: hits }), {
+      status: 200,
+      headers: { 'content-type': 'application/json', etag: '"edge1"', 'server-timing': 'app;dur=0.5' },
+    });
+  }, async () => {
+    const r1 = await onRequest({ ...ctx(site), waitUntil });
+    assert.equal(r1.status, 200);
+    assert.equal(hits, 1);
+    const r2 = await onRequest({ ...ctx(site), waitUntil });
+    assert.equal(r2.status, 200);
+    assert.equal(hits, 1, 'second call within freshMs must hit edge cache');
+    assert.equal(r2.headers.get('cache-control'), 'no-store');
+    assert.match(r2.headers.get('server-timing') || '', /cf-edge;desc=HIT/);
+    const r3 = await onRequest({ ...ctx(site, { headers: { 'if-none-match': '"edge1"' } }), waitUntil });
+    assert.equal(r3.status, 304);
+    assert.equal(hits, 1);
+  });
+});
